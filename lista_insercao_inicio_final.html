@@ -82,7 +82,9 @@
       .highlight { color: var(--primary-active); font-weight: 800; }
 
       .memory-board { min-height: 245px; border-radius: var(--radius-md); border: 1px dashed rgba(15, 23, 42, 0.14); background: rgba(248, 250, 252, 0.8); padding: 18px; overflow-x: auto; }
-      .list-area { display: flex; align-items: center; gap: 12px; width: max-content; min-width: 100%; padding: 22px 2px 8px; }
+      .list-area { display: grid; gap: 20px; width: max-content; min-width: 100%; padding: 22px 2px 8px; }
+      .list-row { display: flex; align-items: center; gap: 12px; }
+      .list-row + .list-row { position: sticky; left: 0; justify-self: start; }
       .head-pointer, .null-node { min-width: 82px; min-height: 74px; border-radius: 20px; border: 1px solid var(--border); display: flex; flex-direction: column; justify-content: center; align-items: center; background: #fff; box-shadow: var(--shadow-sm); font-weight: 800; color: var(--text-soft); }
       .head-pointer strong { color: var(--info); font-size: 1.1rem; }
       .node { width: 118px; min-width: 118px; border-radius: 24px; border: 1px solid rgba(34, 197, 94, 0.22); background: rgba(255, 255, 255, 0.98); box-shadow: var(--shadow-sm); overflow: hidden; transform: translateY(0); transition: var(--transition); position: relative; }
@@ -144,7 +146,8 @@
         .activity-card, .side-card { padding: 16px; border-radius: 22px; }
         .code-block, .answer-btn { border-radius: 18px; }
         .memory-board { min-height: 0; padding: 10px; }
-        .list-area { gap: 2px; padding: 12px 2px 8px; }
+        .list-area { padding: 12px 2px 8px; }
+        .list-row { gap: 2px; }
         .head-pointer, .null-node { min-width: 0; min-height: 60px; padding: 4px; border-radius: 14px; font-size: 0.74rem; }
         .head-pointer { width: 58px; flex: none; }
         .null-node { width: 48px; flex: none; }
@@ -161,7 +164,8 @@
       .tab-pill { border:1px solid var(--border); background:rgba(255,255,255,.9); color:var(--text-soft); border-radius:999px; padding:10px 14px; font-weight:800; cursor:pointer; transition:var(--transition); box-shadow:var(--shadow-sm); }
       .tab-pill.active { background:rgba(34,197,94,.12); color:var(--primary-active); border-color:rgba(34,197,94,.28); }
       .node .mini { display:block; font-size:.72rem; color:var(--text-muted); font-family:Inter, sans-serif; margin-top:2px; }
-      .empty-note { min-width:150px; padding:16px; border:1px dashed rgba(15,23,42,.18); border-radius:20px; color:var(--text-muted); background:rgba(255,255,255,.7); font-weight:700; }
+      .null-node.no-ref { border-color: rgba(14,165,233,.45); color: var(--info); }
+      .null-node.no-indefinido { border-style: dashed; }
       .compare-box { margin-top:12px; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
       .compare-box div { padding:12px; border-radius:18px; border:1px solid var(--border); background:rgba(248,250,252,.8); color:var(--text-soft); line-height:1.45; }
       @media(max-width:640px) { .compare-box { grid-template-columns:1fr; } }
@@ -190,9 +194,9 @@ const partes = [
   {titulo:'Situação inicial', texto:'A lista já possui três nós. O ponteiro <span class="highlight">inicio</span> aponta para o primeiro nó, de valor 10.', nos:[10,20,30], ativo:-1, novo:null, atual:null, codigo:`No *inicio;
 // lista atual:
 // inicio -> 10 -> 20 -> 30 -> NULL`},
-  {titulo:'Criamos o novo nó', texto:'Para inserir no início, primeiro criamos um novo nó com <span class="highlight">malloc</span> e colocamos o valor 5 nele.', nos:[10,20,30], ativo:-1, novo:5, atual:null, codigo:`No *novo = malloc(sizeof(No));
+  {titulo:'Criamos o novo nó', texto:'Para inserir no início, primeiro criamos um novo nó com <span class="highlight">malloc</span> e colocamos o valor 5 nele.', nos:[10,20,30], ativo:-1, novo:5, novoProximo:'?', atual:null, codigo:`No *novo = malloc(sizeof(No));
 novo->valor = 5;`},
-  {titulo:'O novo aponta para o antigo início', texto:'Agora vem a linha mais importante: <span class="highlight">novo->proximo = inicio</span>. Assim, o novo nó passa a apontar para o antigo primeiro nó.', nos:[10,20,30], ativo:0, novo:5, atual:null, codigo:`novo->proximo = inicio;
+  {titulo:'O novo aponta para o antigo início', texto:'Agora vem a linha mais importante: <span class="highlight">novo->proximo = inicio</span>. Assim, o novo nó passa a apontar para o antigo primeiro nó.', nos:[10,20,30], ativo:0, novo:5, novoProximo:'nó 10', atual:null, codigo:`novo->proximo = inicio;
 
 // novo -> 5 -> 10 -> 20 -> 30 -> NULL`},
   {titulo:'Atualizamos o início', texto:'Por fim, fazemos <span class="highlight">inicio = novo</span>. Agora a lista começa pelo nó de valor 5.', nos:[5,10,20,30], ativo:0, novo:null, atual:null, codigo:`inicio = novo;
@@ -212,11 +216,11 @@ novo->valor = 5;`},
 // inicio -> 10 -> 20 -> 30 -> NULL
 
 // queremos inserir 40 no final`},
-  {titulo:'Criamos o novo nó', texto:'O novo nó recebe o valor 40. Como ele será o último, seu campo <span class="highlight">proximo</span> começa apontando para NULL.', nos:[10,20,30], ativo:-1, novo:40, atual:null, codigo:`No *novo = malloc(sizeof(No));
+  {titulo:'Criamos o novo nó', texto:'O novo nó recebe o valor 40. Como ele será o último, seu campo <span class="highlight">proximo</span> começa apontando para NULL.', nos:[10,20,30], ativo:-1, novo:40, novoProximo:'NULL', atual:null, codigo:`No *novo = malloc(sizeof(No));
 novo->valor = 40;
 novo->proximo = NULL;`},
-  {titulo:'Criamos o ponteiro atual', texto:'Para chegar ao final, usamos um ponteiro auxiliar chamado <span class="highlight">atual</span>, começando no início da lista.', nos:[10,20,30], ativo:0, novo:40, atual:0, codigo:`No *atual = inicio;`},
-  {titulo:'Percorremos até o último nó', texto:'A condição correta é <span class="highlight">atual->proximo != NULL</span>, pois queremos parar no último nó, e não depois dele.', nos:[10,20,30], ativo:2, novo:40, atual:2, codigo:`while (atual->proximo != NULL) {
+  {titulo:'Criamos o ponteiro atual', texto:'Para chegar ao final, usamos um ponteiro auxiliar chamado <span class="highlight">atual</span>, começando no início da lista.', nos:[10,20,30], ativo:0, novo:40, novoProximo:'NULL', atual:0, codigo:`No *atual = inicio;`},
+  {titulo:'Percorremos até o último nó', texto:'A condição correta é <span class="highlight">atual->proximo != NULL</span>, pois queremos parar no último nó, e não depois dele.', nos:[10,20,30], ativo:2, novo:40, novoProximo:'NULL', atual:2, codigo:`while (atual->proximo != NULL) {
     atual = atual->proximo;
 }
 
@@ -259,9 +263,11 @@ const URL_WEBAPP='https://script.google.com/macros/s/AKfycbzoeygTm-R27yb8QOcdH0s
 const app=document.getElementById('app'), listArea=document.getElementById('listArea'), stepExplain=document.getElementById('stepExplain'), stepCounter=document.getElementById('stepCounter'), sectionTag=document.getElementById('sectionTag'), codeBlock=document.getElementById('codeBlock'), btnAnterior=document.getElementById('btnAnterior'), btnProximo=document.getElementById('btnProximo'), btnReiniciar=document.getElementById('btnReiniciar'), bar=document.getElementById('bar'), progressText=document.getElementById('progressText'), progressPercent=document.getElementById('progressPercent'), score=document.getElementById('score'), quizCard=document.getElementById('quizCard'), mainGrid=document.getElementById('mainGrid'), tituloQuestao=document.getElementById('tituloQuestao'), feedback=document.getElementById('feedback'), questionCounter=document.getElementById('questionCounter'), btnQuizProximo=document.getElementById('btnQuizProximo'), tabInicio=document.getElementById('tabInicio'), tabFinal=document.getElementById('tabFinal');
 const botoes=[document.getElementById('op1'),document.getElementById('op2'),document.getElementById('op3')];
 function renderNo(valor,i,ativo,atual){ const classes=`node ${i===ativo?'active new':''}`; const label=i===atual?'<span class="mini">atual</span>':''; return `<div class="${classes}"><div class="node-data">${valor}${label}</div><div class="node-next">proximo</div></div>`; }
-function renderPasso(){ const parte=partes[parteAtual]; const p=parte.passos[passoAtual]; vistos[parteAtual]=true; sectionTag.innerHTML=parte.tag; stepExplain.innerHTML=`<strong>${p.titulo}.</strong> ${p.texto}`; stepCounter.innerText=`Passo ${passoAtual+1} de ${parte.passos.length}`; codeBlock.innerText=p.codigo; btnAnterior.disabled=passoAtual===0; tabInicio.classList.toggle('active',parteAtual===0); tabFinal.classList.toggle('active',parteAtual===1); const ultimo=passoAtual===parte.passos.length-1; btnProximo.innerHTML=ultimo?(parteAtual===0?'Ir para inserção no final <i class="fas fa-arrow-right"></i>':'Responder quiz <i class="fas fa-circle-question"></i>'):'Próximo passo <i class="fas fa-arrow-right"></i>'; listArea.innerHTML='<div class="head-pointer"><strong>inicio</strong><span>ponteiro</span></div>'; if(p.novo!==null){ listArea.innerHTML+=`<div class="arrow"><i class="fas fa-arrow-right"></i></div><div class="node active new"><div class="node-data">${p.novo}<span class="mini">novo</span></div><div class="node-next">proximo</div></div><div class="arrow"><i class="fas fa-arrow-right"></i></div><span class="empty-note">lista atual</span>`;} p.nos.forEach((valor,i)=>{ listArea.innerHTML+=`<div class="arrow"><i class="fas fa-arrow-right"></i></div>${renderNo(valor,i,p.ativo,p.atual)}`;}); listArea.innerHTML+='<div class="arrow"><i class="fas fa-arrow-right"></i></div><div class="null-node">NULL</div>'; mostrarNoAtivo(); atualizarProgresso(); }
+// Cada linha é um ponteiro com os nós que ele alcança. O nó novo fica em linha própria até ser ligado à lista.
+function renderLinha(ponteiro,nos,destino){ const seta='<div class="arrow"><i class="fas fa-arrow-right"></i></div>'; const classe=destino==='NULL'?'':destino==='?'?' no-indefinido':' no-ref'; return `<div class="list-row"><div class="head-pointer"><strong>${ponteiro}</strong><span>ponteiro</span></div>${nos.map(no=>seta+no).join('')}${seta}<div class="null-node${classe}">${destino}</div></div>`; }
+function renderPasso(){ const parte=partes[parteAtual]; const p=parte.passos[passoAtual]; vistos[parteAtual]=true; sectionTag.innerHTML=parte.tag; stepExplain.innerHTML=`<strong>${p.titulo}.</strong> ${p.texto}`; stepCounter.innerText=`Passo ${passoAtual+1} de ${parte.passos.length}`; codeBlock.innerText=p.codigo; btnAnterior.disabled=passoAtual===0; tabInicio.classList.toggle('active',parteAtual===0); tabFinal.classList.toggle('active',parteAtual===1); const ultimo=passoAtual===parte.passos.length-1; btnProximo.innerHTML=ultimo?(parteAtual===0?'Ir para inserção no final <i class="fas fa-arrow-right"></i>':'Responder quiz <i class="fas fa-circle-question"></i>'):'Próximo passo <i class="fas fa-arrow-right"></i>'; listArea.innerHTML=renderLinha('inicio',p.nos.map((valor,i)=>renderNo(valor,i,p.ativo,p.atual)),'NULL'); if(p.novo!==null) listArea.innerHTML+=renderLinha('novo',[renderNo(p.novo,0,0,null)],p.novoProximo); mostrarNoAtivo(); atualizarProgresso(); }
 // Em telas pequenas, rola o quadro para manter o nó em destaque visível.
-function mostrarNoAtivo(){ const quadro=listArea.parentElement; const no=[...listArea.querySelectorAll('.node.active')].pop(); quadro.scrollLeft=no?no.getBoundingClientRect().right-quadro.getBoundingClientRect().left+quadro.scrollLeft-quadro.clientWidth+18:0; }
+function mostrarNoAtivo(){ const quadro=listArea.parentElement; const no=listArea.querySelector('.node.active'); quadro.scrollLeft=no?no.getBoundingClientRect().right-quadro.getBoundingClientRect().left+quadro.scrollLeft-quadro.clientWidth+18:0; }
 function totalPassos(){return partes[0].passos.length+partes[1].passos.length+questoes.length;}
 function passosFeitos(){const parte0=parteAtual===0?passoAtual:partes[0].passos.length; const parte1=parteAtual===1?passoAtual:(vistos[1]?partes[1].passos.length:0); const quiz=quizCard.style.display==='block'?quizAtual+(respondeu?1:0):0; return parte0+parte1+quiz;}
 function atualizarProgresso(){const percent=Math.min(100,(passosFeitos()/totalPassos())*100); bar.style.width=percent+'%'; progressText.innerText=quizCard.style.display==='block'?`Quiz: questão ${quizAtual+1} de ${questoes.length}`:`Parte ${parteAtual+1}: passo ${passoAtual+1} de ${partes[parteAtual].passos.length}`; progressPercent.innerText=`${Math.round(percent)}% concluído`; score.innerHTML=`<i class="fas fa-star"></i> Pontos: ${pontos}`;}
