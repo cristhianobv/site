@@ -92,6 +92,8 @@
       flex-wrap: wrap;
     }
 
+    #btnSom { padding: 8px 14px; font-size: .85rem; }
+
     .back-link {
       display: inline-flex;
       align-items: center;
@@ -467,11 +469,11 @@
 </head>
 <body>
   <main class="page-wrap">
+    <div class="container topbar">
+      <a class="back-link" href="objetos.html"><i class="fas fa-arrow-left"></i> Voltar aos objetos</a>
+      <button id="btnSom" type="button" class="btn-menu"></button>
+    </div>
     <div class="container" id="app">
-      <div class="topbar">
-        <a class="back-link" href="objetos.html"><i class="fas fa-arrow-left"></i> Voltar aos objetos</a>
-      </div>
-
       <section class="hero">
         <h1>Xadrez Interativo</h1>
         <p>Resolva desafios de xeque-mate em um ou dois lances. Clique na peça e depois na casa de destino, ou arraste.</p>
@@ -684,6 +686,87 @@
       aviso.innerText = 'Não foi possível enviar o resultado. Verifique a internet e tente de novo.';
       botao.hidden = false;
     }
+  }
+
+  // ====================== SOM ======================
+  // Melodias originais, tocadas pelo navegador. Cada nota: [número MIDI (0 = pausa), duração em segundos].
+  const MELODIAS = {
+    inicio: [
+      { onda: 'triangle', volume: 1, notas: [[67, .12], [72, .12], [76, .12], [79, .5]] }
+    ],
+    conclusao: [
+      { onda: 'square', volume: .35, notas: [[72, .16], [76, .16], [79, .16], [76, .16], [81, .16], [84, .32], [83, .16], [79, .16], [84, 1]] },
+      { onda: 'triangle', volume: .9, notas: [[48, .32], [55, .32], [53, .32], [57, .16], [55, .32], [48, 1]] }
+    ],
+    conclusaoFinal: [
+      { onda: 'square', volume: .35, notas: [[67, .14], [72, .14], [76, .14], [79, .28], [76, .14], [79, .42], [81, .14], [83, .14], [84, .28], [83, .14], [81, .14], [79, .28], [83, .14], [86, .28], [84, 1.2]] },
+      { onda: 'square', volume: .2, notas: [[0, .42], [76, .28], [72, .14], [76, .42], [77, .14], [79, .14], [81, .28], [79, .14], [77, .14], [76, .28], [79, .14], [83, .28], [79, 1.2]] },
+      { onda: 'triangle', volume: .9, notas: [[48, .42], [55, .42], [48, .42], [53, .56], [53, .28], [55, .28], [55, .42], [48, 1.2]] }
+    ]
+  };
+  let somLigado = false;
+  let audio = null;
+  let saidaSom = null;
+
+  function agendarMelodia(contexto, destino, melodia, inicio) {
+    melodia.forEach(({ onda, volume, notas }) => {
+      let t = inicio;
+      notas.forEach(([nota, duracao]) => {
+        if (nota) {
+          const oscilador = contexto.createOscillator();
+          const ganho = contexto.createGain();
+          oscilador.type = onda;
+          oscilador.frequency.value = 440 * 2 ** ((nota - 69) / 12);
+          ganho.gain.setValueAtTime(0, t);
+          ganho.gain.linearRampToValueAtTime(volume, t + .01);
+          ganho.gain.exponentialRampToValueAtTime(.001, t + duracao);
+          oscilador.connect(ganho).connect(destino);
+          oscilador.start(t);
+          oscilador.stop(t + duracao);
+        }
+        t += duracao;
+      });
+    });
+  }
+
+  function pararSom() {
+    if (saidaSom) saidaSom.disconnect();
+    saidaSom = null;
+  }
+
+  // O som é um extra: se o navegador não permitir, o jogo continua normalmente.
+  function tocarMelodia(nome) {
+    pararSom();
+    if (!somLigado) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+      saidaSom = audio.createGain();
+      saidaSom.gain.value = .12;
+      saidaSom.connect(audio.destination);
+      agendarMelodia(audio, saidaSom, MELODIAS[nome], audio.currentTime + .05);
+    } catch (e) {
+      console.warn('Som indisponível:', e);
+    }
+  }
+
+  function mudarSom(ligado) {
+    somLigado = ligado;
+    const botao = document.getElementById('btnSom');
+    botao.innerHTML = ligado
+      ? '<i class="fas fa-volume-up" aria-hidden="true"></i> Som ligado'
+      : '<i class="fas fa-volume-mute" aria-hidden="true"></i> Som desligado';
+    if (!ligado) pararSom();
+  }
+
+  function alternarSom() {
+    mudarSom(!somLigado);
+    try { localStorage.setItem('xadrezSom', somLigado ? '1' : '0'); } catch (e) { /* sem armazenamento */ }
+    tocarMelodia('inicio');
+  }
+
+  function lerSomSalvo() {
+    try { return localStorage.getItem('xadrezSom') === '1'; } catch (e) { return false; }
   }
 
   // ====================== VALIDADOR DE MATE EM 1 ======================
@@ -1132,6 +1215,7 @@
       `✓ Concluída: ${pontuacao} de ${desafios.length}`;
     mostrarTela('telaFinal');
     telaFinal.querySelector('h1').focus();
+    tocarMelodia(temProximaFase ? 'conclusao' : 'conclusaoFinal');
 
     const dados = {
       nome: nomeAluno,
@@ -1148,6 +1232,7 @@
 
     if (temProximaFase) {
       document.getElementById('btnProximaFase').addEventListener('click', () => {
+        tocarMelodia('inicio');
         iniciarDesafios(faseIndex + 1);
       });
     }
@@ -1199,11 +1284,17 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     ligarCasas();
+    mudarSom(lerSomSalvo());
+    document.getElementById('btnSom').addEventListener('click', alternarSom);
     document.getElementById('nomeAluno').value = sessionStorage.getItem('nomeAluno') || '';
     window.addEventListener('resize', () => { if (board && modoDesafios) board.resize(); });
 
     document.querySelectorAll('.fase').forEach((b, fase) => {
-      b.addEventListener('click', () => { if (lerNome()) iniciarDesafios(fase); });
+      b.addEventListener('click', () => {
+        if (!lerNome()) return;
+        tocarMelodia('inicio');
+        iniciarDesafios(fase);
+      });
     });
     document.getElementById('btnProximo').addEventListener('click', proximoDesafio);
     document.getElementById('btnSolucao').addEventListener('click', mostrarSolucao);
