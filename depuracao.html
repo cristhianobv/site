@@ -40,6 +40,7 @@ a{color:inherit;text-decoration:none}
 .answers{display:grid;gap:12px;margin-top:16px}
 .answer-btn{width:100%;border:1px solid rgba(15,23,42,.08);border-radius:22px;background:rgba(255,255,255,.98);padding:16px 18px;display:flex;align-items:flex-start;gap:12px;text-align:left;cursor:pointer;transition:var(--transition);box-shadow:0 8px 24px rgba(15,23,42,.04);color:var(--text);font-size:.98rem;font-weight:600}
 .answer-btn:hover{transform:translateY(-2px);box-shadow:0 18px 32px rgba(15,23,42,.08);border-color:rgba(34,197,94,.45)}
+.answer-text{align-self:center}
 .answer-pill{width:36px;height:36px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:rgba(34,197,94,.12);color:var(--primary-active);font-weight:800;flex:0 0 auto}
 .feedback-area{min-height:26px;margin-top:16px;text-align:center;font-size:1rem;color:var(--text-soft)}
 .correct{color:#15803d;font-weight:700} .error{color:#dc2626;font-weight:700}
@@ -186,12 +187,12 @@ a{color:inherit;text-decoration:none}
 const questoesBase = [
   { codigo: `algoritmo "Exemplo1"\nvar\n   numero: inteiro\ninicio\n   numero <- 10\n   se numero > 5\n      escreva("Maior que 5")\n   fimse\nfimalgoritmo`, opA: "Falta 'entao' após a condição", opB: "A variável deveria ser real", correta: "a" },
   { codigo: `algoritmo "Exemplo2"\nvar\n   cont: inteiro\ninicio\n   cont <- 1\n   enquanto cont < 5 faca\n      escreva(cont)\n      cont <- cont + 1\n   fimse\nfimalgoritmo`, opA: "O laço deve terminar com 'fimenquanto', não 'fimse'", opB: "Falta incrementar o contador", correta: "a" },
-  { codigo: `algoritmo "Exemplo3"\nvar\n   valor: inteiro\ninicio\n   valor <- 7\n   se valor % 2 = 0 entao\n      escreva("Par")\n   senao\n      escreva("Ímpar")\n   fimse\nfimalgoritmo`, opA: "O operador de resto em pseudocódigo é 'mod', não '%'", opB: "A variável deveria ser real", correta: "a" },
+  { codigo: `algoritmo "Exemplo3"\nvar\n   valor: inteiro\ninicio\n   valor <- 7\n   se valor % 2 = 0 entao\n      escreva("Ímpar")\n   senao\n      escreva("Par")\n   fimse\nfimalgoritmo`, opA: "As mensagens 'Par' e 'Ímpar' estão trocadas", opB: "O resto só pode ser calculado com 'mod', não com '%'", correta: "a" },
   { codigo: `algoritmo "Exemplo4"\nvar\n   nota: real\ninicio\n   leia(nota)\n   se nota >= 7 entao\n      escreva("Aprovado")\n   senao nota >= 5\n      escreva("Recuperação")\n   senao\n      escreva("Reprovado")\n   fimse\nfimalgoritmo`, opA: "A estrutura 'senao nota >= 5' não é válida; deveria ser 'senao se nota >= 5'", opB: "Falta declarar a variável 'nota' como inteiro", correta: "a" },
   { codigo: `algoritmo "Exemplo5"\nvar\n   i: inteiro\ninicio\n   para i de 1 ate 10 passo 1 faca\n      escreva(i)\n   fimenquanto\nfimalgoritmo`, opA: "O laço 'para' deve terminar com 'fimpara'", opB: "Faltou o passo 2", correta: "a" },
   { codigo: `algoritmo "Exemplo6"\nvar\n   i: inteiro\ninicio\n   i <- 0\n   repita\n      escreva(i)\n   ate i = 10\nfimalgoritmo`, opA: "Falta somar 1 a 'i' dentro do laço; sem isso, ele nunca termina", opB: "O laço 'repita' deveria terminar com 'fimrepita', não com 'ate'", correta: "a" },
   { codigo: `algoritmo "Exemplo7"\nvar\n   a, b: inteiro\ninicio\n   a <- 5\n   b <- 3\n   resultado <- a + b\n   escreva(resultado)\nfimalgoritmo`, opA: "A variável 'resultado' não foi declarada", opB: "Faltou o operador de soma", correta: "a" },
-  { codigo: `algoritmo "Exemplo8"\nvar\n   nome: caractere\ninicio\n   nome <- "Ana"\n   escreva("Olá, " + nome)\nfimalgoritmo`, opA: "Em pseudocódigo, a concatenação é feita com vírgula, não com '+'", opB: "Está correto, não há erro", correta: "a" },
+  { codigo: `algoritmo "Exemplo8"\nvar\n   nome: caractere\ninicio\n   nome <- "Ana"\n   escreva("Olá, " + nome)\nfimalgoritmo`, opA: "Em pseudocódigo, a concatenação é feita só com vírgula, nunca com '+'", opB: "Está correto, não há erro", correta: "b" },
   { codigo: `algoritmo "Exemplo9"\nvar\n   x: inteiro\ninicio\n   x <- 10\n   se x > 5 entao\n      escreva("Maior")\n   fimse\n   escreva("Fim")\nfimalgoritmo`, opA: "Está correto, não há erro", opB: "Falta 'senao' para o caso contrário", correta: "a" },
   { codigo: `algoritmo "Exemplo10"\nvar\n   idade: inteiro\ninicio\n   leia(idade)\n   se idade >= 18 entao\n      escreva("Maior de idade")\n   senao\n      escreva("Menor de idade")\nfimalgoritmo`, opA: "Falta 'fimse' para fechar a estrutura condicional", opB: "Falta declarar a variável 'idade'", correta: "a" }
 ];
@@ -242,8 +243,8 @@ async function registrarResultado(nome, atividade, acertos, total) {
 function carregar() {
   const q = questoes[atual];
   document.getElementById('codigo').innerText = q.codigo;
-  document.getElementById('op1').innerText = q.opA;
-  document.getElementById('op2').innerText = q.opB;
+  document.querySelector('#op1 .answer-text').innerText = q.opA;
+  document.querySelector('#op2 .answer-text').innerText = q.opB;
   document.getElementById('feedback').innerHTML = "Selecione uma alternativa para responder.";
   respondeu = false;
   document.getElementById('btnProximo').disabled = true;
@@ -303,19 +304,7 @@ function atualizarUI() {
 
 document.getElementById('op1').onclick = () => responder('a');
 document.getElementById('op2').onclick = () => responder('b');
-carregar();
-document.getElementById('op1').onclick = () => responder('a');
-document.getElementById('op2').onclick = () => responder('b');
 document.getElementById('btnProximo').onclick = () => { if (!document.getElementById('btnProximo').disabled) proxima(); };
-function syncAnswerLabels() {
-  document.querySelector('#op1 .answer-text').innerText = questoes[atual].opA;
-  document.querySelector('#op2 .answer-text').innerText = questoes[atual].opB;
-}
-const _carregarOriginal = carregar;
-carregar = function() {
-  _carregarOriginal();
-  syncAnswerLabels();
-};
 carregar();
 </script>
 </body>

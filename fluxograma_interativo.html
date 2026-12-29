@@ -519,7 +519,7 @@ const questoesBase = [
       D --> F[Fim]
       E --> F`,
     codigos: [
-      "algoritmo \"ParImpar\"\nvar\n   num: inteiro\ninicio\n   leia(num)\n   se num % 2 = 0 entao\n      escreva(\"Par\")\n   senao\n      escreva(\"Ímpar\")\n   fimse\nfimalgoritmo",
+      "algoritmo \"ParImpar\"\nvar\n   num: inteiro\ninicio\n   leia(num)\n   se num mod 2 = 0 entao\n      escreva(\"Par\")\n   senao\n      escreva(\"Ímpar\")\n   fimse\nfimalgoritmo",
       "algoritmo \"ParImpar\"\nvar\n   num: inteiro\ninicio\n   leia(num)\n   se num mod 2 = 0 entao\n      escreva(\"Ímpar\")\n   senao\n      escreva(\"Par\")\n   fimse\nfimalgoritmo"
     ],
     correta: 0
@@ -587,7 +587,7 @@ const questoesBase = [
   { // 8 - Classificação com zero
     diagrama: `graph TD
       A[Início] --> B[Leia num]
-      B --> C{num recebe 0}
+      B --> C{num igual a 0}
       C -->|Sim| D[Escreva Zero]
       C -->|Não| E{num maior que 0}
       E -->|Sim| F[Escreva Positivo]
