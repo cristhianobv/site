@@ -171,6 +171,8 @@
     }
 
     #board [data-square] { cursor: pointer; }
+    /* Peças em animação ficam soltas no body e não podem bloquear os cliques. */
+    body > img { pointer-events: none; }
     #board [data-square].casa-escolhida { box-shadow: inset 0 0 0 4px var(--primary); }
     #board [data-square]:focus-visible { outline: 3px solid #0ea5e9; outline-offset: -3px; }
 
@@ -235,6 +237,83 @@
       box-shadow: 0 14px 28px rgba(37,99,235,.20);
     }
 
+    #btnReenviar[hidden] { display: none; }
+
+    #tituloFases {
+      margin: 0 0 12px;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 1.2rem;
+    }
+
+    .fases {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .fase {
+      justify-content: flex-start;
+      gap: 14px;
+      padding: 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 20px;
+      background: white;
+      color: var(--text);
+      box-shadow: none;
+      text-align: left;
+      font: inherit;
+    }
+
+    .fase:hover { border-color: var(--primary); background: #f0fdf4; }
+    .fase:focus-visible { outline: 3px solid #0ea5e9; outline-offset: 2px; }
+
+    .fase-num {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: #dcfce7;
+      color: #166534;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    .fase-texto > * { display: block; }
+    .fase-texto > span { color: var(--text-soft); font-size: .9rem; }
+    .fase-texto > .fase-resultado { color: #166534; font-weight: 700; }
+
+    #erroNome {
+      margin: 6px 0 0;
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    #campoNome {
+      max-width: 420px;
+      margin: 0 0 20px;
+    }
+
+    #campoNome label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    #campoNome input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1px solid #94a3b8;
+      border-radius: 14px;
+      font: inherit;
+      color: var(--text);
+      background: white;
+    }
+
+    #campoNome input:focus-visible { outline: 3px solid #0ea5e9; outline-offset: 1px; }
+
     .btn-solution {
       background: linear-gradient(135deg, #fbbf24 0%, var(--amber) 100%);
       color: #111827;
@@ -286,6 +365,8 @@
       margin-bottom: 14px;
     }
 
+    .end-card h1:focus { outline: none; }
+
     .end-card h1 {
       font-family: "Space Grotesk", sans-serif;
       font-size: clamp(2rem, 4vw, 3rem);
@@ -329,6 +410,8 @@
     .end-actions {
       display: flex;
       justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
       margin-top: 16px;
     }
 
@@ -355,7 +438,7 @@
     }
 
     @media (max-width: 700px) {
-      .status-strip {
+      .status-strip, .fases {
         grid-template-columns: 1fr;
       }
 
@@ -391,9 +474,54 @@
 
       <section class="hero">
         <h1>Xadrez Interativo</h1>
-        <p>Resolva desafios de xeque-mate em um movimento. Clique na peça e depois na casa de destino, ou arraste.</p>
+        <p>Resolva desafios de xeque-mate em um ou dois lances. Clique na peça e depois na casa de destino, ou arraste.</p>
       </section>
 
+      <section class="activity-card" id="telaInicio">
+        <div id="campoNome">
+          <label for="nomeAluno">Seu nome completo</label>
+          <input id="nomeAluno" type="text" autocomplete="name" maxlength="80" aria-describedby="erroNome">
+          <p id="erroNome" role="alert"></p>
+        </div>
+
+        <h2 id="tituloFases">Escolha uma fase</h2>
+        <div class="fases" role="group" aria-labelledby="tituloFases">
+            <button class="fase" type="button">
+              <span class="fase-num" aria-hidden="true">1</span>
+              <span class="fase-texto">
+                <strong>Fase 1: Primeiros mates</strong>
+                <span>Mate em 1, poucas peças</span>
+                <span class="fase-resultado"></span>
+              </span>
+            </button>
+            <button class="fase" type="button">
+              <span class="fase-num" aria-hidden="true">2</span>
+              <span class="fase-texto">
+                <strong>Fase 2: Novas peças</strong>
+                <span>Mate em 1, com capturas</span>
+                <span class="fase-resultado"></span>
+              </span>
+            </button>
+            <button class="fase" type="button">
+              <span class="fase-num" aria-hidden="true">3</span>
+              <span class="fase-texto">
+                <strong>Fase 3: Tabuleiro cheio</strong>
+                <span>Mate em 1, com xeques falsos</span>
+                <span class="fase-resultado"></span>
+              </span>
+            </button>
+            <button class="fase" type="button">
+              <span class="fase-num" aria-hidden="true">4</span>
+              <span class="fase-texto">
+                <strong>Fase 4: Dois lances</strong>
+                <span>Mate em 2</span>
+                <span class="fase-resultado"></span>
+              </span>
+            </button>
+        </div>
+      </section>
+
+      <div id="telaJogo" hidden>
       <section class="status-strip">
         <div class="status-chip">
           <div>
@@ -406,7 +534,7 @@
         <div class="status-chip">
           <div>
             <strong><span id="desafioAtual">1</span> / <span id="totalDesafios">10</span></strong>
-            <span>Desafio atual</span>
+            <span id="rotuloDesafio">Desafio atual</span>
           </div>
           <i class="fas fa-list-ol" style="color:#64748b;"></i>
         </div>
@@ -415,26 +543,28 @@
       <article class="activity-card">
         <div id="board"></div>
 
-        <div id="status" role="status">Clique em "Iniciar desafios" para começar.</div>
+        <div id="status" role="status"></div>
 
         <div id="botoes">
-          <button id="btnIniciar" type="button"><i class="fas fa-play"></i> Iniciar desafios</button>
           <button id="btnProximo" type="button" class="btn-secondary" disabled><i class="fas fa-forward"></i> Próximo</button>
           <button id="btnSolucao" type="button" class="btn-solution" disabled><i class="fas fa-lightbulb"></i> Ver solução</button>
-          <button id="btnReiniciar" type="button"><i class="fas fa-rotate-right"></i> Reiniciar</button>
-          <button id="btnVoltar" type="button" class="btn-menu"><i class="fas fa-arrow-left"></i> Voltar</button>
+          <button id="btnDesafio" type="button"><i class="fas fa-rotate-left"></i> Reiniciar o desafio</button>
+          <button id="btnReiniciar" type="button" class="btn-menu"><i class="fas fa-rotate-right"></i> Reiniciar a fase</button>
+          <button id="btnTrocar" type="button" class="btn-menu"><i class="fas fa-table-cells-large"></i> Trocar de fase</button>
         </div>
 
-        <div class="microcopy">Tente encontrar o mate em 1. Se precisar, veja a solução antes de avançar.</div>
+        <div class="microcopy" id="dica"></div>
       </article>
+      </div>
     </div>
+    <div class="container" id="telaFinal" hidden></div>
   </main>
 
   <script>
 // ====================== DESAFIOS ======================
   // OBS: Mesmo que algum desafio esteja incorreto, o sistema agora valida automaticamente.
 
-  const desafios = [
+  const fase1 = [
     { fen: "7k/8/6K1/8/8/8/5Q2/8 w - - 0 1", solucao: "Qf8#" },
     { fen: "k7/2K5/8/8/8/8/8/7R w - - 0 1", solucao: "Ra1#" },
     { fen: "k7/3Q4/1K6/8/8/8/8/8 w - - 0 1", solucao: "Qa7#" },
@@ -442,10 +572,68 @@
     { fen: "7k/5K2/6Q1/8/8/8/8/8 w - - 0 1", solucao: "Qg7#" },
     { fen: "7k/8/6K1/8/8/8/3Q4/8 w - - 0 1", solucao: "Qd8#" },
     { fen: "7k/8/7K/8/8/8/8/R7 w - - 0 1", solucao: "Ra8#" },
-    { fen: "7k/8/6K1/4Q3/8/8/8/8 w - - 0 1", solucao: "Qe8#" },
-    { fen: "7k/8/6K1/8/8/2Q5/8/8 w - - 0 1", solucao: "Qc8#" },
+    { fen: "7k/8/6K1/8/8/4Q3/8/8 w - - 0 1", solucao: "Qe8#" },
+    { fen: "7k/8/6K1/8/8/8/2Q5/8 w - - 0 1", solucao: "Qc8#" },
     { fen: "k7/8/1K6/8/8/8/8/2R5 w - - 0 1", solucao: "Rc8#" }
   ];
+
+  // Fase 2: outras peças, capturas e promoção.
+  const fase2 = [
+    { fen: "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", solucao: "Rd8#" },
+    { fen: "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1", solucao: "Qxf7#" },
+    { fen: "5rk1/5p1p/5PpQ/8/8/8/5PPP/6K1 w - - 0 1", solucao: "Qg7#" },
+    { fen: "7k/1R6/5N2/8/8/8/8/6K1 w - - 0 1", solucao: "Rh7#" },
+    { fen: "5rk1/5ppp/8/6N1/8/3Q4/5PPP/6K1 w - - 0 1", solucao: "Qxh7#" },
+    { fen: "k7/7P/1K6/8/8/8/8/8 w - - 0 1", solucao: "h8=Q#" },
+    { fen: "7k/8/6K1/8/2B5/8/8/2B5 w - - 0 1", solucao: "Bb2#" },
+    { fen: "7k/8/6PK/8/2B5/8/8/8 w - - 0 1", solucao: "g7#" },
+    { fen: "2kr4/3p4/2p5/8/5B2/8/4B3/6K1 w - - 0 1", solucao: "Ba6#" },
+    { fen: "6rk/6pp/8/4N3/8/8/8/6K1 w - - 0 1", solucao: "Nf7#" }
+  ];
+
+  // Fase 3: tabuleiros mais cheios, com xeques que não são mate. Várias posições vêm de partidas e armadilhas conhecidas.
+  const fase3 = [
+    { fen: "3rkr2/pp4pp/2p5/8/2Q5/8/PP3PPP/6K1 w - - 0 1", solucao: "Qe6#" },
+    { fen: "3r1r2/pp3p2/6pp/7k/8/5N1P/PP3PP1/4R1K1 w - - 0 1", solucao: "g4#" },
+    { fen: "rn1q1bnr/ppp1kB1p/3p2p1/4N3/4P3/2N5/PPPP1PPP/R1BbK2R w KQ - 1 7", solucao: "Nd5#" },
+    { fen: "r1bqkb1r/pp2pppp/2p5/4N3/2B1n3/8/PPPP1PPP/R1B1K2R w KQkq - 0 9", solucao: "Bxf7#" },
+    { fen: "r1bqkb1r/pp1npppp/2p2n2/8/3PN3/8/PPP1QPPP/R1B1KBNR w KQkq - 3 6", solucao: "Nd6#" },
+    { fen: "1n2kb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 w k - 0 17", solucao: "Rd8#" },
+    { fen: "rn1qkb1r/p1ppp2P/1p6/7n/3P4/3B4/PPP2PbP/RNB1K1NR w KQkq - 0 8", solucao: "Bg6#" },
+    { fen: "r1bk3r/p2p1pNp/n2B1n2/1p1NP2P/6P1/3P4/P1P1K3/q5b1 w - - 0 23", solucao: "Be7#" },
+    { fen: "1r3kr1/pbpBnp1p/1b3P2/8/8/B1P2q2/P4PPP/3R2K1 w - - 4 24", solucao: "Bxe7#" },
+    { fen: "rn3r2/pbppq1p1/1p2pN2/8/3P2NP/6P1/PPP1BP1R/R3K1k1 w - - 5 18", solucao: "Kd2#" }
+  ];
+
+  // Fase 4: mate em 2. "solucao" é o único primeiro lance que força o mate contra qualquer resposta.
+  const fase4 = [
+    { fen: "8/6k1/R7/8/8/8/5PPP/1R4K1 w - - 0 1", solucao: "Rb7+" },
+    { fen: "r5k1/5ppp/8/8/8/8/4QPPP/4R1K1 w - - 0 1", solucao: "Qe8+" },
+    { fen: "k7/8/2K5/8/7P/8/8/7R w - - 0 1", solucao: "Kc7" },
+    { fen: "5r1k/pp2Nppp/8/7Q/8/4R3/PP3PPP/6K1 w - - 0 1", solucao: "Qxh7+" },
+    { fen: "r4r1k/pp4pp/7N/8/2Q5/8/PP3PPP/6K1 w - - 0 1", solucao: "Qg8+" },
+    { fen: "2kr3r/pp1nqppp/2p5/8/5B2/5Q2/PPP1BPPP/2K5 w - - 0 1", solucao: "Qxc6+" },
+    { fen: "rn1qkb1r/p1ppp2p/1p3nP1/7Q/3P4/3B4/PPP2PbP/RNB1K1NR w KQkq - 1 7", solucao: "gxh7+" },
+    { fen: "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16", solucao: "Qb8+" },
+    { fen: "r1bk2nr/p2p1pNp/n2B4/1p1NP2P/6P1/3P1Q2/P1P1K3/q5b1 w - - 1 22", solucao: "Qf6+" },
+    { fen: "1r2k1r1/pbp1np1p/1b3P2/5B2/8/B1P2q2/P4PPP/3R2K1 w - - 2 23", solucao: "Bd7+" }
+  ];
+
+  const fases = [fase1, fase2, fase3, fase4];
+  const lancesParaMate = [1, 1, 1, 2];
+  const dicas = [
+    'Tente encontrar o mate em 1. Se precisar, veja a solução antes de avançar.',
+    'Você joga com as brancas e pode capturar peças. O peão que chega à última linha vira dama.',
+    'Há mais peças e alguns xeques que não são mate. Antes de jogar, veja para onde o rei preto pode fugir.',
+    'Você joga, as pretas respondem e você dá o mate. Às vezes vale a pena entregar uma peça no primeiro lance.'
+  ];
+  const convites = [
+    'Na fase 2 entram cavalos, bispos e peões. O objetivo continua o mesmo: xeque-mate em um movimento.',
+    'Na fase 3 há mais peças no tabuleiro e alguns xeques que não são mate. O objetivo continua o mesmo.',
+    'Na fase 4 o xeque-mate é em dois lances: você joga, as pretas respondem e você dá o mate.'
+  ];
+  let faseIndex = 0;
+  let desafios = fases[faseIndex];
 
   let jogo = new Chess();
   let board = null;
@@ -454,6 +642,49 @@
   let pontuacao = 0;
   let desafioConcluido = false;
   let fenAtual = "";
+  let faltaPrimeiroLance = false;
+  let esperando = false;
+  let espera = null;
+  let nomeAluno = "";
+
+  // ====================== REGISTRO DOS RESULTADOS ======================
+  const URL_WEBAPP = "https://script.google.com/macros/s/AKfycbzoeygTm-R27yb8QOcdH0s7fViv6vGPQ5MtDuCgHBt3RhvFVQKlGxf3A7yQUR3RfRqFcw/exec";
+  const NOME_ATIVIDADE = "Xadrez Interativo";
+
+  function lerNome() {
+    const campo = document.getElementById('nomeAluno');
+    const nome = campo.value.trim().replace(/\s+/g, ' ');
+    const erro = document.getElementById('erroNome');
+    erro.innerText = nome ? '' : 'Digite seu nome completo para começar.';
+    campo.setAttribute('aria-invalid', String(!nome));
+    if (!nome) {
+      campo.focus();
+      return false;
+    }
+    nomeAluno = nome;
+    sessionStorage.setItem('nomeAluno', nome);
+    return true;
+  }
+
+  // Uma linha por fase concluída. O modo no-cors não permite confirmar a gravação.
+  async function registrarFase(dados, aviso, botao) {
+    botao.hidden = true;
+    aviso.innerText = 'Enviando seu resultado...';
+    try {
+      await fetch(URL_WEBAPP, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: JSON.stringify(dados),
+        keepalive: true
+      });
+      aviso.innerText = 'Solicitação de envio realizada.';
+    } catch (e) {
+      console.error("Erro ao registrar resultado:", e);
+      aviso.innerText = 'Não foi possível enviar o resultado. Verifique a internet e tente de novo.';
+      botao.hidden = false;
+    }
+  }
 
   // ====================== VALIDADOR DE MATE EM 1 ======================
   function validarMateEm1(fen) {
@@ -487,18 +718,40 @@
     document.getElementById('pontuacao').innerText = pontuacao;
   }
 
+  // Depois de resolvido ou de ver a solução, o desafio não pode ser refeito para somar ponto.
+  function travarDesafio(travado) {
+    document.getElementById('btnSolucao').disabled = travado;
+    document.getElementById('btnDesafio').disabled = travado;
+  }
+
+  function reiniciarDesafio() {
+    if (desafioConcluido) return;
+    board.destroy();
+    board = criarTabuleiro(onDrop);
+    carregarDesafio(desafioIndex);
+  }
+
+  function reiniciarFase() {
+    const comecou = desafioIndex > 0 || desafioConcluido;
+    if (comecou && !confirm('Recomeçar a fase do primeiro desafio? Os acertos desta fase serão zerados.')) return;
+    iniciarDesafios(faseIndex);
+  }
+
   function carregarDesafio(index) {
   if (index >= desafios.length) {
     finalizarJogo();
     return;
   }
 
+  clearTimeout(espera);
+  esperando = false;
+
   let desafio = desafios[index];
   let teste = new Chess(desafio.fen);
 
   // 🔍 Verifica se existe mate em 1 REAL
   let moves = teste.moves({ verbose: true });
-  let temMate = false;
+  let temMate = lancesParaMate[faseIndex] === 2;
 
   for (let m of moves) {
     let copia = new Chess(desafio.fen);
@@ -526,6 +779,7 @@
 
   // ✅ Carrega desafio válido
   fenAtual = desafio.fen;
+  faltaPrimeiroLance = lancesParaMate[faseIndex] === 2;
   escolherCasa(null);
   jogo.load(fenAtual);
   board.position(fenAtual);
@@ -533,10 +787,10 @@
   desafioConcluido = false;
 
   document.getElementById('status').innerHTML =
-    `Desafio ${index + 1}: Dê xeque-mate em 1!`;
+    `Fase ${faseIndex + 1}, desafio ${index + 1}: Dê xeque-mate em ${lancesParaMate[faseIndex]}!`;
 
   document.getElementById('btnProximo').disabled = true;
-  document.getElementById('btnSolucao').disabled = false;
+  travarDesafio(false);
   document.getElementById('desafioAtual').innerText = index + 1;
 }
 
@@ -557,7 +811,7 @@
   function tocarCasa(casa) {
     const peca = jogo.get(casa);
     const minha = peca && peca.color === jogo.turn();
-    if (modoDesafios && desafioConcluido) return;
+    if (modoDesafios && (desafioConcluido || esperando)) return;
     if (minha) {
       escolherCasa(casa);
     } else if (casaEscolhida) {
@@ -570,7 +824,7 @@
   // Soltar a peça na própria casa equivale a clicar nela.
   function aoSoltar(origem, destino) {
     if (origem === destino) {
-      setTimeout(() => tocarCasa(origem), 90);
+      tocarCasa(origem);
       return 'snapback';
     }
     escolherCasa(null);
@@ -582,10 +836,15 @@
     casaEscolhida = null;
     const novo = Chessboard('board', {
       draggable: true,
-      position: 'start',
+      position: desafios[desafioIndex].fen,
       pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
-      onDrop: aoSoltar
+      onDrop: aoSoltar,
+      // Depois de arrastar, a tela sempre volta a mostrar a posição real do jogo.
+      onSnapEnd: () => board.position(jogo.fen(), false),
+      onSnapbackEnd: () => board.position(jogo.fen(), false)
     });
+    // A barra de rolagem pode surgir depois da primeira medida.
+    novo.resize();
     document.querySelectorAll('#board [data-square]').forEach((el) => {
       el.setAttribute('role', 'button');
       el.setAttribute('aria-label', el.dataset.square);
@@ -634,7 +893,7 @@
 
   function onDrop(source, target) {
     if (!modoDesafios) return 'snapback';
-    if (desafioConcluido) return 'snapback';
+    if (desafioConcluido || esperando) return 'snapback';
 
     let move = jogo.move({
       from: source,
@@ -642,11 +901,18 @@
       promotion: 'q'
     });
 
-    if (move === null) return 'snapback';
-
-    board.position(jogo.fen());
+    if (move === null) {
+      if (target !== 'offboard') {
+        const peca = jogo.get(source);
+        document.getElementById('status').innerText = peca && peca.color === 'b'
+          ? '⚠️ Você joga com as peças brancas.'
+          : '⚠️ Essa peça não pode ir para essa casa. Tente outro lance.';
+      }
+      return 'snapback';
+    }
 
     if (jogo.in_checkmate()) {
+      board.position(jogo.fen());
       desafioConcluido = true;
       pontuacao++;
       atualizarPontuacao();
@@ -655,19 +921,88 @@
         '✅ Correto! Xeque-mate! +1 ponto';
 
       document.getElementById('btnProximo').disabled = false;
-      document.getElementById('btnSolucao').disabled = true;
+      travarDesafio(true);
 
+    } else if (faltaPrimeiroLance && move.san === desafios[desafioIndex].solucao) {
+      board.position(jogo.fen());
+      document.getElementById('status').innerText = '✅ Bom lance! Veja a resposta das pretas...';
+      esperando = true;
+      espera = setTimeout(responderPretas, 900);
     } else {
       jogo.load(fenAtual);
-      board.position(fenAtual);
+      board.position(fenAtual, false);
 
-      document.getElementById('status').innerHTML =
-        '❌ Não é xeque-mate. Tente novamente.';
+      document.getElementById('status').innerHTML = faltaPrimeiroLance
+        ? '❌ Esse lance não leva ao mate em 2. Tente novamente.'
+        : '❌ Não é xeque-mate. Tente novamente.';
+      return 'snapback';
     }
   }
 
+  const descreverLance = (m) => `${NOMES_PECAS[m.piece]} de ${m.from} para ${m.to}`;
+
+  // Todas as respostas possíveis das pretas permitem o mate no lance seguinte.
+  function jogarPretas() {
+    const respostas = jogo.moves({ verbose: true });
+    const resposta = jogo.move(respostas[Math.floor(Math.random() * respostas.length)]);
+    board.position(jogo.fen());
+    fenAtual = jogo.fen();
+    faltaPrimeiroLance = false;
+    return resposta;
+  }
+
+  function responderPretas() {
+    const resposta = jogarPretas();
+    esperando = false;
+    document.getElementById('status').innerText =
+      `As pretas jogaram ${descreverLance(resposta)}. Agora dê o xeque-mate!`;
+  }
+
+  function acharMate() {
+    return jogo.moves({ verbose: true }).find((m) => {
+      const copia = new Chess(jogo.fen());
+      copia.move(m);
+      return copia.in_checkmate();
+    });
+  }
+
+  function mostrarSolucaoEm2() {
+    const lances = [];
+    const mostrar = (m) => {
+      lances.push(descreverLance(m));
+      board.position(jogo.fen());
+      document.getElementById('status').innerText = `💡 Solução: ${lances.join('; ')}`;
+    };
+    const darMate = () => {
+      mostrar(jogo.move(acharMate()));
+      esperando = false;
+      document.getElementById('btnProximo').disabled = false;
+    };
+
+    escolherCasa(null);
+    desafioConcluido = true;
+    esperando = true;
+    travarDesafio(true);
+    jogo.load(fenAtual);
+
+    if (!faltaPrimeiroLance) {
+      darMate();
+      return;
+    }
+    mostrar(jogo.move(desafios[desafioIndex].solucao));
+    espera = setTimeout(() => {
+      mostrar(jogarPretas());
+      espera = setTimeout(darMate, 1200);
+    }, 1200);
+  }
+
   function mostrarSolucao() {
-    if (!modoDesafios || desafioConcluido) return;
+    if (!modoDesafios || desafioConcluido || esperando) return;
+
+    if (lancesParaMate[faseIndex] === 2) {
+      mostrarSolucaoEm2();
+      return;
+    }
 
     const solucao = desafios[desafioIndex].solucao;
 
@@ -687,7 +1022,7 @@
           `💡 Solução: ${solucao}`;
 
         document.getElementById('btnProximo').disabled = false;
-        document.getElementById('btnSolucao').disabled = true;
+        travarDesafio(true);
       } else {
         document.getElementById('status').innerHTML =
           '⚠️ Solução inválida para este desafio.';
@@ -700,7 +1035,7 @@
   function proximoDesafio() {
     if (!modoDesafios) return;
 
-    if (!desafioConcluido) {
+    if (!desafioConcluido || esperando) {
       document.getElementById('status').innerHTML =
         '⚠️ Resolva ou veja a solução antes de avançar.';
       return;
@@ -713,17 +1048,22 @@
   function finalizarJogo() {
     modoDesafios = false;
 
-    document.getElementById('app').innerHTML = `
+    const temProximaFase = faseIndex + 1 < fases.length;
+    const telaFinal = document.getElementById('telaFinal');
+
+    telaFinal.innerHTML = `
       <section class="end-screen">
         <div class="end-card">
           <div class="end-icon"><i class="fas fa-chess-knight"></i></div>
-          <h1>Xadrez Interativo concluído</h1>
-          <p>Você finalizou os desafios de xeque-mate em um movimento.</p>
+          <h1 tabindex="-1">Fase ${faseIndex + 1} concluída</h1>
+          <p>${temProximaFase
+            ? convites[faseIndex]
+            : 'Você chegou ao fim da fase mais difícil do Xadrez Interativo.'}</p>
 
           <div class="end-stats">
             <div class="end-stat">
               <strong>${pontuacao}</strong>
-              <span>Pontos</span>
+              <span>Acertos</span>
             </div>
             <div class="end-stat">
               <strong>${desafios.length}</strong>
@@ -731,22 +1071,84 @@
             </div>
           </div>
 
+          <p id="avisoEnvio" role="status"></p>
+
           <div class="end-actions">
-            <a class="btn btn-primary" href="objetos.html">
-              <i class="fas fa-cubes"></i>
-              Explorar objetos
-            </a>
+            <button class="btn btn-solution" id="btnReenviar" type="button" hidden>
+              <i class="fas fa-rotate-right"></i>
+              Enviar de novo
+            </button>
+            ${temProximaFase ? `<button class="btn btn-primary" id="btnProximaFase" type="button">
+              <i class="fas fa-play"></i>
+              Ir para a fase ${faseIndex + 2}
+            </button>` : ''}
+            <button class="btn btn-menu" id="btnEscolherFase" type="button">
+              <i class="fas fa-table-cells-large"></i>
+              Escolher fase
+            </button>
           </div>
 
           <div class="end-secondary">
-            <a href="index.html">Voltar ao início</a>
+            <a href="objetos.html">Voltar aos objetos</a>
           </div>
         </div>
       </section>
     `;
+
+    document.querySelectorAll('.fase-resultado')[faseIndex].innerText =
+      `✓ Concluída: ${pontuacao} de ${desafios.length}`;
+    mostrarTela('telaFinal');
+    telaFinal.querySelector('h1').focus();
+
+    const dados = {
+      nome: nomeAluno,
+      atividade: `${NOME_ATIVIDADE} - Fase ${faseIndex + 1}`,
+      acertos: pontuacao,
+      total: desafios.length
+    };
+    const aviso = document.getElementById('avisoEnvio');
+    const reenviar = document.getElementById('btnReenviar');
+    reenviar.addEventListener('click', () => registrarFase(dados, aviso, reenviar));
+    registrarFase(dados, aviso, reenviar);
+
+    document.getElementById('btnEscolherFase').addEventListener('click', escolherFase);
+
+    if (temProximaFase) {
+      document.getElementById('btnProximaFase').addEventListener('click', () => {
+        iniciarDesafios(faseIndex + 1);
+      });
+    }
   }
 
-  function iniciarDesafios() {
+  function mostrarTela(tela) {
+    document.getElementById('app').hidden = tela === 'telaFinal';
+    ['telaInicio', 'telaJogo', 'telaFinal'].forEach((id) => {
+      document.getElementById(id).hidden = id !== tela;
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function escolherFase() {
+    clearTimeout(espera);
+    modoDesafios = false;
+    mostrarTela('telaInicio');
+    document.querySelectorAll('.fase')[faseIndex].focus({ preventScroll: true });
+  }
+
+  function trocarDeFase() {
+    const comecou = desafioIndex > 0 || desafioConcluido;
+    if (comecou && !confirm('Sair desta fase? Ela não será registrada, porque ainda não foi concluída.')) return;
+    escolherFase();
+  }
+
+  function iniciarDesafios(fase) {
+    faseIndex = fase;
+    desafios = fases[fase];
+    document.getElementById('totalDesafios').innerText = desafios.length;
+    document.getElementById('rotuloDesafio').innerText = `Desafio atual da fase ${fase + 1}`;
+    document.getElementById('dica').innerText = dicas[fase];
+
+    mostrarTela('telaJogo');
     modoDesafios = true;
     desafioIndex = 0;
     pontuacao = 0;
@@ -758,48 +1160,23 @@
 
     carregarDesafio(0);
 
-    document.getElementById('btnIniciar').disabled = true;
-  }
-
-  function reiniciarJogo() {
-    if (modoDesafios) {
-      iniciarDesafios();
-    } else {
-      escolherCasa(null);
-      jogo.reset();
-      board.position(jogo.fen());
-    }
-  }
-
-  function voltarMenu() {
-    window.location.href = 'objetos.html';
+    window.scrollTo(0, 0);
+    casaEl('a1').focus({ preventScroll: true });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    board = criarTabuleiro(function (source, target) {
-      if (modoDesafios) return 'snapback';
-
-      let move = jogo.move({ from: source, to: target, promotion: 'q' });
-      if (move === null) return 'snapback';
-
-      board.position(jogo.fen());
-
-      if (jogo.in_checkmate()) {
-        document.getElementById('status').innerHTML = 'Xeque-mate!';
-      }
-    });
     ligarCasas();
+    document.getElementById('nomeAluno').value = sessionStorage.getItem('nomeAluno') || '';
+    window.addEventListener('resize', () => { if (board && modoDesafios) board.resize(); });
 
-    document.getElementById('totalDesafios').innerText = desafios.length;
-
-    document.getElementById('btnIniciar').addEventListener('click', iniciarDesafios);
+    document.querySelectorAll('.fase').forEach((b, fase) => {
+      b.addEventListener('click', () => { if (lerNome()) iniciarDesafios(fase); });
+    });
     document.getElementById('btnProximo').addEventListener('click', proximoDesafio);
     document.getElementById('btnSolucao').addEventListener('click', mostrarSolucao);
-    document.getElementById('btnReiniciar').addEventListener('click', reiniciarJogo);
-    document.getElementById('btnVoltar').addEventListener('click', voltarMenu);
-
-    document.getElementById('status').innerHTML =
-      'Clique em "Iniciar Desafios" para começar.';
+    document.getElementById('btnDesafio').addEventListener('click', reiniciarDesafio);
+    document.getElementById('btnReiniciar').addEventListener('click', reiniciarFase);
+    document.getElementById('btnTrocar').addEventListener('click', trocarDeFase);
   });
   </script>
 </body>
