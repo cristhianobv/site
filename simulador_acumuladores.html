@@ -191,7 +191,7 @@
 
     .layout {
       display: grid;
-      grid-template-columns: 1.02fr 0.98fr;
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
       gap: 18px;
       align-items: start;
     }
@@ -502,7 +502,7 @@
     .end-secondary a:hover { color: #0f172a; }
 
     @media (max-width: 920px) {
-      .layout { grid-template-columns: 1fr; }
+      .layout { grid-template-columns: minmax(0, 1fr); }
     }
 
     @media (max-width: 640px) {
