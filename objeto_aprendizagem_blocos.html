@@ -206,16 +206,25 @@
       cursor: grabbing;
     }
 
+    .bloco:focus-visible {
+      outline: 3px solid rgba(14,165,233,.55);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
     .dropzone .bloco {
-      cursor: default;
       background: #ffffff;
       color: var(--text);
       border-left: 4px solid var(--primary);
       box-shadow: 0 8px 20px rgba(15,23,42,.05);
-    }
-
-    .dropzone .bloco:active {
-      cursor: default;
     }
 
     .controles {
@@ -420,7 +429,7 @@
 
       <section class="hero">
         <h1>Monte o Algoritmo</h1>
-        <p>Arraste os blocos para a área da direita na ordem correta.</p>
+        <p>Clique nos blocos na ordem correta ou arraste-os para o seu algoritmo. Para tirar um bloco, clique nele de novo.</p>
       </section>
 
       <div class="enunciado" id="enunciado"></div>
@@ -444,10 +453,11 @@
         <button id="finalizarBtn" type="button"><i class="fas fa-flag-checkered"></i> Finalizar e registrar</button>
       </div>
 
-      <div id="feedback" class="feedback">Monte a sequência e clique em verificar.</div>
+      <div id="blockStatus" class="sr-only" role="status"></div>
+      <div id="feedback" class="feedback" role="status">Monte a sequência e clique em verificar.</div>
 
       <footer>
-        Monte a lógica arrastando cada bloco para formar o algoritmo correto.
+        Monte a lógica colocando cada bloco no lugar para formar o algoritmo correto.
       </footer>
     </div>
   </main>
@@ -469,7 +479,8 @@
 
   let atual = 0;
   let pontos = 0;
-  let acertou = false;
+  // Cada desafio pontua no máximo uma vez, mesmo que seja reiniciado ou verificado de novo.
+  const pontuados = new Set();
   let dragged = null;
   let finalizado = false;
 
@@ -515,23 +526,42 @@
     return array;
   }
 
-  function criarBloco(texto, isOrigem = true) {
+  // Clique, toque, Enter ou Espaço: leva o bloco para o algoritmo ou o devolve aos disponíveis.
+  function moverBloco(el, rolar) {
+    if (finalizado) return;
+    const origem = document.getElementById('blocos-origem');
+    const destino = document.getElementById('dropzone');
+    const entra = el.parentElement === origem;
+    const vizinho = el.nextElementSibling || el.previousElementSibling;
+    (entra ? destino : origem).appendChild(el);
+    document.getElementById('blockStatus').textContent = entra
+      ? `${el.textContent}: linha ${destino.children.length} do algoritmo.`
+      : `${el.textContent}: devolvido aos blocos disponíveis.`;
+    const foco = entra ? (vizinho || document.getElementById('verificarBtn')) : el;
+    foco.focus({ preventScroll: !rolar });
+  }
+
+  function criarBloco(texto) {
     const div = document.createElement('div');
     div.className = 'bloco';
     div.innerText = texto;
-    if (isOrigem) {
-      div.draggable = true;
-      div.addEventListener('dragstart', (e) => {
-        if (finalizado) {
-          e.preventDefault();
-          return false;
-        }
-        dragged = div;
-        e.dataTransfer.setData('text/plain', texto);
-      });
-    } else {
-      div.draggable = false;
-    }
+    div.tabIndex = 0;
+    div.setAttribute('role', 'button');
+    div.draggable = true;
+    div.addEventListener('dragstart', (e) => {
+      if (finalizado) {
+        e.preventDefault();
+        return false;
+      }
+      dragged = div;
+      e.dataTransfer.setData('text/plain', texto);
+    });
+    div.addEventListener('click', () => moverBloco(div, false));
+    div.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      if (!e.repeat) moverBloco(div, true);
+    });
     return div;
   }
 
@@ -546,10 +576,9 @@
 
     const blocosEmbaralhados = embaralhar([...desafio.blocos]);
     blocosEmbaralhados.forEach(texto => {
-      origemDiv.appendChild(criarBloco(texto, true));
+      origemDiv.appendChild(criarBloco(texto));
     });
 
-    acertou = false;
     document.getElementById('feedback').innerHTML = '';
   }
 
@@ -566,10 +595,9 @@
 
     const blocosEmbaralhados = embaralhar([...desafio.blocos]);
     blocosEmbaralhados.forEach(texto => {
-      origemDiv.appendChild(criarBloco(texto, true));
+      origemDiv.appendChild(criarBloco(texto));
     });
 
-    acertou = false;
     document.getElementById('feedback').innerHTML = '';
   }
 
@@ -592,10 +620,10 @@
 
     if (JSON.stringify(respostaUsuario) === JSON.stringify(correta)) {
       feedback.innerHTML = '<span style="color:#4caf50;">✅ Correto! Parabéns.</span>';
-      if (!acertou) {
+      if (!pontuados.has(atual)) {
+        pontuados.add(atual);
         pontos++;
         atualizarPontuacao();
-        acertou = true;
       }
     } else {
       feedback.innerHTML = '<span style="color:#ff5252;">❌ Ordem incorreta! Tente novamente arrumando os blocos.</span>';
@@ -642,19 +670,17 @@
   }
 
   // Eventos de drag and drop
-  const dropzone = document.getElementById('dropzone');
-  dropzone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-  });
-  dropzone.addEventListener('drop', (e) => {
-    e.preventDefault();
-    if (finalizado) return;
-    if (dragged && dragged.parentNode === document.getElementById('blocos-origem')) {
-      const clone = criarBloco(dragged.innerText, false);
-      dropzone.appendChild(clone);
-      dragged.remove();
+  ['blocos-origem', 'dropzone'].forEach((id) => {
+    const area = document.getElementById(id);
+    area.addEventListener('dragover', (e) => {
+      e.preventDefault();
+    });
+    area.addEventListener('drop', (e) => {
+      e.preventDefault();
+      if (finalizado || !dragged) return;
+      area.appendChild(dragged);
       dragged = null;
-    }
+    });
   });
 
   // Botões

@@ -170,6 +170,10 @@
       box-shadow: 0 12px 32px rgba(15,23,42,.10);
     }
 
+    #board [data-square] { cursor: pointer; }
+    #board [data-square].casa-escolhida { box-shadow: inset 0 0 0 4px var(--primary); }
+    #board [data-square]:focus-visible { outline: 3px solid #0ea5e9; outline-offset: -3px; }
+
     #status {
       margin: 0 auto 16px;
       padding: 14px 16px;
@@ -387,7 +391,7 @@
 
       <section class="hero">
         <h1>Xadrez Interativo</h1>
-        <p>Resolva desafios de xeque-mate em um movimento.</p>
+        <p>Resolva desafios de xeque-mate em um movimento. Clique na peça e depois na casa de destino, ou arraste.</p>
       </section>
 
       <section class="status-strip">
@@ -411,7 +415,7 @@
       <article class="activity-card">
         <div id="board"></div>
 
-        <div id="status">Clique em "Iniciar desafios" para começar.</div>
+        <div id="status" role="status">Clique em "Iniciar desafios" para começar.</div>
 
         <div id="botoes">
           <button id="btnIniciar" type="button"><i class="fas fa-play"></i> Iniciar desafios</button>
@@ -522,6 +526,7 @@
 
   // ✅ Carrega desafio válido
   fenAtual = desafio.fen;
+  escolherCasa(null);
   jogo.load(fenAtual);
   board.position(fenAtual);
 
@@ -534,6 +539,98 @@
   document.getElementById('btnSolucao').disabled = false;
   document.getElementById('desafioAtual').innerText = index + 1;
 }
+
+  // ====================== MOVER POR CLIQUE, TOQUE OU TECLADO ======================
+  const NOMES_PECAS = { p: 'peão', n: 'cavalo', b: 'bispo', r: 'torre', q: 'dama', k: 'rei' };
+  let casaEscolhida = null;
+  let moverPeca = null;
+
+  const casaEl = (casa) => document.querySelector(`#board [data-square="${casa}"]`);
+
+  function escolherCasa(casa) {
+    casaEscolhida = casa;
+    document.querySelectorAll('#board [data-square]').forEach((el) => {
+      el.classList.toggle('casa-escolhida', el.dataset.square === casa);
+    });
+  }
+
+  function tocarCasa(casa) {
+    const peca = jogo.get(casa);
+    const minha = peca && peca.color === jogo.turn();
+    if (modoDesafios && desafioConcluido) return;
+    if (minha) {
+      escolherCasa(casa);
+    } else if (casaEscolhida) {
+      const origem = casaEscolhida;
+      escolherCasa(null);
+      moverPeca(origem, casa);
+    }
+  }
+
+  // Soltar a peça na própria casa equivale a clicar nela.
+  function aoSoltar(origem, destino) {
+    if (origem === destino) {
+      setTimeout(() => tocarCasa(origem), 90);
+      return 'snapback';
+    }
+    escolherCasa(null);
+    return moverPeca(origem, destino);
+  }
+
+  function criarTabuleiro(mover) {
+    moverPeca = mover;
+    casaEscolhida = null;
+    const novo = Chessboard('board', {
+      draggable: true,
+      position: 'start',
+      pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
+      onDrop: aoSoltar
+    });
+    document.querySelectorAll('#board [data-square]').forEach((el) => {
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', el.dataset.square);
+      el.tabIndex = el.dataset.square === 'a1' ? 0 : -1;
+    });
+    return novo;
+  }
+
+  function ligarCasas() {
+    const tabuleiro = document.getElementById('board');
+
+    tabuleiro.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-square]');
+      // Cliques em peças chegam por aoSoltar.
+      if (el && !jogo.get(el.dataset.square)) tocarCasa(el.dataset.square);
+    });
+
+    tabuleiro.addEventListener('focusin', (e) => {
+      const el = e.target.closest('[data-square]');
+      if (!el) return;
+      const casa = el.dataset.square;
+      const peca = jogo.get(casa);
+      const nome = peca ? `${NOMES_PECAS[peca.type]}, ${peca.color === 'w' ? 'brancas' : 'pretas'}` : 'vazia';
+      el.setAttribute('aria-label', `${casa}, ${nome}${casa === casaEscolhida ? ', escolhida' : ''}`);
+    });
+
+    tabuleiro.addEventListener('keydown', (e) => {
+      const el = e.target.closest('[data-square]');
+      if (!el) return;
+      const casa = el.dataset.square;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (!e.repeat) tocarCasa(casa);
+        return;
+      }
+      const passo = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+      if (!passo) return;
+      e.preventDefault();
+      const vizinha = casaEl(String.fromCharCode(casa.charCodeAt(0) + passo[0]) + (Number(casa[1]) + passo[1]));
+      if (!vizinha) return;
+      el.tabIndex = -1;
+      vizinha.tabIndex = 0;
+      vizinha.focus();
+    });
+  }
 
   function onDrop(source, target) {
     if (!modoDesafios) return 'snapback';
@@ -579,6 +676,7 @@
       const move = teste.move(solucao);
 
       if (move && teste.in_checkmate()) {
+        escolherCasa(null);
         jogo.load(fenAtual);
         jogo.move(solucao);
         board.position(jogo.fen());
@@ -656,12 +754,7 @@
 
     if (board) board.destroy();
 
-    board = Chessboard('board', {
-      draggable: true,
-      position: 'start',
-      pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
-      onDrop: onDrop
-    });
+    board = criarTabuleiro(onDrop);
 
     carregarDesafio(0);
 
@@ -672,6 +765,7 @@
     if (modoDesafios) {
       iniciarDesafios();
     } else {
+      escolherCasa(null);
       jogo.reset();
       board.position(jogo.fen());
     }
@@ -682,23 +776,19 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    board = Chessboard('board', {
-      draggable: true,
-      position: 'start',
-      pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
-      onDrop: function (source, target) {
-        if (modoDesafios) return 'snapback';
+    board = criarTabuleiro(function (source, target) {
+      if (modoDesafios) return 'snapback';
 
-        let move = jogo.move({ from: source, to: target, promotion: 'q' });
-        if (move === null) return 'snapback';
+      let move = jogo.move({ from: source, to: target, promotion: 'q' });
+      if (move === null) return 'snapback';
 
-        board.position(jogo.fen());
+      board.position(jogo.fen());
 
-        if (jogo.in_checkmate()) {
-          document.getElementById('status').innerHTML = 'Xeque-mate!';
-        }
+      if (jogo.in_checkmate()) {
+        document.getElementById('status').innerHTML = 'Xeque-mate!';
       }
     });
+    ligarCasas();
 
     document.getElementById('totalDesafios').innerText = desafios.length;
 

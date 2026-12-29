@@ -638,6 +638,9 @@
     let etapaAtual = 0;
     let pontos = 0;
     let respondidas = 0;
+    // Cada etapa pontua no máximo uma vez, mesmo que seja reiniciada ou verificada de novo.
+    const pontuadas = new Set();
+    function pontuar() { if (pontuadas.has(etapaAtual)) return; pontuadas.add(etapaAtual); pontos++; }
     let envioRealizado = false;
 
     let simPasso = 0;
@@ -887,6 +890,7 @@
       nomeAluno = "";
       etapaAtual = 0;
       pontos = 0;
+      pontuadas.clear();
       respondidas = 0;
       envioRealizado = false;
 
@@ -911,6 +915,7 @@
     function iniciarObjeto() {
       etapaAtual = 0;
       pontos = 0;
+      pontuadas.clear();
       respondidas = 0;
       envioRealizado = false;
       renderizarEtapa();
@@ -1122,7 +1127,7 @@
       if (correta) {
         botao.classList.add("correct");
         feedback.innerHTML = `<span class="correct-text">Correto!</span> ${comentario}`;
-        pontos++;
+        pontuar();
       } else {
         botao.classList.add("wrong");
         feedback.innerHTML = `<span class="error-text">Ainda não.</span> ${comentario}`;
@@ -1288,7 +1293,7 @@
 
       if (correto) {
         feedback.innerHTML = `<span class="correct-text">Perfeito!</span> O algoritmo está na ordem correta.`;
-        pontos++;
+        pontuar();
         respondidas++;
         atualizarScore();
         document.querySelectorAll(".code-block-item").forEach(item => item.draggable = false);
