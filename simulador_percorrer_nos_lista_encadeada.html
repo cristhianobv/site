@@ -485,7 +485,7 @@
         const alvo = p.pointer === 3 ? document.getElementById("nullNode") : document.getElementById(`node${p.pointer}`);
         if (!alvo || p.pointer === -1) {
           pointerToken.style.opacity = "0";
-          document.querySelector(".list-scroll").scrollLeft = 0;
+          document.querySelector(".list-scroll")?.scrollTo(0, 0);
           return;
         }
         pointerToken.style.opacity = "1";
