@@ -30,7 +30,7 @@
       --transition: 220ms cubic-bezier(.2,.8,.2,1);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-variant-ligatures: none; }
     html { scroll-behavior: smooth; }
 
     body {
@@ -410,8 +410,13 @@
 
     .drop-item.filled { border-style: solid; color: var(--text); background: #f0fdf4; }
     .drag-item.small { font-size: .88rem; }
+    .code-block { white-space: pre-wrap; padding-left:calc(12px + (var(--recuo,0) + 2) * 1ch);text-indent:calc((var(--recuo,0) + 2) * -1ch); }
     .code-block.used { opacity: .35; pointer-events: none; }
-    .answer-zone .code-block { cursor: default; background: #f0fdf4; }
+    .drag-item:focus-visible, .drop-item:focus-visible, .code-block:focus-visible { outline: 3px solid rgba(14,165,233,.55); outline-offset: 2px; }
+    .drag-item.selected { background: #ecfdf5; outline: 3px solid var(--primary); }
+    .drop-item, .answer-zone .code-block { cursor: pointer; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .answer-zone .code-block { background: #f0fdf4; }
     .tiny { color: var(--text-muted); font-size: .84rem; line-height: 1.45; margin-top: 4px; }
 
     .bug-card {
@@ -512,6 +517,13 @@
       .mission-head { flex-direction: column; }
       .actions { justify-content: center; }
     }
+  
+    /* Montagem de código: colunas com largura própria, para as linhas quebrarem o mínimo possível. */
+    .translate-box { grid-template-columns: minmax(0, 1fr); }
+    .translate-box .grid-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .translate-box .code-block { font-size: .84rem; }
+    @media (min-width: 1000px) { .translate-box { grid-template-columns: minmax(0, .65fr) minmax(0, 1.5fr); } }
+    @media (max-width: 760px) { .translate-box .grid-2 { grid-template-columns: minmax(0, 1fr); } }
   </style>
 </head>
 <body>
@@ -600,7 +612,7 @@
     {
       type: "pairs",
       title: "Missão 5 — Ligando Visualg e Python",
-      desc: "Arraste cada comando Python para o comando Visualg correspondente.",
+      desc: "Ligue cada comando Python ao comando Visualg correspondente.",
       left: ['escreval("Aprovado")', 'leia(idade)', 'se idade >= 18 entao', 'enquanto contador <= 5 faca'],
       right: [
         { text: 'if idade >= 18:', match: 2 },
@@ -689,6 +701,7 @@
   let score = 0;
   let answered = false;
   let dragData = null;
+  const DICA_PAR = 'Clique ou solte aqui o par em Python';
   let finalizado = false;
 
   const URL_WEBAPP = "https://script.google.com/macros/s/AKfycbzoeygTm-R27yb8QOcdH0s7fViv6vGPQ5MtDuCgHBt3RhvFVQKlGxf3A7yQUR3RfRqFcw/exec";
@@ -891,21 +904,88 @@
   function renderPairs(m) {
     const rights = shuffle(m.right);
     shell(m, `
+      <p class="hint" style="margin-bottom:12px">Clique em um trecho Python e depois no comando Visualg correspondente, ou arraste. Para desfazer um par, clique nele.</p>
+      <div id="blockStatus" class="sr-only" role="status"></div>
       <div class="pair-area">
         <div class="stack">
           <h3>Visualg</h3>
           ${m.left.map((l, i) => `
-            <div class="drop-item" data-left="${i}" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropPair(event)">
+            <div class="drop-item" data-left="${i}" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropPair(event)" role="button" tabindex="0" onclick="clicarVisualg(event)" onkeydown="teclaBloco(event)">
               <strong>${esc(l)}</strong>
-              <div class="tiny">Solte aqui o par em Python</div>
+              <div class="tiny">${DICA_PAR}</div>
             </div>`).join('')}
         </div>
         <div class="stack">
           <h3>Python</h3>
-          ${rights.map(r => `<div class="drag-item small" draggable="true" data-match="${r.match}" ondragstart="startDragPair(event)">${esc(r.text)}</div>`).join('')}
+          ${rights.map(r => `<div class="drag-item small" draggable="true" data-match="${r.match}" ondragstart="startDragPair(event)" role="button" tabindex="0" aria-pressed="false" onclick="escolherPar(event)" onkeydown="teclaBloco(event)">${esc(r.text)}</div>`).join('')}
         </div>
       </div>
-      <button class="btn btn-primary" type="button" onclick="checkPairs()"><i class="fas fa-check"></i> Verificar pares</button>`);
+      <button class="btn btn-primary" type="button" id="verifyBtn" onclick="checkPairs()"><i class="fas fa-check"></i> Verificar pares</button>`);
+  }
+
+  // Enter ou Espaço valem como clique.
+  function teclaBloco(e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    if (!e.repeat) e.currentTarget.click();
+  }
+
+  function avisar(texto) { document.getElementById('blockStatus').textContent = texto; }
+
+  // No clique com mouse ou toque (detail > 0), a página não rola; no teclado, acompanha o foco.
+  function focar(el, e) { el?.focus({ preventScroll: e.detail > 0 }); }
+
+  function marcarPar(el) {
+    document.querySelectorAll('.drag-item[aria-pressed]').forEach(d => {
+      d.classList.toggle('selected', d === el);
+      d.setAttribute('aria-pressed', d === el);
+    });
+  }
+
+  function escolherPar(e) {
+    const el = e.currentTarget;
+    const marcar = !el.classList.contains('selected');
+    marcarPar(marcar ? el : null);
+    avisar(marcar ? `${el.textContent} escolhido. Agora escolha o comando Visualg.` : 'Escolha desfeita.');
+    if (marcar && e.detail === 0) focar(document.querySelector('.drop-item:not(.filled)'), e);
+  }
+
+  function clicarVisualg(e) {
+    const z = e.currentTarget;
+    const el = document.querySelector('.drag-item.selected');
+    if (el) {
+      colocarPar(z, el);
+      const resta = [...document.querySelectorAll('.drag-item[aria-pressed]')].find(d => d.style.display !== 'none');
+      focar(resta || document.getElementById('verifyBtn'), e);
+    } else if (z.bloco) {
+      const devolvido = z.bloco;
+      retirarPar(z);
+      avisar(`${devolvido.textContent} devolvido.`);
+      focar(devolvido, e);
+    } else {
+      avisar('Escolha primeiro um trecho Python.');
+    }
+  }
+
+  function retirarPar(z) {
+    if (!z.bloco) return;
+    z.bloco.style.display = '';
+    z.bloco = null;
+    delete z.dataset.got;
+    z.classList.remove('filled');
+    z.innerHTML = `<strong>${esc(z.querySelector('strong').textContent)}</strong><div class="tiny">${DICA_PAR}</div>`;
+  }
+
+  function colocarPar(z, el) {
+    retirarPar(z);
+    marcarPar(null);
+    const visualgText = z.querySelector('strong').textContent;
+    z.dataset.got = el.dataset.match;
+    z.bloco = el;
+    z.innerHTML = `<strong>${esc(visualgText)}</strong><div class="drag-item small" style="cursor:inherit">${esc(el.textContent)}</div>`;
+    z.classList.add('filled');
+    el.style.display = 'none';
+    avisar(`${el.textContent} ligado a ${visualgText}.`);
   }
 
   function startDragPair(e) {
@@ -921,11 +1001,7 @@
     z.classList.remove('over');
     if (!dragData) return;
 
-    z.dataset.got = dragData.match;
-    const visualgText = z.querySelector('strong').textContent;
-    z.innerHTML = `<strong>${esc(visualgText)}</strong><div class="drag-item small" style="cursor:default">${esc(dragData.text)}</div>`;
-    z.classList.add('filled');
-    dragData.el.style.display = 'none';
+    colocarPar(z, dragData.el);
     dragData = null;
   }
 
@@ -984,21 +1060,50 @@
         <div>
           <div class="label">Visualg</div>
           <pre class="codebox light">${esc(m.visualg)}</pre>
-          <p class="hint">Arraste os blocos Python para formar a mesma lógica. Atenção à indentação.</p>
+          <p class="hint">Clique nos blocos Python na ordem ou arraste-os para formar a mesma lógica. Para tirar um bloco, clique nele de novo. Atenção à indentação.</p>
         </div>
         <div>
           <div class="label">Python</div>
           <div class="grid-2">
             <div class="block-pool" id="pool">
-              ${blocks.map(b => `<div class="code-block" draggable="true" ondragstart="startDragOrder(event)">${esc(b)}</div>`).join('')}
+              ${blocks.map(b => `<div class="code-block" draggable="true" style="--recuo:${b.search(/\S/)}" ondragstart="startDragOrder(event)" role="button" tabindex="0" onclick="clicarBloco(event)" onkeydown="teclaBloco(event)">${esc(b)}</div>`).join('')}
             </div>
             <div class="answer-zone" id="answer" ondragover="allowOrder(event)" ondragleave="leaveOrder(event)" ondrop="dropOrder(event)">
-              <div class="tiny">Solte os blocos aqui na ordem correta.</div>
+              <div class="tiny">Os blocos aparecem aqui na ordem em que você escolher.</div>
             </div>
           </div>
         </div>
       </div>
-      <button class="btn btn-primary" type="button" onclick="checkOrder()"><i class="fas fa-check"></i> Verificar código</button>`);
+      <div id="blockStatus" class="sr-only" role="status"></div><button class="btn btn-primary" type="button" id="verifyBtn" onclick="checkOrder()"><i class="fas fa-check"></i> Verificar código</button>`);
+  }
+
+  function clicarBloco(e) {
+    colocarBloco(e.currentTarget);
+    focar(document.querySelector('#pool .code-block:not(.used)') || document.getElementById('verifyBtn'), e);
+  }
+
+  function colocarBloco(el) {
+    const zone = document.getElementById('answer');
+    zone.querySelector('.tiny')?.remove();
+    const d = document.createElement('div');
+    d.className = 'code-block'; d.style.cssText = el.style.cssText;
+    d.textContent = el.textContent;
+    d.tabIndex = 0;
+    d.setAttribute('role', 'button');
+    d.onkeydown = teclaBloco;
+    d.onclick = e => {
+      d.remove();
+      el.classList.remove('used');
+      el.tabIndex = 0;
+      el.removeAttribute('aria-disabled');
+      avisar(`${el.textContent.trim()}: devolvido aos blocos disponíveis.`);
+      focar(el, e);
+    };
+    zone.appendChild(d);
+    el.classList.add('used');
+    el.tabIndex = -1;
+    el.setAttribute('aria-disabled', 'true');
+    avisar(`${el.textContent.trim()}: linha ${zone.querySelectorAll('.code-block').length} do código.`);
   }
 
   function startDragOrder(e) {
@@ -1013,13 +1118,7 @@
     const zone = e.currentTarget;
     zone.classList.remove('over');
     if (!dragData) return;
-    const placeholder = zone.querySelector('.tiny');
-    if (placeholder) placeholder.remove();
-    const d = document.createElement('div');
-    d.className = 'code-block';
-    d.textContent = dragData.text;
-    zone.appendChild(d);
-    dragData.el.classList.add('used');
+    colocarBloco(dragData.el);
     dragData = null;
   }
 
