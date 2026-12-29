@@ -796,6 +796,7 @@
 
   // ====================== MOVER POR CLIQUE, TOQUE OU TECLADO ======================
   const NOMES_PECAS = { p: 'peão', n: 'cavalo', b: 'bispo', r: 'torre', q: 'dama', k: 'rei' };
+  const COM_ARTIGO = { p: 'o peão', n: 'o cavalo', b: 'o bispo', r: 'a torre', q: 'a dama' };
   let casaEscolhida = null;
   let moverPeca = null;
 
@@ -929,17 +930,49 @@
       esperando = true;
       espera = setTimeout(responderPretas, 900);
     } else {
+      const defesa = faltaPrimeiroLance ? explicarDefesa(move) : '';
       jogo.load(fenAtual);
       board.position(fenAtual, false);
 
       document.getElementById('status').innerHTML = faltaPrimeiroLance
-        ? '❌ Esse lance não leva ao mate em 2. Tente novamente.'
+        ? `❌ Esse lance não leva ao mate em 2. ${defesa} Tente novamente.`
         : '❌ Não é xeque-mate. Tente novamente.';
       return 'snapback';
     }
   }
 
   const descreverLance = (m) => `${NOMES_PECAS[m.piece]} de ${m.from} para ${m.to}`;
+
+  function temMateEm1(posicao) {
+    return posicao.moves({ verbose: true }).some((m) => {
+      posicao.move(m);
+      const mate = posicao.in_checkmate();
+      posicao.undo();
+      return mate;
+    });
+  }
+
+  // Procura uma resposta das pretas que evita o mate no lance seguinte.
+  // Prefere as mais fáceis de entender: capturar a peça que jogou, dar xeque ou capturar outra.
+  function explicarDefesa(lance) {
+    const posicao = new Chess(jogo.fen());
+    const respostas = posicao.moves({ verbose: true });
+    if (respostas.length === 0) return 'As pretas ficam sem lance e sem xeque, e isso é empate.';
+
+    const clareza = (m) => (m.captured && m.to === lance.to ? 4 : 0)
+      + (m.san.includes('+') ? 2 : 0) + (m.captured ? 1 : 0);
+    const defesa = respostas.sort((a, b) => clareza(b) - clareza(a)).find((m) => {
+      posicao.move(m);
+      const escapa = !temMateEm1(posicao);
+      posicao.undo();
+      return escapa;
+    });
+    if (!defesa) return '';
+
+    const captura = defesa.captured ? `, capturando ${COM_ARTIGO[defesa.captured]}` : '';
+    const xeque = defesa.san.includes('+') ? ', com xeque' : '';
+    return `As pretas escapam com ${descreverLance(defesa)}${captura}${xeque}.`;
+  }
 
   // Todas as respostas possíveis das pretas permitem o mate no lance seguinte.
   function jogarPretas() {
