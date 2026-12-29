@@ -781,6 +781,9 @@
       </div>`;
   }
 
+  // Cada missão pontua no máximo uma vez, mesmo que seja reiniciada ou revisitada.
+  const pontuadas = new Set();
+  function pontuar() { if (pontuadas.has(current)) return; pontuadas.add(current); score++; }
   function render() {
     answered = false;
     dragData = null;
@@ -801,7 +804,7 @@
 
   function markRight() {
     if (!answered) {
-      score++;
+      pontuar();
       answered = true;
       updateTop();
     }
@@ -1075,7 +1078,7 @@
             </div>
           </div>
           <div id="registroStatus" class="feedback-area">Preparando registro...</div>
-          <button class="btn btn-primary" type="button" onclick="current=0; score=0; finalizado=false; render()"><i class="fas fa-rotate-left"></i> Refazer objeto</button>
+          <button class="btn btn-primary" type="button" onclick="current=0; score=0; pontuadas.clear(); finalizado=false; render()"><i class="fas fa-rotate-left"></i> Refazer objeto</button>
           <div style="margin-top:14px"><a class="back-link" href="objetos.html"><i class="fas fa-cubes"></i> Voltar aos objetos</a></div>
         </div>
       </section>`;

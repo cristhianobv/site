@@ -871,6 +871,9 @@ fimse`,
           ((idx + (answered ? 1 : 0)) / missions.length) * 100 + "%";
       }
 
+      // Cada missão pontua no máximo uma vez, mesmo que seja reiniciada ou revisitada.
+      const pontuadas = new Set();
+      function pontuar() { if (pontuadas.has(idx)) return; pontuadas.add(idx); score++; }
       function render() {
         answered = false;
         updateUI();
@@ -960,7 +963,7 @@ fimse`,
         });
 
         if (real === m.answer) {
-          score++;
+          pontuar();
           showFeedback(true, `✔ Correto! ${m.explain}`);
         } else {
           btn.classList.add("wrong");
@@ -987,7 +990,7 @@ fimse`,
         document.getElementById("checkBtn").disabled = true;
 
         if (valor === String(m.answer)) {
-          score++;
+          pontuar();
           showFeedback(true, `✔ Correto! ${m.explain}`);
         } else {
           showFeedback(
