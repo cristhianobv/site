@@ -210,6 +210,8 @@
     .pedido::before { content: ""; position: absolute; left: 13%; top: -11px; border: 12px solid transparent; border-top: 0; border-bottom-color: #fef9c3; }
     .codigo .pulada { opacity: .45; text-decoration: line-through; }
     .codigo.conta { margin-top: 10px; background: #14532d; }
+    .origem { margin-top: 10px; font-weight: 700; color: var(--text-soft); }
+    .origem + .codigo.conta { margin-top: 4px; }
     .codigo.conta .falhou { background: #7f1d1d; border-left-color: #fca5a5; }
     .lacuna { padding: 1px 9px; border: 2px dashed #4ade80; border-radius: 8px; color: #bbf7d0; }
     .lacuna.cheia { border-style: solid; background: #166534; color: #fff; }
@@ -222,7 +224,9 @@
     .tecla[aria-pressed="true"] { background: var(--primary-active); border-color: #14532d; color: #fff; }
     .tecla:active:not(:disabled) { transform: translateY(2px); }
     .tecla:disabled { opacity: .4; cursor: not-allowed; }
-    #controles .codigo li { white-space: pre-wrap; overflow-wrap: anywhere; }
+    #controles .codigo li, .conta li { white-space: pre-wrap; overflow-wrap: anywhere; }
+    #missao .conta { padding: 8px 6px; font-size: .82rem; }
+    #missao .conta li { padding: 2px 8px; }
     @media (max-width: 480px) {
       .grupo { gap: 6px; }
       #controles .codigo { font-size: .92rem; }
@@ -494,6 +498,7 @@
         tipo: "montar", titulo: "Sua primeira regra", assunto: "Maior que >", aparelho: "alarme",
         pedido: "Escreva ALARME! quando a temperatura passar de 30 graus.",
         texto: "Complete a condição e toque em Testar. O robô vai experimentar sua regra em várias temperaturas.",
+        aviso: "Novidade: leia(temp) guarda em temp o número que o sensor mediu. A temperatura muda durante o dia, por isso o robô testa a regra com mais de um valor.",
         variaveis: ["temp"], sinais: [">", "<"], valores: ["20", "30", "40"],
         leituras: [{ temp: 25 }, { temp: 30 }, { temp: 31 }, { temp: 38 }], deve: m => m.temp > 30,
         quase: [[p => p.o === "<", "O sinal < quer dizer menor que. Assim o aviso aparece no frio."],
@@ -636,7 +641,7 @@
         if (m = l.match(/^(\w+) <- (\d+)$/)) { mem[m[1]] = +m[2]; txt = `${m[1]} recebe ${m[2]}`; }
         else if (m = l.match(/^se (\w+) (\S+) (\d+) entao$/)) {
           const sim = COMPARA[m[2]](mem[m[1]], +m[3]);
-          txt = `${mem[m[1]]} ${m[2]} ${m[3]} é ${sim ? "VERDADEIRO: entra no se" : "FALSO: pula até o fimse"}`;
+          txt = `${m[1]} vale ${mem[m[1]]} → ${mem[m[1]]} ${m[2]} ${m[3]} é ${sim ? "VERDADEIRO: entra no se" : "FALSO: pula até o fimse"}`;
           passos.push(foto(i, txt));
           if (!sim) while (linhas[i + 1].trim() !== "fimse") puladas.push(++i);
           continue;
@@ -654,13 +659,16 @@
       function foto(linha, texto) { return { linha, texto, mem: { ...mem }, puladas: [...puladas], ligados: [...ligados], tela: [...tela] }; }
     }
 
-    // Testa a condição montada em cada leitura do sensor.
+    // Testa a condição montada em cada leitura. Cada teste tem dois passos: a leitura dos sensores e o resultado.
+    const sensores = f => Object.keys(f.leituras[0]);
+    const abertura = (f, t) => Object.entries(f.leituras[t]).map(([n, v]) => `${n} vale ${v}`).join(", ");
     function testar(f, p) {
-      const a = APARELHOS[f.aparelho];
-      return f.leituras.map(mem => {
-        const sim = COMPARA[p.o](mem[p.v], +p.n), certo = sim === f.deve(mem);
-        return { linha: 0, texto: `${mem[p.v]} ${p.o} ${p.n} é ${sim ? "VERDADEIRO" : "FALSO"}: ${sim ? "escreveu" : "não escreveu"} ${certo ? "✓" : "✗"}`,
-          mem, puladas: sim ? [] : [1], ligados: sim ? [f.aparelho] : [], tela: sim ? [a.tela] : [], falhou: !certo, sim };
+      const a = APARELHOS[f.aparelho], se = sensores(f).length; // antes do se há um leia por sensor
+      return f.leituras.flatMap((mem, t) => {
+        const v = mem[p.v], sim = COMPARA[p.o](v, +p.n), certo = sim === f.deve(mem);
+        return [{ linha: se - 1, t, texto: abertura(f, t), mem, puladas: [], ligados: [], tela: [] },
+          { linha: se, t, texto: `${p.v} vale ${v} → ${v} ${p.o} ${p.n} é ${sim ? "VERDADEIRO" : "FALSO"} → ${sim ? "escreveu" : "não escreveu"} ${certo ? "✓" : "✗"}`,
+            mem, puladas: sim ? [] : [se + 1], ligados: sim ? [f.aparelho] : [], tela: sim ? [a.tela] : [], falhou: !certo, sim }];
       });
     }
 
@@ -687,10 +695,12 @@
     function desenharPrograma(quantos, semReagir) {
       const f = fase(), r = R(), passos = r.passos.slice(0, quantos), passo = passos.at(-1), p = r.pecas;
       const linhas = f.codigo ? f.codigo.map(esc)
-        : [`se ${lacuna(p.v)} ${lacuna(p.o)} ${lacuna(p.n)} entao`, esc(`   escreval("${APARELHOS[f.aparelho].tela}")`), "fimse"];
+        : [...sensores(f).map(n => `leia(${n})`), `se ${lacuna(p.v)} ${lacuna(p.o)} ${lacuna(p.n)} entao`, esc(`   escreval("${APARELHOS[f.aparelho].tela}")`), "fimse"];
       $("codigo").innerHTML = linhas.map((l, i) => `<li class="${passo?.linha === i ? "agora" : ""} ${passo?.puladas.includes(i) ? "pulada" : ""}">${l}</li>`).join("");
-      $("conta").hidden = !passo;
-      $("conta").innerHTML = passos.map(x => `<li class="${x.falhou ? "falhou" : x === passo ? "agora" : ""}">${esc(x.texto)}</li>`).join("");
+      // Ao montar, os valores dos testes aparecem desde o início e cada linha se completa durante o teste.
+      const lista = f.leituras ? f.leituras.map((_, t) => passos.findLast(x => x.t === t) || { texto: abertura(f, t) }) : passos;
+      $("conta").hidden = !lista.length;
+      $("conta").innerHTML = lista.map(x => `<li class="${x.falhou ? "falhou" : x === passo ? "agora" : ""}">${esc(x.texto)}</li>`).join("");
       desenharCena(semReagir ? { ...passo, ligados: [] } : passo);
     }
     // Mostra a execução, um passo por vez. Devolve false se a fase mudou no caminho.
@@ -711,7 +721,7 @@
       ocupada = false; travar(false);
       return true;
     }
-    function travar(t) { document.querySelectorAll("#controles button, #controles input, #missao .opcao, #missao .ligar").forEach(e => { if (!e.dataset.fixo) e.disabled = t; }); }
+    function travar(t) { document.querySelectorAll("#controles button, #controles input, #missao .opcao, #missao .tecla, #testar").forEach(e => { if (!e.dataset.fixo) e.disabled = t; }); }
 
     function confete(qtd) {
       if (semMovimento) return;
@@ -767,19 +777,26 @@
       desenharControles(); desenharMissao();
     }
 
-    function desenharControles() {
+    // Em tela larga as peças e os testes ficam na coluna da direita; no celular, logo abaixo do código.
+    const largo = matchMedia("(min-width: 861px)");
+    largo.onchange = () => { if (!ocupada && S.fase < FASES.length) desenhar(); };
+    const listaPassos = () => `${fase().leituras ? '<p class="origem">Testes com valores lidos pelo sensor:</p>' : ""}<ol class="codigo conta" id="conta" aria-label="${fase().leituras ? "Testes" : "Execução passo a passo"}" hidden></ol>`;
+    function desenharPecas() {
       const f = fase(), r = R();
+      if (f.tipo !== "montar" || r.ok) return "";
+      const grupo = (nome, chave, itens, cor, fim = "") => `<div class="grupo" role="group" aria-label="${nome}"><span aria-hidden="true">${nome}</span>${itens.map(v =>
+        `<button type="button" class="tecla mono ${cor}" data-chave="${chave}" data-peca="${esc(v)}" aria-pressed="${r.pecas[chave] === v}">${esc(v)}</button>`).join("")}${fim}</div>`;
+      return grupo("Variável", "v", f.variaveis, "") + grupo("Comparação", "o", f.sinais, "sinal") + grupo("Valor", "n", f.valores, "",
+        '<button type="button" class="btn btn-primary" id="testar"><i class="fas fa-play" aria-hidden="true"></i>Testar</button>');
+    }
+
+    function desenharControles() {
+      const f = fase();
       let h = `<p class="pedido">${esc(f.pedido)}</p>
         <ol class="codigo" id="codigo" aria-label="Código em Visualg" tabindex="0"></ol>
-        <ol class="codigo conta" id="conta" aria-label="Execução passo a passo" hidden></ol>`;
-      if (f.tipo === "montar" && !r.ok) {
-        const grupo = (nome, chave, itens, cor, fim = "") => `<div class="grupo" role="group" aria-label="${nome}"><span aria-hidden="true">${nome}</span>${itens.map(v =>
-          `<button type="button" class="tecla mono ${cor}" data-chave="${chave}" data-peca="${esc(v)}" aria-pressed="${r.pecas[chave] === v}">${esc(v)}</button>`).join("")}${fim}</div>`;
-        h += grupo("Variável", "v", f.variaveis, "") + grupo("Comparação", "o", f.sinais, "sinal") + grupo("Valor", "n", f.valores, "",
-          '<button type="button" class="btn btn-primary" id="testar"><i class="fas fa-play" aria-hidden="true"></i>Testar</button>');
-      }
+        ${largo.matches && f.leituras ? "" : listaPassos()}`;
+      if (!largo.matches) h += desenharPecas();
       $("controles").innerHTML = h;
-      desenharPrograma(r.passos.length);
     }
 
     function desenharMissao() {
@@ -789,6 +806,8 @@
         const nao = r.erradas.includes(i), sim = r.ok && o.certa;
         return `<button type="button" class="opcao ${nao ? "nao" : ""} ${sim ? "sim" : ""}" data-op="${i}" ${nao || r.ok ? 'disabled data-fixo="1"' : ""}>${sim ? "✓ " : ""}${o.nome}</button>`;
       }).join("")}</div>`;
+
+      if (largo.matches) h += desenharPecas() + (f.leituras ? listaPassos() : "");
 
       h += '<div aria-live="polite">';
       if (r.msg) h += `<div class="retorno ${r.msg.tipo}"><p>${esc(r.msg.texto)}</p></div>`;
@@ -801,6 +820,7 @@
       if (r.ok) h += `<button type="button" class="btn btn-primary" id="proxima">${ultima ? "Ver resultado" : "Próxima fase"}</button><button type="button" class="btn btn-secondary" id="refazer">Jogar de novo</button>`;
       else h += `${r.dica ? "" : '<button type="button" class="btn btn-secondary" id="dica"><i class="fas fa-lightbulb" aria-hidden="true"></i>Dica (−10)</button>'}<button type="button" class="btn btn-secondary" id="proxima">${ultima ? "Ver resultado" : "Pular fase"}</button>`;
       $("missao").innerHTML = h + "</div>";
+      desenharPrograma(r.passos.length);
     }
 
     function desenharFinal() {
@@ -847,7 +867,7 @@
       if (!await rodar(testes)) return;
       const ruim = testes.find(t => t.falhou), a = APARELHOS[f.aparelho];
       if (!ruim) return venceu();
-      errou(`Com ${p.v} em ${ruim.mem[p.v]}, o programa ${ruim.sim ? `escreveu ${a.tela} sem precisar.` : `deveria escrever ${a.tela} e não escreveu.`} ${f.quase.find(([c]) => c(p))?.[1] || ""}`);
+      errou(`Quando ${p.v} vale ${ruim.mem[p.v]}, o programa ${ruim.sim ? `escreveu ${a.tela} sem precisar.` : `deveria escrever ${a.tela} e não escreveu.`} ${f.quase.find(([c]) => c(p))?.[1] || ""}`);
     }
 
     function escolher(chave, valor) {
@@ -876,6 +896,14 @@
     $("dialogo").addEventListener("close", () => {
       if ($("dialogo").returnValue === "sim") { S = zerado(); ir(0); }
       $("dialogo").returnValue = "";
+    });
+
+    // Progresso salvo antes desta versão: refaz os textos da execução e mantém os pontos.
+    FASES.forEach((f, i) => {
+      const r = S.rodada[i], p = r.pecas;
+      if (!r.passos.length) return;
+      if (f.codigo) r.passos = executar(f.codigo);
+      else r.passos = p.v && COMPARA[p.o] && p.n ? testar(f, p) : [];
     });
 
     mostrarSom();
