@@ -476,7 +476,7 @@
     <div class="container" id="app">
       <section class="hero">
         <h1>Xadrez Interativo</h1>
-        <p>Resolva desafios de xeque-mate em um ou dois lances. Clique na peça e depois na casa de destino, ou arraste.</p>
+        <p>Resolva desafios de xeque-mate em um, dois ou três lances. Clique na peça e depois na casa de destino, ou arraste.</p>
       </section>
 
       <section class="activity-card" id="telaInicio">
@@ -517,6 +517,14 @@
               <span class="fase-texto">
                 <strong>Fase 4: Dois lances</strong>
                 <span>Mate em 2</span>
+                <span class="fase-resultado"></span>
+              </span>
+            </button>
+            <button class="fase" type="button">
+              <span class="fase-num" aria-hidden="true">5</span>
+              <span class="fase-texto">
+                <strong>Fase 5: Três lances</strong>
+                <span>Mate em 3</span>
                 <span class="fase-resultado"></span>
               </span>
             </button>
@@ -621,18 +629,34 @@
     { fen: "1r2k1r1/pbp1np1p/1b3P2/5B2/8/B1P2q2/P4PPP/3R2K1 w - - 2 23", solucao: "Bd7+" }
   ];
 
-  const fases = [fase1, fase2, fase3, fase4];
-  const lancesParaMate = [1, 1, 1, 2];
+  // Fase 5: mate em 3. Também há um único primeiro lance certo; depois dele, vale qualquer lance que mantenha o mate forçado.
+  const fase5 = [
+    { fen: "1r1r2k1/5ppp/8/8/8/4Q3/4RPPP/4R1K1 w - - 0 1", solucao: "Qe8+" },
+    { fen: "r4rk1/pp3Npp/8/8/2Q5/8/PP3PPP/6K1 w - - 0 1", solucao: "Nh6+" },
+    { fen: "5rk1/5ppp/8/8/3B4/6R1/5PPP/3Q2K1 w - - 0 1", solucao: "Rxg7+" },
+    { fen: "r1bqr3/ppp3pp/8/3B4/k7/2Q5/P1P2PPP/4R1K1 w - - 1 21", solucao: "Qb3+" },
+    { fen: "2k5/R5p1/1B4N1/1B5p/1P2n2P/2P3P1/5PK1/1q6 w - - 11 39", solucao: "Ne7+" },
+    { fen: "r1bqkbnr/pppp4/7p/4n3/2B1PpQP/2N5/PPPP2P1/R1B1K2R w KQ - 1 10", solucao: "Qh5+" },
+    { fen: "rnb1kb1r/pp3ppp/2p5/4q3/4n3/3Q4/PPPB1PPP/2KR1BNR w kq - 0 9", solucao: "Qd8+" },
+    { fen: "1r4r1/pbpknp1p/1b3P2/8/8/B1PB1q2/P4PPP/3R2K1 w - - 0 22", solucao: "Bf5+" },
+    { fen: "rn3r2/pbppq1p1/1p2pN2/8/3P1kNP/3B4/PPP2PP1/R3K2R w KQ - 1 15", solucao: "g3+" },
+    { fen: "r1bq1rk1/pppp2p1/2n1p3/3nPpPQ/3P4/8/PPP2PP1/RNB1K2R w KQ f6 0 11", solucao: "g6" }
+  ];
+
+  const fases = [fase1, fase2, fase3, fase4, fase5];
+  const lancesParaMate = [1, 1, 1, 2, 3];
   const dicas = [
     'Tente encontrar o mate em 1. Se precisar, veja a solução antes de avançar.',
     'Você joga com as brancas e pode capturar peças. O peão que chega à última linha vira dama.',
     'Há mais peças e alguns xeques que não são mate. Antes de jogar, veja para onde o rei preto pode fugir.',
-    'Você joga, as pretas respondem e você dá o mate. Às vezes vale a pena entregar uma peça no primeiro lance.'
+    'Você joga, as pretas respondem e você dá o mate. Às vezes vale a pena entregar uma peça no primeiro lance.',
+    'São três lances seus. Pense na resposta das pretas antes de cada um. O caminho costuma ser uma sequência de xeques.'
   ];
   const convites = [
     'Na fase 2 entram cavalos, bispos e peões. O objetivo continua o mesmo: xeque-mate em um movimento.',
     'Na fase 3 há mais peças no tabuleiro e alguns xeques que não são mate. O objetivo continua o mesmo.',
-    'Na fase 4 o xeque-mate é em dois lances: você joga, as pretas respondem e você dá o mate.'
+    'Na fase 4 o xeque-mate é em dois lances: você joga, as pretas respondem e você dá o mate.',
+    'Na fase 5 o xeque-mate é em três lances. Planeje a sequência inteira antes de mexer a primeira peça.'
   ];
   let faseIndex = 0;
   let desafios = fases[faseIndex];
@@ -644,7 +668,7 @@
   let pontuacao = 0;
   let desafioConcluido = false;
   let fenAtual = "";
-  let faltaPrimeiroLance = false;
+  let lancesRestantes = 1;
   let esperando = false;
   let espera = null;
   let nomeAluno = "";
@@ -834,7 +858,7 @@
 
   // 🔍 Verifica se existe mate em 1 REAL
   let moves = teste.moves({ verbose: true });
-  let temMate = lancesParaMate[faseIndex] === 2;
+  let temMate = lancesParaMate[faseIndex] > 1;
 
   for (let m of moves) {
     let copia = new Chess(desafio.fen);
@@ -862,7 +886,7 @@
 
   // ✅ Carrega desafio válido
   fenAtual = desafio.fen;
-  faltaPrimeiroLance = lancesParaMate[faseIndex] === 2;
+  lancesRestantes = lancesParaMate[faseIndex];
   escolherCasa(null);
   jogo.load(fenAtual);
   board.position(fenAtual);
@@ -1007,18 +1031,18 @@
       document.getElementById('btnProximo').disabled = false;
       travarDesafio(true);
 
-    } else if (faltaPrimeiroLance && move.san === desafios[desafioIndex].solucao) {
+    } else if (lanceMantemMate(move)) {
       board.position(jogo.fen());
       document.getElementById('status').innerText = '✅ Bom lance! Veja a resposta das pretas...';
       esperando = true;
       espera = setTimeout(responderPretas, 900);
     } else {
-      const defesa = faltaPrimeiroLance ? explicarDefesa(move) : '';
+      const defesa = lancesRestantes > 1 ? explicarDefesa(move) : '';
       jogo.load(fenAtual);
       board.position(fenAtual, false);
 
-      document.getElementById('status').innerHTML = faltaPrimeiroLance
-        ? `❌ Esse lance não leva ao mate em 2. ${defesa} Tente novamente.`
+      document.getElementById('status').innerHTML = lancesRestantes > 1
+        ? `❌ Esse lance não leva ao mate em ${lancesRestantes}. ${defesa} Tente novamente.`
         : '❌ Não é xeque-mate. Tente novamente.';
       return 'snapback';
     }
@@ -1026,16 +1050,40 @@
 
   const descreverLance = (m) => `${NOMES_PECAS[m.piece]} de ${m.from} para ${m.to}`;
 
-  function temMateEm1(posicao) {
-    return posicao.moves({ verbose: true }).some((m) => {
+  // As brancas, com a vez, conseguem forçar o mate em até n lances?
+  function brancasMatam(posicao, n) {
+    const lances = posicao.moves();
+    if (lances.some((m) => m.endsWith('#'))) return true;
+    if (n === 1) return false;
+    return lances.sort((a, b) => b.includes('+') - a.includes('+')).some((m) => {
       posicao.move(m);
-      const mate = posicao.in_checkmate();
+      const forca = pretasPerdem(posicao, n - 1);
       posicao.undo();
-      return mate;
+      return forca;
     });
   }
 
-  // Procura uma resposta das pretas que evita o mate no lance seguinte.
+  // As pretas, com a vez, levam mate em até n lances em qualquer resposta?
+  function pretasPerdem(posicao, n) {
+    const respostas = posicao.moves();
+    if (respostas.length === 0) return posicao.in_checkmate();
+    const forte = (m) => m.includes('+') * 2 + m.includes('x');
+    return respostas.sort((a, b) => forte(b) - forte(a)).every((m) => {
+      posicao.move(m);
+      const perde = brancasMatam(posicao, n);
+      posicao.undo();
+      return perde;
+    });
+  }
+
+  // O primeiro lance certo é único. Nos seguintes, pode haver mais de um caminho.
+  function lanceMantemMate(lance) {
+    if (lancesRestantes === 1) return false;
+    if (fenAtual === desafios[desafioIndex].fen) return lance.san === desafios[desafioIndex].solucao;
+    return pretasPerdem(new Chess(jogo.fen()), lancesRestantes - 1);
+  }
+
+  // Procura uma resposta das pretas que evita o mate no número de lances que resta.
   // Prefere as mais fáceis de entender: capturar a peça que jogou, dar xeque ou capturar outra.
   function explicarDefesa(lance) {
     const posicao = new Chess(jogo.fen());
@@ -1046,7 +1094,7 @@
       + (m.san.includes('+') ? 2 : 0) + (m.captured ? 1 : 0);
     const defesa = respostas.sort((a, b) => clareza(b) - clareza(a)).find((m) => {
       posicao.move(m);
-      const escapa = !temMateEm1(posicao);
+      const escapa = !brancasMatam(posicao, lancesRestantes - 1);
       posicao.undo();
       return escapa;
     });
@@ -1057,21 +1105,21 @@
     return `As pretas escapam com ${descreverLance(defesa)}${captura}${xeque}.`;
   }
 
-  // Todas as respostas possíveis das pretas permitem o mate no lance seguinte.
+  // Depois do lance certo, nenhuma resposta das pretas evita o mate.
   function jogarPretas() {
     const respostas = jogo.moves({ verbose: true });
     const resposta = jogo.move(respostas[Math.floor(Math.random() * respostas.length)]);
     board.position(jogo.fen());
     fenAtual = jogo.fen();
-    faltaPrimeiroLance = false;
+    lancesRestantes--;
     return resposta;
   }
 
   function responderPretas() {
     const resposta = jogarPretas();
     esperando = false;
-    document.getElementById('status').innerText =
-      `As pretas jogaram ${descreverLance(resposta)}. Agora dê o xeque-mate!`;
+    document.getElementById('status').innerText = `As pretas jogaram ${descreverLance(resposta)}. `
+      + (lancesRestantes === 1 ? 'Agora dê o xeque-mate!' : `Agora dê o mate em até ${lancesRestantes} lances.`);
   }
 
   function acharMate() {
@@ -1082,17 +1130,36 @@
     });
   }
 
-  function mostrarSolucaoEm2() {
+  function acharLanceQueForca() {
+    if (fenAtual === desafios[desafioIndex].fen) return desafios[desafioIndex].solucao;
+    const posicao = new Chess(jogo.fen());
+    return posicao.moves().sort((a, b) => b.includes('+') - a.includes('+')).find((m) => {
+      posicao.move(m);
+      const forca = pretasPerdem(posicao, lancesRestantes - 1);
+      posicao.undo();
+      return forca;
+    });
+  }
+
+  function mostrarSolucaoLonga() {
     const lances = [];
     const mostrar = (m) => {
       lances.push(descreverLance(m));
       board.position(jogo.fen());
       document.getElementById('status').innerText = `💡 Solução: ${lances.join('; ')}`;
     };
-    const darMate = () => {
-      mostrar(jogo.move(acharMate()));
-      esperando = false;
-      document.getElementById('btnProximo').disabled = false;
+    const jogarBrancas = () => {
+      const mate = acharMate();
+      mostrar(jogo.move(mate || acharLanceQueForca()));
+      if (mate) {
+        esperando = false;
+        document.getElementById('btnProximo').disabled = false;
+        return;
+      }
+      espera = setTimeout(() => {
+        mostrar(jogarPretas());
+        espera = setTimeout(jogarBrancas, 1200);
+      }, 1200);
     };
 
     escolherCasa(null);
@@ -1100,23 +1167,14 @@
     esperando = true;
     travarDesafio(true);
     jogo.load(fenAtual);
-
-    if (!faltaPrimeiroLance) {
-      darMate();
-      return;
-    }
-    mostrar(jogo.move(desafios[desafioIndex].solucao));
-    espera = setTimeout(() => {
-      mostrar(jogarPretas());
-      espera = setTimeout(darMate, 1200);
-    }, 1200);
+    jogarBrancas();
   }
 
   function mostrarSolucao() {
     if (!modoDesafios || desafioConcluido || esperando) return;
 
-    if (lancesParaMate[faseIndex] === 2) {
-      mostrarSolucaoEm2();
+    if (lancesParaMate[faseIndex] > 1) {
+      mostrarSolucaoLonga();
       return;
     }
 
