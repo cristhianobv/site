@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guarda Aí! | Prof. Cristhiano Vasconcellos</title>
+  <meta name="description" content="Jogo sobre variáveis em Visualg: guarde, substitua, copie e troque valores em caixas etiquetadas." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+  <style>
+    :root {
+      --text: #0f172a;
+      --text-soft: #475569;
+      --text-muted: #64748b;
+      --border: rgba(15, 23, 42, 0.08);
+      --primary: #22c55e;
+      --primary-hover: #16a34a;
+      --primary-active: #15803d;
+      --danger: #b91c1c;
+      --star: #f59e0b;
+      --shadow-sm: 0 8px 24px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 18px 40px rgba(15, 23, 42, 0.08);
+      --radius-lg: 28px;
+      --radius-md: 20px;
+      --container: 1120px;
+      --transition: 220ms cubic-bezier(.2,.8,.2,1);
+    }
+
+    /* Sem ligaturas: o aluno precisa ver <- como se digita, e não uma seta. */
+    * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; font-variant-ligatures: none; }
+    [hidden] { display: none !important; }
+
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at top left, rgba(34, 197, 94, 0.08), transparent 24%),
+        radial-gradient(circle at 90% 20%, rgba(14, 165, 233, 0.08), transparent 20%),
+        linear-gradient(180deg, #fcfefe 0%, #f8fafc 30%, #f4f8fb 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+      pointer-events: none;
+    }
+
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #0284c7; outline-offset: 3px; }
+    h1:focus, h2:focus { outline: none; }
+
+    .container {
+      width: min(var(--container), calc(100% - 32px));
+      margin: 0 auto;
+      padding-bottom: 40px;
+      position: relative;
+    }
+
+    /* Topo */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #fcfefe;
+    }
+    .topbar > div {
+      width: min(var(--container), calc(100% - 32px));
+      margin: 0 auto;
+      padding: 12px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .back-link {
+      margin-right: auto;
+      padding: 10px 0;
+      color: var(--text-soft);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .back-link:hover { color: var(--text); }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-soft);
+      font-weight: 700;
+    }
+    .chip b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .chip .fa-star { color: var(--star); }
+    .chip .fa-fire { color: #ea580c; }
+    button.chip:hover { border-color: rgba(34, 197, 94, .5); }
+
+    /* Título e mapa de fases */
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 14px 28px;
+      margin: 14px 0 18px;
+    }
+    h1, h2 {
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      text-wrap: balance;
+    }
+    h1 { font-size: clamp(2rem, 4vw, 2.8rem); }
+    .hero p { color: var(--text-soft); margin-top: 6px; }
+    .hero nav { flex: 0 0 auto; max-width: 100%; }
+    .mapa li { flex: none; }
+    .mapa { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+    .mapa button {
+      width: 52px;
+      height: 58px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: #fff;
+      box-shadow: var(--shadow-sm);
+      font-weight: 800;
+      line-height: 1.2;
+      transition: var(--transition);
+    }
+    .mapa button:hover { transform: translateY(-2px); }
+    .mapa small { display: block; font-size: 10px; letter-spacing: 1px; color: #cbd5e1; }
+    .mapa small i { font-style: normal; color: var(--star); }
+    .mapa .feita { background: #dcfce7; color: #14532d; }
+    .mapa .atual { border: 2px solid var(--primary-hover); }
+
+    /* Palco */
+    .jogo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .card {
+      background: rgba(255, 255, 255, .95);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 22px;
+    }
+    .palco { padding: 0; overflow: hidden; }
+    .palco svg { display: block; width: 100%; height: auto; }
+    .palco text { font-family: "Space Grotesk", "Inter", sans-serif; font-weight: 700; }
+    .controles { padding: 18px 22px 22px; }
+
+    #boca { d: path("M66 190 Q80 197 94 190"); }
+    .certa #boca { d: path("M62 187 Q80 208 98 187"); }
+    .errada #boca { d: path("M66 197 Q80 186 94 197"); }
+    #lampada { fill: #cbd5e1; }
+    .ligada #lampada { fill: #facc15; }
+    .certa #lampada { fill: #4ade80; }
+    .errada #lampada { fill: #f87171; }
+    .palco, .retorno { scroll-margin: 116px 0 20px; }
+    .palco .valor, .palco .etiqueta { font-family: "JetBrains Mono", monospace; }
+
+    .codigo {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 18px;
+      padding: 14px 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 1rem;
+      line-height: 1.5;
+      list-style: none;
+      overflow-x: auto;
+    }
+    .codigo li { padding: 3px 12px; border-radius: 10px; white-space: pre; border-left: 4px solid transparent; }
+    .codigo .agora { background: #14532d; border-left-color: #4ade80; color: #fff; }
+    .codigo .nada { color: #94a3b8; white-space: normal; }
+    .passos { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+    .passos .btn { min-height: 44px; padding: 8px 16px; }
+    .mono { font-family: "JetBrains Mono", monospace; }
+    .comandos { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 14px; }
+    .comandos .opcao { text-align: center; padding: 10px 4px; }
+    .ordem { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 10px; border-radius: 50%; background: #e2e8f0; font-family: "Inter", sans-serif; font-size: .85rem; font-weight: 800; }
+    .marcada .ordem { background: var(--primary-active); color: #fff; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 50px;
+      padding: 12px 22px;
+      border: 0;
+      border-radius: 999px;
+      font-weight: 800;
+      transition: var(--transition);
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #34d399); color: #052e16; box-shadow: 0 14px 28px rgba(34, 197, 94, .22); }
+    .btn-secondary { background: #fff; color: var(--text-soft); border: 1px solid #cbd5e1; }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn:disabled, .opcao:disabled { cursor: not-allowed; }
+    .btn:disabled { opacity: .55; box-shadow: none; }
+    .acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    /* Missão */
+    .tag {
+      display: inline-block;
+      background: rgba(34, 197, 94, .1);
+      color: var(--primary-active);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: .9rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    h2 { font-size: 1.6rem; margin-bottom: 8px; }
+    .missao p { color: var(--text-soft); }
+    .rotulo { font-weight: 800; margin: 18px 0 8px; }
+    .testes { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+    .testes li {
+      background: #f1f5f9;
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 500;
+    }
+    .testes .vazio { font-family: inherit; color: var(--text-muted); }
+    .opcoes { display: grid; gap: 8px; }
+    .opcao {
+      width: 100%;
+      min-height: 48px;
+      text-align: left;
+      padding: 10px 16px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      font-weight: 600;
+      transition: var(--transition);
+    }
+    .opcao:hover:not(:disabled) { border-color: var(--primary-hover); background: #f0fdf4; }
+    .opcao.nao { color: var(--text-muted); background: #f8fafc; text-decoration: line-through; }
+    .opcao.sim, .opcao.marcada { background: #dcfce7; border-color: var(--primary-hover); color: #14532d; }
+    .tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tres .opcao { text-align: center; padding: 10px 2px; font-size: .92rem; }
+    .item {
+      text-align: center;
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 1.35rem;
+      padding: 18px;
+      margin-bottom: 10px;
+      border-radius: var(--radius-md);
+      background: #f0fdf4;
+    }
+    .item small { display: block; font-family: "Inter", sans-serif; font-weight: 600; font-size: .9rem; color: var(--text-muted); }
+
+    .retorno { margin-top: 16px; padding: 14px 16px; border-radius: var(--radius-md); background: #f1f5f9; }
+    .retorno.bom { background: #dcfce7; color: #14532d; }
+    .retorno.ruim { background: #fee2e2; color: #7f1d1d; }
+    .missao .retorno p { color: inherit; }
+    .estrelas { font-size: 1.9rem; line-height: 1.2; color: #94a3b8; }
+    .estrelas i { font-style: normal; display: inline-block; color: var(--star); animation: pular .45s backwards cubic-bezier(.2, 1.6, .4, 1); }
+    .estrelas i:nth-child(2) { animation-delay: .15s; }
+    .estrelas i:nth-child(3) { animation-delay: .3s; }
+    @keyframes pular { from { transform: scale(0) rotate(-40deg); } }
+
+    /* Resultado */
+    .final { max-width: 780px; margin: 0 auto; text-align: center; padding: 32px 24px; }
+    .final > p { color: var(--text-soft); }
+    .numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+    .numeros div { background: #f0fdf4; border-radius: var(--radius-md); padding: 14px 6px; }
+    .numeros strong { display: block; font-family: "Space Grotesk", sans-serif; font-size: 1.9rem; line-height: 1.2; }
+    .lista { list-style: none; text-align: left; }
+    .lista li { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 11px 4px; border-top: 1px solid var(--border); }
+    .lista b { flex: 1 1 200px; }
+    .lista .fez { color: #b45309; }
+    .final .acoes { justify-content: center; }
+
+    dialog {
+      margin: auto;
+      width: min(430px, calc(100% - 32px));
+      border: 0;
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, .3);
+    }
+    dialog::backdrop { background: rgba(15, 23, 42, .5); }
+
+    .confete { position: fixed; z-index: 20; width: 10px; height: 14px; border-radius: 3px; pointer-events: none; }
+
+    @media (min-width: 861px) {
+      .palco { position: sticky; top: 84px; }
+    }
+    @media (max-width: 860px) {
+      .jogo { grid-template-columns: minmax(0, 1fr); }
+      .chip .extra { display: none; }
+    }
+    @media (max-width: 520px) {
+      .card:not(.palco) { padding: 18px; }
+      .controles { padding: 14px 16px 18px; }
+      .mapa { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; width: 100%; }
+      .mapa button { width: 100%; border-radius: 12px; }
+      .mapa small { letter-spacing: -1px; font-size: 8px; }
+      .topbar > div { gap: 6px; padding: 8px 0; }
+      .back-link { flex-basis: 100%; padding: 2px 0; }
+      .chip { padding: 6px 11px; gap: 6px; font-size: .88rem; }
+      .hero { margin-top: 8px; }
+      .hero nav { width: 100%; }
+      .hero p { font-size: .95rem; }
+      .tres { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <a class="back-link" href="objetos.html">← Voltar aos objetos</a>
+      <span class="chip" title="Pontos"><i class="fas fa-bolt" aria-hidden="true"></i><b id="pontos">0</b> pontos</span>
+      <span class="chip" title="Fases seguidas sem errar"><i class="fas fa-fire" aria-hidden="true"></i><b id="seq">0</b><span class="extra">seguidas</span></span>
+      <button class="chip" id="som" type="button"></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero">
+      <div>
+        <h1>Guarda Aí!</h1>
+        <p>Cada caixa é uma variável. Descubra o que acontece com o valor guardado nela.</p>
+      </div>
+      <nav aria-label="Fases do jogo"><ol class="mapa" id="mapa"></ol></nav>
+    </div>
+
+    <div class="jogo" id="jogo">
+      <section class="card palco" id="palco" aria-label="Prateleira">
+        <svg viewBox="0 0 640 300" role="img" id="cena">
+          <defs>
+            <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0f7ee" /><stop offset="1" stop-color="#f3fcf7" /></linearGradient>
+            <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ade80" /><stop offset="1" stop-color="#16a34a" /></linearGradient>
+            <linearGradient id="papelao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9b678" /><stop offset="1" stop-color="#cf9350" /></linearGradient>
+          </defs>
+          <rect width="640" height="300" fill="url(#ceu)" />
+          <g fill="#c9f0dc"><rect x="180" y="34" width="430" height="10" rx="5" />
+            <rect x="204" y="8" width="44" height="26" rx="5" /><rect x="254" y="0" width="34" height="34" rx="5" /><rect x="420" y="12" width="60" height="22" rx="5" /><rect x="548" y="2" width="38" height="32" rx="5" /></g>
+          <rect y="262" width="640" height="38" fill="#d5f3e2" />
+          <rect x="166" y="258" width="466" height="16" rx="8" fill="#334155" />
+          <path d="M196 274v26M602 274v26" stroke="#334155" stroke-width="12" />
+
+          <g id="robo">
+            <ellipse cx="80" cy="276" rx="58" ry="7" fill="#b6e6cb" />
+            <path d="M80 122V106" stroke="#166534" stroke-width="6" /><circle id="lampada" cx="80" cy="100" r="9" stroke="#166534" stroke-width="4" />
+            <path d="M126 200q22 2 26-22" fill="none" stroke="#166534" stroke-width="10" stroke-linecap="round" />
+            <circle cx="52" cy="264" r="13" fill="#334155" /><circle cx="108" cy="264" r="13" fill="#334155" /><circle cx="52" cy="264" r="5" fill="#94a3b8" /><circle cx="108" cy="264" r="5" fill="#94a3b8" />
+            <rect x="26" y="122" width="108" height="136" rx="28" fill="#166534" /><rect x="26" y="120" width="108" height="130" rx="28" fill="url(#metal)" />
+            <path d="M40 146q2-14 18-14h40" fill="none" stroke="#bbf7d0" stroke-width="5" stroke-linecap="round" opacity=".8" />
+            <circle cx="60" cy="164" r="15" fill="#fff" /><circle cx="100" cy="164" r="15" fill="#fff" />
+            <circle cx="63" cy="165" r="7" fill="#0f172a" /><circle cx="103" cy="165" r="7" fill="#0f172a" />
+            <path id="boca" d="M66 190 Q80 197 94 190" fill="none" stroke="#052e16" stroke-width="5" stroke-linecap="round" />
+            <rect x="48" y="212" width="64" height="24" rx="8" fill="#14532d" /><circle cx="62" cy="224" r="4" fill="#4ade80" /><circle cx="80" cy="224" r="4" fill="#facc15" /><circle cx="98" cy="224" r="4" fill="#86efac" />
+          </g>
+          <g id="caixas"></g>
+          <g id="queda"></g><g id="voo"></g>
+        </svg>
+        <div class="controles" id="controles"></div>
+      </section>
+      <section class="card missao" id="missao"></section>
+    </div>
+    <section class="card final" id="final" hidden></section>
+  </main>
+
+  <dialog id="dialogo" aria-labelledby="dialogoTitulo">
+    <h2 id="dialogoTitulo">Começar com novo jogador?</h2>
+    <p>Os pontos e as estrelas guardados neste navegador serão apagados.</p>
+    <form method="dialog" class="acoes">
+      <button class="btn btn-secondary" value="nao">Cancelar</button>
+      <button class="btn btn-primary" value="sim">Começar do zero</button>
+    </form>
+  </dialog>
+
+  <script>
+  {
+    // ---------- Fases ----------
+    // Tipos: guardar (valor na caixa certa), prever (ler o código e dizer o resultado),
+    // ordem (montar o programa) e troca (dar comandos livremente).
+    // O código é executado de verdade por executar(): nenhum estado da prateleira é escrito à mão.
+    const FASES = [
+      {
+        tipo: "guardar", titulo: "Cada valor na sua caixa", assunto: "Guardar um valor", caixas: ["nome", "idade", "altura"],
+        texto: "Uma variável é uma caixa com etiqueta. Guarde os dados desta pessoa na caixa que combina com cada um.",
+        itens: [
+          { valor: "15", caixa: "idade", oque: "anos de vida" },
+          { valor: '"Ana"', caixa: "nome", oque: "como a pessoa se chama" },
+          { valor: "1.62", caixa: "altura", oque: "metros" }
+        ],
+        dica: "Leia a etiqueta: ela conta que tipo de informação a caixa espera.",
+        fim: "A seta <- se lê “recebe”: idade recebe 15. Textos ficam entre aspas, e o número com vírgula é escrito com ponto."
+      },
+      {
+        tipo: "prever", titulo: "Chegou um valor novo", assunto: "Substituir um valor", caixas: ["pontos"],
+        codigo: ["pontos <- 10", "pontos <- 25"],
+        texto: "O computador executa uma linha de cada vez, de cima para baixo. No final, o que há na caixa pontos?",
+        opcoes: [
+          { nome: "10 e 25", erro: "A caixa guarda um valor de cada vez. Os dois não cabem juntos." },
+          { nome: "35", erro: "Ninguém pediu uma soma. A segunda linha só guarda 25." },
+          { nome: "25", certa: true },
+          { nome: "10", erro: "O 10 entrou primeiro, mas depois a caixa recebeu outro valor." }
+        ],
+        dica: "Em cada caixa cabe só um valor.",
+        fim: "O 25 tomou o lugar do 10, e o 10 se perdeu. Uma variável guarda só o último valor que recebeu."
+      },
+      {
+        tipo: "prever", titulo: "De uma caixa para outra", assunto: "Copiar um valor", caixas: ["azul", "verde"],
+        codigo: ["azul <- 8", "verde <- azul"],
+        texto: "A segunda linha usa o valor da caixa azul. Como ficam as duas caixas no final?",
+        opcoes: [
+          { nome: "azul vazia e verde com 8", erro: "Parece uma mudança, mas é uma cópia. A caixa azul não perde o valor." },
+          { nome: "azul com 8 e verde com 8", certa: true },
+          { nome: 'azul com 8 e verde com "azul"', erro: "Sem aspas, azul é o nome da caixa. O computador pega o valor que está dentro dela." }
+        ],
+        dica: "Pense em tirar uma cópia do papel que está na caixa azul.",
+        fim: "verde <- azul copia o valor. A caixa de onde ele saiu continua igual."
+      },
+      {
+        tipo: "prever", titulo: "A cópia acompanha?", assunto: "Cópias independentes", caixas: ["azul", "verde"],
+        codigo: ["azul <- 2", "verde <- azul", "azul <- 7"],
+        texto: "A caixa azul muda depois da cópia. No final, o que há na caixa verde?",
+        opcoes: [
+          { nome: "7", erro: "A caixa azul mudou, mas a verde não ficou ligada a ela." },
+          { nome: "9", erro: "Não há soma neste código, só valores sendo guardados." },
+          { nome: "2", certa: true }
+        ],
+        dica: "Quando a linha 2 foi executada, quanto valia azul?",
+        fim: "verde recebeu 2 na linha 2. O que acontece com azul depois disso não muda a verde."
+      },
+      {
+        tipo: "prever", titulo: "A caixa entra na conta", assunto: "Usar em um cálculo", caixas: ["preco", "total"],
+        codigo: ["preco <- 5", "total <- preco * 3"],
+        texto: "Primeiro o computador resolve o que está à direita da seta. Depois guarda o resultado. Como ficam as caixas?",
+        opcoes: [
+          { nome: "preco com 15 e total com 15", erro: "Só a caixa à esquerda da seta muda. A linha 2 guarda apenas em total." },
+          { nome: 'preco com 5 e total com "preco * 3"', erro: "A conta não é guardada, só o resultado dela." },
+          { nome: "preco com 5 e total com 15", certa: true },
+          { nome: "preco com 5 e total com 8", erro: "O sinal * é de multiplicação: 5 vezes 3." }
+        ],
+        dica: "Troque preco pelo valor que está na caixa e faça a conta.",
+        fim: "5 * 3 dá 15, e o resultado foi para total. preco só foi consultada, por isso continua com 5."
+      },
+      {
+        tipo: "prever", titulo: "A caixa que usa ela mesma", assunto: "Atualizar o próprio valor", caixas: ["estoque"],
+        codigo: ["estoque <- 10", "estoque <- estoque + 4"],
+        texto: "Chegaram mais 4 peças. A mesma caixa aparece dos dois lados da seta. O que há nela no final?",
+        opcoes: [
+          { nome: "4", erro: "O 4 é somado ao que já estava lá, não guardado sozinho." },
+          { nome: "14", certa: true },
+          { nome: "10", erro: "A linha 2 guarda um valor novo na caixa." },
+          { nome: "Dá erro, não pode repetir o nome", erro: "Pode, sim. A seta não é um sinal de igual: ela manda guardar." }
+        ],
+        dica: "Resolva só o lado direito: quanto vale estoque antes da linha 2?",
+        fim: "Primeiro 10 + 4, depois guarda 14 na mesma caixa. Você vai usar isso muito para contar e somar."
+      },
+      {
+        tipo: "ordem", titulo: "Monte o programa", assunto: "Ordem dos comandos", caixas: ["preco", "qtd", "total"],
+        linhas: ["total <- preco * qtd", "qtd <- 3", "preco <- 4"], alvo: { total: 12 },
+        texto: "O programa precisa calcular o total de uma compra: 3 itens de 4 reais. Toque nas linhas na ordem em que devem ser executadas.",
+        dica: "Para multiplicar, as caixas preco e qtd já precisam ter recebido um valor.",
+        fim: "Antes de usar uma variável, ela precisa receber um valor. A ordem entre preco e qtd tanto faz, mas total vem por último."
+      },
+      {
+        tipo: "troca", titulo: "A grande troca", assunto: "Trocar com auxiliar", caixas: ["a", "b", "aux"],
+        inicio: ["a <- 5", "b <- 9"], alvo: { a: 9, b: 5 },
+        comandos: ["a <- b", "b <- a", "aux <- a", "a <- aux", "b <- aux", "aux <- b"],
+        texto: "Troque os valores: a deve terminar com 9 e b com 5. Use a caixa aux, que está vazia, e não deixe nenhum valor se perder.",
+        dica: "Antes de colocar algo novo em uma caixa, guarde uma cópia do valor dela em aux.",
+        fim: "Você salvou um valor em aux antes de apagar o original. Essa troca com auxiliar aparece em muitos programas."
+      }
+    ];
+
+    // ---------- Estado ----------
+    const $ = id => document.getElementById(id);
+    const CHAVE = "trilha_guarda_ai_v1", CHAVE_SOM = "trilha_som";
+    const semMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ler = c => { try { return localStorage.getItem(c); } catch { return null; } };
+    const gravar = (c, v) => { try { localStorage.setItem(c, v); } catch { /* segue sem guardar */ } };
+
+    const nova = () => ({ cmds: [], erros: 0, erradas: [], dica: false, ok: false, perdeu: false, passo: 0, msg: null, ganho: null });
+    const zerado = () => ({ fase: 0, seq: 0, melhor: 0, notas: FASES.map(() => null), rodada: FASES.map(nova) });
+    let S;
+    try { S = JSON.parse(ler(CHAVE)); } catch { S = null; }
+    if (!S || S.rodada?.length !== FASES.length || S.notas?.length !== FASES.length || !(S.fase >= 0 && S.fase <= FASES.length)) S = zerado();
+    let som = ler(CHAVE_SOM) !== "nao";
+    let ocupada = false;   // a prateleira está animando
+    let vez = 0;           // muda ao trocar de fase e cancela animações antigas
+
+    const salvar = () => gravar(CHAVE, JSON.stringify(S));
+    const fase = () => FASES[S.fase];
+    const R = () => S.rodada[S.fase];
+    const espera = ms => new Promise(r => setTimeout(r, semMovimento ? 0 : ms));
+    const pontos = () => S.notas.reduce((t, n) => t + (n?.pontos || 0), 0);
+    const estrelas = () => S.notas.reduce((t, n) => t + (n?.estrelas || 0), 0);
+    const desenhaEstrelas = n => "<i>★</i>".repeat(n) + "☆".repeat(3 - n);
+
+    // ---------- Som (gerado no navegador, sem arquivos) ----------
+    let audio;
+    function tocar(notas, tipo = "sine", volume = .12) {
+      if (!som) return;
+      try {
+        audio ??= new (window.AudioContext || window.webkitAudioContext)();
+        audio.resume();
+        notas.forEach(([freq, inicio, dur]) => {
+          const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + inicio;
+          o.type = tipo; o.frequency.value = freq;
+          g.gain.setValueAtTime(volume, t);
+          g.gain.exponentialRampToValueAtTime(.001, t + dur);
+          o.connect(g).connect(audio.destination);
+          o.start(t); o.stop(t + dur);
+        });
+      } catch { /* sem áudio, o jogo continua */ }
+    }
+    const SONS = {
+      certo: () => tocar([[523, 0, .16], [659, .1, .16], [784, .2, .16], [1047, .3, .35]]),
+      erro: () => tocar([[220, 0, .16], [165, .14, .26]], "triangle", .16),
+      final: () => tocar([[523, 0, .18], [659, .13, .18], [784, .26, .18], [1047, .39, .3], [784, .6, .15], [1047, .74, .6]])
+    };
+    function mostrarSom() {
+      $("som").innerHTML = `<i class="fas fa-volume-${som ? "up" : "mute"}" aria-hidden="true"></i>Som ${som ? "ligado" : "desligado"}`;
+      $("som").setAttribute("aria-pressed", som);
+    }
+    $("som").onclick = () => { som = !som; gravar(CHAVE_SOM, som ? "sim" : "nao"); mostrarSom(); };
+
+    // ---------- Programa ----------
+    const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const partes = linha => { const [destino, expr] = linha.split(" <- "); return { destino, itens: expr.startsWith('"') ? [expr] : expr.split(" ") }; };
+    const ehNome = t => /^[a-z]/.test(t);
+
+    // Executa uma linha sobre a memória. Devolve { destino, valor } ou { falta } se usar uma caixa sem valor.
+    function executar(linha, mem) {
+      const { destino, itens } = partes(linha);
+      const falta = itens.find(t => ehNome(t) && !(t in mem));
+      if (falta) return { falta };
+      const v = itens.map(t => ehNome(t) ? mem[t] : /^[\d.]+$/.test(t) ? Number(t) : t);
+      const valor = v.length === 1 ? v[0] : v[1] === "*" ? v[0] * v[2] : v[0] + v[2];
+      return { destino, valor };
+    }
+    function memoria(linhas) {
+      const mem = {};
+      for (const l of linhas) { const e = executar(l, mem); if (!e.falta) mem[e.destino] = e.valor; }
+      return mem;
+    }
+
+    // ---------- Prateleira ----------
+    const CENTROS = { 1: [400], 2: [300, 500], 3: [244, 399, 554] };
+    const centro = nome => { const c = fase().caixas; return CENTROS[c.length][c.indexOf(nome)]; };
+    function cartao(texto, cor = "#ffffff") {
+      const t = String(texto), l = Math.max(74, t.length * 14 + 24);
+      return `<rect x="${-l / 2}" y="-27" width="${l}" height="54" rx="10" fill="${cor}" stroke="#14532d" stroke-width="3"/>
+        <text class="valor" y="9" text-anchor="middle" font-size="25" fill="#052e16">${esc(t)}</text>`;
+    }
+    function desenharCaixas(mem, destaque) {
+      $("caixas").innerHTML = fase().caixas.map(n => {
+        const x = centro(n);
+        return `<g transform="translate(${x} 0)">
+          <path d="M-60 176h120v30H-60z" fill="#7c4a21"/>
+          ${n in mem ? `<g transform="translate(0 166)">${cartao(mem[n], n === destaque ? "#86efac" : "#ffffff")}</g>` : ""}
+          <path d="M-60 176l-14 22h20zM60 176l14 22h-20z" fill="#b97c3c"/>
+          <rect x="-62" y="196" width="124" height="62" rx="5" fill="url(#papelao)"/><path d="M-62 201q0-5 5-5h114q5 0 5 5" fill="#f3cb97"/>
+          <rect x="-52" y="211" width="104" height="34" rx="7" fill="#fff"/>
+          <text class="etiqueta" y="234" text-anchor="middle" font-size="21" fill="#0f172a">${n}</text></g>`;
+      }).join("");
+      $("cena").setAttribute("aria-label", "Prateleira. " + fase().caixas.map(n => `Caixa ${n}: ${n in mem ? mem[n] : "vazia"}`).join(". "));
+    }
+    function desenharCodigo(linhas, agora) {
+      const c = $("codigo");
+      if (c) c.innerHTML = linhas.length ? linhas.map((l, i) => `<li class="${i === agora ? "agora" : ""}">${esc(l)}</li>`).join("") : '<li class="nada">Seu código aparece aqui.</li>';
+    }
+    const humor = h => { $("palco").classList.remove("certa", "errada"); if (h) $("palco").classList.add(h); };
+
+    function mover(id, conteudo, pontos, ms, sumir) {
+      const g = $(id);
+      g.innerHTML = conteudo;
+      if (!semMovimento) g.animate(pontos.map(([x, y], i) => ({ transform: `translate(${x}px, ${y}px)`, opacity: sumir && i ? 0 : 1 })), { duration: ms, easing: "ease-in-out", fill: "forwards" });
+      setTimeout(() => { if (g.innerHTML && g.dataset.vez === String(vez)) g.innerHTML = ""; }, semMovimento ? 0 : ms);
+      g.dataset.vez = vez;
+    }
+    // Mostra a execução de uma linha: o valor sai da origem, chega ao destino e o antigo cai fora.
+    async function animarLinha(linha, mem) {
+      const minha = vez, e = executar(linha, mem);
+      if (e.falta) return e;
+      const { itens } = partes(linha), origem = itens.find(ehNome);
+      const de = origem ? [centro(origem), 160] : [120, 170], ate = [centro(e.destino), 160];
+      const conta = itens.map(t => ehNome(t) ? mem[t] : t).join(" ");
+      const alto = [(de[0] + ate[0]) / 2, 72];
+      if (itens.length > 1) {
+        // Primeiro resolve o lado direito, depois guarda.
+        mover("voo", cartao(conta, "#fef08a"), [de, alto, alto], 1000);
+        await espera(1000);
+        if (minha !== vez) return null;
+        mover("voo", cartao(e.valor, "#86efac"), [alto, alto, ate], 800);
+        await espera(800);
+      } else {
+        mover("voo", cartao(e.valor, "#86efac"), [de, alto, ate], 900);
+        await espera(900);
+      }
+      if (minha !== vez) return null;
+      if (e.destino in mem && mem[e.destino] !== e.valor) mover("queda", cartao(mem[e.destino], "#fecaca"), [ate, [ate[0] + 50, 60]], 700, true);
+      mem[e.destino] = e.valor;
+      desenharCaixas(mem, e.destino);
+      await espera(450);
+      return minha === vez ? e : null;
+    }
+    // Executa várias linhas a partir da memória dada. Devolve null se a fase mudou no caminho.
+    async function rodar(linhas, mem = {}, primeira = 0) {
+      ocupada = true; travar(true); humor();
+      $("palco").classList.add("ligada");
+      $("palco").scrollIntoView({ block: "nearest" });
+      let e;
+      for (let i = primeira; i < linhas.length; i++) {
+        desenharCodigo(linhas, i);
+        e = await animarLinha(linhas[i], mem);
+        if (!e) return null;
+        if (e.falta) { e.linha = i; break; }
+      }
+      $("palco").classList.remove("ligada");
+      ocupada = false; travar(false);
+      return e;
+    }
+    function travar(t) { document.querySelectorAll("#controles button, #controles input, #missao .opcao, #missao .ligar").forEach(e => { if (!e.dataset.fixo) e.disabled = t; }); }
+
+    function confete(qtd) {
+      if (semMovimento) return;
+      const cores = ["#22c55e", "#86efac", "#38bdf8", "#facc15", "#fb7185"];
+      for (let i = 0; i < qtd; i++) {
+        const e = document.createElement("span");
+        e.className = "confete";
+        e.style.cssText = `left:${Math.random() * 100}vw;top:-20px;background:${cores[i % 5]}`;
+        document.body.append(e);
+        const ms = 1300 + Math.random() * 1300;
+        e.animate([{ transform: "none" }, { transform: `translate(${Math.random() * 160 - 80}px, 105vh) rotate(${Math.random() * 900}deg)` }], { duration: ms, easing: "ease-in", fill: "forwards" });
+        setTimeout(() => e.remove(), ms);
+      }
+    }
+
+    // ---------- Pontuação ----------
+    function errou(msg) {
+      const r = R();
+      r.erros++; S.seq = 0;
+      r.msg = { tipo: "ruim", texto: msg };
+      SONS.erro(); desenhar(); humor("errada"); verRetorno();
+    }
+    const verRetorno = () => document.querySelector("#missao .retorno")?.scrollIntoView({ block: "nearest" });
+    function venceu() {
+      const r = R(), muitas = fase().tipo === "guardar";
+      const base = muitas ? Math.max(20, 100 - r.erros * 15) : [100, 60, 30][r.erros] ?? 10;
+      const est = Math.max(1, (muitas ? (r.erros === 0 ? 3 : r.erros <= 2 ? 2 : 1) : 3 - r.erros) - (r.dica ? 1 : 0));
+      const ganho = [["Resposta", base]];
+      if (fase().tipo === "troca" && r.cmds.length === 3) ganho.push(["Trocou com só 3 comandos", 20]);
+      if (r.dica) ganho.push(["Usou a dica", -10]);
+      S.seq = r.erros === 0 ? S.seq + 1 : 0;
+      S.melhor = Math.max(S.melhor, S.seq);
+      if (S.seq >= 2) ganho.push([`Sequência de ${S.seq}`, Math.min(30, (S.seq - 1) * 10)]);
+      const total = ganho.reduce((t, g) => t + g[1], 0), antes = S.notas[S.fase];
+      r.ok = true; r.msg = null; r.passo = fase().codigo?.length || r.cmds.length; r.ganho = { itens: ganho, total, est };
+      // Ao repetir a fase, vale o melhor resultado.
+      S.notas[S.fase] = { pontos: Math.max(total, antes?.pontos || 0), estrelas: Math.max(est, antes?.estrelas || 0) };
+      SONS.certo(); desenhar(); humor("certa"); confete(45);
+      $("proxima")?.focus();
+    }
+
+    // ---------- Desenho da tela ----------
+    function desenhar() {
+      salvar();
+      $("pontos").textContent = pontos();
+      $("seq").textContent = S.seq;
+      $("mapa").innerHTML = FASES.map((f, i) => {
+        const n = S.notas[i]?.estrelas || 0;
+        return `<li><button type="button" data-fase="${i}" class="${S.notas[i] ? "feita" : ""} ${i === S.fase ? "atual" : ""}" ${i === S.fase ? 'aria-current="step"' : ""}
+          aria-label="Fase ${i + 1}: ${f.titulo}. ${S.notas[i] ? n + " de 3 estrelas" : "não concluída"}">${i + 1}<small>${"<i>★</i>".repeat(n)}${"★".repeat(3 - n)}</small></button></li>`;
+      }).join("");
+      const fim = S.fase === FASES.length;
+      $("jogo").hidden = fim; $("final").hidden = !fim;
+      if (fim) { $("missao").innerHTML = ""; return desenharFinal(); }
+      desenharControles(); desenharMissao();
+    }
+
+    const programa = () => { const f = fase(), r = R(); return f.codigo || [...(f.inicio || []), ...r.cmds]; };
+
+    function desenharControles() {
+      const f = fase(), r = R(), p = programa();
+      const revisa = r.ok && (f.tipo === "prever" || f.tipo === "ordem");
+      const feitas = f.tipo === "prever" || f.tipo === "ordem" ? (r.ok ? r.passo : 0) : p.length;
+      let h = '<ol class="codigo" id="codigo" aria-label="Código em Visualg" tabindex="0"></ol>';
+      if (f.tipo === "troca" && !r.ok) h += `<p class="rotulo">Objetivo: a com 9 e b com 5. Escolha um comando:</p><div class="opcoes comandos">${f.comandos.map(c =>
+        `<button type="button" class="opcao mono" data-cmd="${esc(c)}" ${r.perdeu ? 'disabled data-fixo="1"' : ""}>${esc(c)}</button>`).join("")}</div>
+        <div class="passos"><button type="button" class="btn ${r.perdeu ? "btn-primary" : "btn-secondary"}" id="recomecar">Recomeçar a troca</button></div>`;
+      if (revisa) h += `<div class="passos"><button type="button" class="btn btn-secondary" data-passo="-1" ${r.passo === 0 ? 'disabled data-fixo="1"' : ""}>Voltar</button>
+        <button type="button" class="btn btn-secondary" data-passo="1" ${r.passo === p.length ? 'disabled data-fixo="1"' : ""}>Avançar</button><span>Linha ${r.passo} de ${p.length}</span></div>`;
+      $("controles").innerHTML = h;
+      const mem = memoria(p.slice(0, feitas));
+      desenharCaixas(mem, feitas ? partes(p[feitas - 1]).destino : "");
+      desenharCodigo(p, feitas - 1);
+    }
+
+    function desenharMissao() {
+      const f = fase(), r = R();
+      let h = `<span class="tag">Fase ${S.fase + 1} de ${FASES.length} · ${f.assunto}</span><h2 tabindex="-1" id="titulo">${f.titulo}</h2><p>${esc(f.texto)}</p>`;
+
+      if (f.tipo === "guardar" && !r.ok) {
+        const it = f.itens[r.cmds.length];
+        h += `<p class="rotulo">Valor ${r.cmds.length + 1} de ${f.itens.length}</p><div class="item"><small>${it.oque}</small><span class="mono">${esc(it.valor)}</span></div>
+          <p class="rotulo">Em qual caixa guardar?</p><div class="opcoes tres">${f.caixas.map(c => `<button type="button" class="opcao mono" data-caixa="${c}">${c}</button>`).join("")}</div>`;
+      }
+      if (f.tipo === "prever") h += `<p class="rotulo">Sua previsão</p><div class="opcoes">${f.opcoes.map((o, i) => {
+        const nao = r.erradas.includes(i), sim = r.ok && o.certa;
+        return `<button type="button" class="opcao ${nao ? "nao" : ""} ${sim ? "sim" : ""}" data-op="${i}" ${nao || r.ok ? 'disabled data-fixo="1"' : ""}>${sim ? "✓ " : ""}${esc(o.nome)}</button>`;
+      }).join("")}</div>`;
+      if (f.tipo === "ordem" && !r.ok) h += `<p class="rotulo">Linhas disponíveis</p><div class="opcoes">${f.linhas.map((l, i) => {
+        const pos = r.cmds.indexOf(l);
+        return `<button type="button" class="opcao mono ${pos >= 0 ? "marcada" : ""}" data-linha="${i}" aria-pressed="${pos >= 0}"><span class="ordem">${pos >= 0 ? pos + 1 : "+"}</span>${esc(l)}</button>`;
+      }).join("")}</div><div class="acoes"><button type="button" class="btn btn-primary ligar" id="ligar"><i class="fas fa-play" aria-hidden="true"></i>Executar</button></div>`;
+
+      h += '<div aria-live="polite">';
+      if (r.msg) h += `<div class="retorno ${r.msg.tipo}"><p>${esc(r.msg.texto)}</p></div>`;
+      if (r.dica && !r.ok) h += `<div class="retorno"><p><strong>Dica:</strong> ${esc(f.dica)}</p></div>`;
+      if (r.ok) h += `<div class="retorno bom"><div class="estrelas" role="img" aria-label="${r.ganho.est} de 3 estrelas">${desenhaEstrelas(r.ganho.est)}</div>
+        <p><strong>Fase concluída: ${r.ganho.total} pontos</strong></p><p>${esc(f.fim)}</p>
+        <p style="margin-top:8px;font-size:.9rem">${r.ganho.itens.map(([n, p]) => `${n}: ${p > 0 ? "+" : "−"}${Math.abs(p)}`).join(" · ")}</p></div>`;
+      h += "</div><div class='acoes'>";
+      const ultima = S.fase === FASES.length - 1;
+      if (r.ok) h += `<button type="button" class="btn btn-primary" id="proxima">${ultima ? "Ver resultado" : "Próxima fase"}</button><button type="button" class="btn btn-secondary" id="refazer">Jogar de novo</button>`;
+      else h += `${r.dica ? "" : '<button type="button" class="btn btn-secondary" id="dica"><i class="fas fa-lightbulb" aria-hidden="true"></i>Dica (−10)</button>'}<button type="button" class="btn btn-secondary" id="proxima">${ultima ? "Ver resultado" : "Pular fase"}</button>`;
+      $("missao").innerHTML = h + "</div>";
+    }
+
+    function desenharFinal() {
+      const e = estrelas(), feitas = S.notas.filter(Boolean).length;
+      const nivel = e >= 22 ? "Mestre das Caixas" : e >= 16 ? "Craque das Caixas" : e >= 8 ? "Ajudante das Caixas" : "Aprendiz das Caixas";
+      $("final").innerHTML = `<span class="tag">Resultado</span><h2 tabindex="-1" id="titulo" style="font-size:2.2rem">${nivel}</h2>
+        <p>${feitas === FASES.length ? "Você concluiu todas as fases do Guarda Aí!" : `Você concluiu ${feitas} de ${FASES.length} fases. Dá para voltar às que faltam quando quiser.`}</p>
+        <div class="numeros"><div><strong>${pontos()}</strong>pontos</div><div><strong>${e}/${FASES.length * 3}</strong>estrelas</div><div><strong>${S.melhor}</strong>melhor sequência</div></div>
+        <ul class="lista">${FASES.map((f, i) => { const n = S.notas[i]; return `<li><b>${i + 1}. ${f.assunto}</b><span class="${n ? "fez" : ""}">${n ? "★".repeat(n.estrelas) + "☆".repeat(3 - n.estrelas) : "Não respondida"}</span>${n?.estrelas === 1 ? "<span>Vale revisar</span>" : ""}</li>`; }).join("")}</ul>
+        <div class="acoes">${feitas < FASES.length ? '<button type="button" class="btn btn-primary" id="faltam">Jogar as que faltam</button>' : '<a class="btn btn-primary" style="text-decoration:none" href="objetos.html">Voltar aos objetos</a>'}
+        <button type="button" class="btn btn-secondary" id="novo">Novo jogador</button></div>`;
+    }
+
+    // ---------- Ações ----------
+    function ir(i) {
+      vez++; ocupada = false;
+      S.fase = i;
+      $("palco").classList.remove("ligada"); humor();
+      $("voo").innerHTML = $("queda").innerHTML = "";
+      desenhar();
+      if (i < FASES.length && R().ok) humor("certa");
+      $("titulo").focus({ preventScroll: true });
+      scrollTo(0, 0);
+      if (i === FASES.length && S.notas.every(Boolean)) { SONS.final(); confete(120); }
+    }
+
+    async function guardar(caixa) {
+      const f = fase(), r = R(), it = f.itens[r.cmds.length];
+      if (caixa !== it.caixa) return errou(`A etiqueta ${caixa} não combina com ${it.valor} (${it.oque}). Que caixa espera esse tipo de informação?`);
+      const linhas = [...r.cmds, `${caixa} <- ${it.valor}`];
+      if (!await rodar(linhas, memoria(r.cmds), r.cmds.length)) return;
+      r.cmds = linhas;
+      if (r.cmds.length === f.itens.length) return venceu();
+      r.msg = { tipo: "bom", texto: `Isso! Em Visualg: ${linhas.at(-1)}. Leia assim: “${caixa} recebe ${it.valor}”.` };
+      desenhar(); humor("certa");
+      document.querySelector("[data-caixa]").focus();
+    }
+
+    async function prever(i) {
+      const f = fase(), r = R(), o = f.opcoes[i];
+      if (o.certa) { if (await rodar(f.codigo)) venceu(); return; }
+      r.erradas.push(i);
+      errou(o.erro);
+    }
+
+    async function executarOrdem() {
+      const f = fase(), r = R();
+      if (r.cmds.length < f.linhas.length) { r.msg = { tipo: "", texto: `Use as ${f.linhas.length} linhas. Falta escolher ${f.linhas.length - r.cmds.length}.` }; return desenharMissao(); }
+      const e = await rodar(r.cmds);
+      if (!e) return;
+      if (e.falta) return errou(`O programa parou na linha ${e.linha + 1}: ela usa ${e.falta}, que ainda não recebeu um valor. Toque nas linhas para mudar a ordem.`);
+      venceu();
+    }
+
+    async function comando(c) {
+      const f = fase(), r = R(), antes = programa(), mem = memoria(antes), vazia = executar(c, mem).falta;
+      if (vazia) { r.msg = { tipo: "", texto: `A caixa ${vazia} ainda está vazia, não há o que copiar.` }; desenharMissao(); return verRetorno(); }
+      if (!await rodar([...antes, c], mem, antes.length)) return;
+      r.cmds.push(c); r.msg = null;
+      if (Object.keys(f.alvo).every(k => mem[k] === f.alvo[k])) return venceu();
+      const perdido = Object.values(f.alvo).find(v => !Object.values(mem).includes(v));
+      if (perdido) { r.perdeu = true; return errou(`O ${perdido} se perdeu: nenhuma caixa guarda mais esse valor. Recomece e salve uma cópia antes.`); }
+      desenhar();
+      document.querySelector(`[data-cmd="${c}"]`)?.focus({ preventScroll: true });
+    }
+
+    document.addEventListener("click", ev => {
+      const b = ev.target.closest("button");
+      if (!b || b.disabled) return;
+      const d = b.dataset;
+      if (d.fase) return ir(+d.fase);
+      if (b.id === "proxima") return ir(S.fase + 1);
+      if (b.id === "faltam") return ir(S.notas.findIndex(n => !n));
+      if (b.id === "novo") return $("dialogo").showModal();
+      if (b.id === "refazer") { S.rodada[S.fase] = nova(); return ir(S.fase); }
+      if (ocupada) return;
+      if (b.id === "dica") { R().dica = true; salvar(); return desenharMissao(); }
+      if (b.id === "ligar") return executarOrdem();
+      if (b.id === "recomecar") { Object.assign(R(), { cmds: [], perdeu: false, msg: null }); humor(); return desenhar(); }
+      if (d.caixa) return guardar(d.caixa);
+      if (d.op) return prever(+d.op);
+      if (d.cmd) return comando(d.cmd);
+      if (d.linha) {
+        const r = R(), l = fase().linhas[+d.linha], i = r.cmds.indexOf(l);
+        if (i < 0) r.cmds.push(l); else r.cmds.splice(i, 1);
+        r.msg = null; humor(); desenhar();
+        return document.querySelector(`[data-linha="${d.linha}"]`).focus({ preventScroll: true });
+      }
+      if (d.passo) {
+        R().passo += +d.passo; salvar(); desenharControles();
+        (document.querySelector(`[data-passo="${d.passo}"]:not(:disabled)`) || document.querySelector("[data-passo]:not(:disabled)")).focus({ preventScroll: true });
+      }
+    });
+
+    $("dialogo").addEventListener("close", () => {
+      if ($("dialogo").returnValue === "sim") { S = zerado(); ir(0); }
+      $("dialogo").returnValue = "";
+    });
+
+    mostrarSom();
+    desenhar();
+    if (S.fase < FASES.length && R().ok) humor("certa");
+  }
+  </script>
+</body>
+</html>
