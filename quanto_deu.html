@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quanto Deu? | Prof. Cristhiano Vasconcellos</title>
+  <meta name="description" content="Jogo sobre operadores e expressões em Visualg: monte a conta certa para cada pedido da cantina." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+  <style>
+    :root {
+      --text: #0f172a;
+      --text-soft: #475569;
+      --text-muted: #64748b;
+      --border: rgba(15, 23, 42, 0.08);
+      --primary: #22c55e;
+      --primary-hover: #16a34a;
+      --primary-active: #15803d;
+      --danger: #b91c1c;
+      --star: #f59e0b;
+      --shadow-sm: 0 8px 24px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 18px 40px rgba(15, 23, 42, 0.08);
+      --radius-lg: 28px;
+      --radius-md: 20px;
+      --container: 1120px;
+      --transition: 220ms cubic-bezier(.2,.8,.2,1);
+    }
+
+    /* Sem ligaturas: o aluno precisa ver <- como se digita, e não uma seta. */
+    * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; font-variant-ligatures: none; }
+    [hidden] { display: none !important; }
+
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at top left, rgba(34, 197, 94, 0.08), transparent 24%),
+        radial-gradient(circle at 90% 20%, rgba(14, 165, 233, 0.08), transparent 20%),
+        linear-gradient(180deg, #fcfefe 0%, #f8fafc 30%, #f4f8fb 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+      pointer-events: none;
+    }
+
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #0284c7; outline-offset: 3px; }
+    h1:focus, h2:focus { outline: none; }
+
+    .container {
+      width: min(var(--container), calc(100% - 32px));
+      margin: 0 auto;
+      padding-bottom: 40px;
+      position: relative;
+    }
+
+    /* Topo */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #fcfefe;
+    }
+    .topbar > div {
+      width: min(var(--container), calc(100% - 32px));
+      margin: 0 auto;
+      padding: 12px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .back-link {
+      margin-right: auto;
+      padding: 10px 0;
+      color: var(--text-soft);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .back-link:hover { color: var(--text); }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-soft);
+      font-weight: 700;
+    }
+    .chip b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .chip .fa-star { color: var(--star); }
+    .chip .fa-fire { color: #ea580c; }
+    button.chip:hover { border-color: rgba(34, 197, 94, .5); }
+
+    /* Título e mapa de fases */
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 14px 28px;
+      margin: 14px 0 18px;
+    }
+    h1, h2 {
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      text-wrap: balance;
+    }
+    h1 { font-size: clamp(2rem, 4vw, 2.8rem); }
+    .hero p { color: var(--text-soft); margin-top: 6px; }
+    .hero nav { flex: 0 0 auto; max-width: 100%; }
+    .mapa li { flex: none; }
+    .mapa { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+    .mapa button {
+      width: 52px;
+      height: 58px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: #fff;
+      box-shadow: var(--shadow-sm);
+      font-weight: 800;
+      line-height: 1.2;
+      transition: var(--transition);
+    }
+    .mapa button:hover { transform: translateY(-2px); }
+    .mapa small { display: block; font-size: 10px; letter-spacing: 1px; color: #cbd5e1; }
+    .mapa small i { font-style: normal; color: var(--star); }
+    .mapa .feita { background: #dcfce7; color: #14532d; }
+    .mapa .atual { border: 2px solid var(--primary-hover); }
+
+    /* Palco */
+    .jogo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .card {
+      background: rgba(255, 255, 255, .95);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 22px;
+    }
+    .palco { padding: 0; overflow: hidden; }
+    .palco svg { display: block; width: 100%; height: auto; }
+    .palco text { font-family: "Space Grotesk", "Inter", sans-serif; font-weight: 700; }
+    .controles { padding: 18px 22px 22px; }
+
+    #boca, #boca2 { d: path("M-13 0 Q0 6 13 0"); }
+    .certa #boca, .certa #boca2 { d: path("M-15 -2 Q0 17 15 -2"); }
+    .errada #boca, .errada #boca2 { d: path("M-13 5 Q0 -5 13 5"); }
+    #lampada { fill: #cbd5e1; }
+    .ligada #lampada { fill: #facc15; }
+    .certa #lampada { fill: #4ade80; }
+    .errada #lampada { fill: #f87171; }
+    .palco, .retorno { scroll-margin: 116px 0 20px; }
+    .palco .valor, .palco .etiqueta { font-family: "JetBrains Mono", monospace; }
+
+    .codigo {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 18px;
+      padding: 14px 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 1rem;
+      line-height: 1.5;
+      list-style: none;
+      overflow-x: auto;
+    }
+    .codigo li { padding: 3px 12px; border-radius: 10px; white-space: pre; border-left: 4px solid transparent; }
+    .codigo .agora { background: #14532d; border-left-color: #4ade80; color: #fff; }
+    .codigo .nada { color: #94a3b8; white-space: normal; }
+    .pedido {
+      position: relative;
+      margin-bottom: 14px;
+      padding: 12px 16px;
+      border-radius: 18px;
+      background: #fef9c3;
+      color: #422006;
+      font-weight: 600;
+    }
+    .pedido::before { content: ""; position: absolute; left: 13%; top: -11px; border: 12px solid transparent; border-top: 0; border-bottom-color: #fef9c3; }
+    .codigo.conta { margin-top: 10px; background: #14532d; }
+    .codigo.conta li:last-child { font-weight: 500; }
+    .teclas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .tecla { min-width: 48px; min-height: 48px; padding: 8px 14px; border: 1px solid #94a3b8; border-bottom-width: 4px; border-radius: 14px; background: #fff; font-weight: 800; }
+    .tecla.sinal { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+    .tecla:hover:not(:disabled) { background: #f0fdf4; }
+    .tecla:active:not(:disabled) { transform: translateY(2px); }
+    .tecla:disabled { opacity: .4; cursor: not-allowed; }
+    #controles .codigo li { white-space: normal; overflow-wrap: anywhere; }
+    @media (max-width: 480px) {
+      .teclas { gap: 6px; }
+      .tecla { min-width: 44px; padding: 8px 9px; }
+      .operar { gap: 6px; }
+      .operar .btn { padding-inline: 13px; }
+    }
+    .cursor { display: inline-block; width: 10px; height: 1.1em; margin-left: 6px; vertical-align: -3px; background: #4ade80; }
+    .mono { font-family: "JetBrains Mono", monospace; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 50px;
+      padding: 12px 22px;
+      border: 0;
+      border-radius: 999px;
+      font-weight: 800;
+      transition: var(--transition);
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #34d399); color: #052e16; box-shadow: 0 14px 28px rgba(34, 197, 94, .22); }
+    .btn-secondary { background: #fff; color: var(--text-soft); border: 1px solid #cbd5e1; }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn:disabled, .opcao:disabled { cursor: not-allowed; }
+    .btn:disabled { opacity: .55; box-shadow: none; }
+    .acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    /* Missão */
+    .tag {
+      display: inline-block;
+      background: rgba(34, 197, 94, .1);
+      color: var(--primary-active);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: .9rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    h2 { font-size: 1.6rem; margin-bottom: 8px; }
+    .missao p { color: var(--text-soft); }
+    .rotulo { font-weight: 800; margin: 18px 0 8px; }
+    .testes { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+    .testes li {
+      background: #f1f5f9;
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 500;
+    }
+    .testes .vazio { font-family: inherit; color: var(--text-muted); }
+    .opcoes { display: grid; gap: 8px; }
+    .opcao {
+      width: 100%;
+      min-height: 48px;
+      text-align: left;
+      padding: 10px 16px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      font-weight: 600;
+      transition: var(--transition);
+    }
+    .opcao:hover:not(:disabled) { border-color: var(--primary-hover); background: #f0fdf4; }
+    .opcao.nao { color: var(--text-muted); background: #f8fafc; text-decoration: line-through; }
+    .opcao.sim, .opcao.marcada { background: #dcfce7; border-color: var(--primary-hover); color: #14532d; }
+    .tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tres .opcao { text-align: center; padding: 10px 2px; font-size: .92rem; }
+    .item {
+      text-align: center;
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 1.35rem;
+      padding: 18px;
+      margin-bottom: 10px;
+      border-radius: var(--radius-md);
+      background: #f0fdf4;
+    }
+    .item small { display: block; font-family: "Inter", sans-serif; font-weight: 600; font-size: .9rem; color: var(--text-muted); }
+
+    .retorno { margin-top: 16px; padding: 14px 16px; border-radius: var(--radius-md); background: #f1f5f9; }
+    .retorno.bom { background: #dcfce7; color: #14532d; }
+    .retorno.ruim { background: #fee2e2; color: #7f1d1d; }
+    .missao .retorno p { color: inherit; }
+    .estrelas { font-size: 1.9rem; line-height: 1.2; color: #94a3b8; }
+    .estrelas i { font-style: normal; display: inline-block; color: var(--star); animation: pular .45s backwards cubic-bezier(.2, 1.6, .4, 1); }
+    .estrelas i:nth-child(2) { animation-delay: .15s; }
+    .estrelas i:nth-child(3) { animation-delay: .3s; }
+    @keyframes pular { from { transform: scale(0) rotate(-40deg); } }
+
+    /* Resultado */
+    .final { max-width: 780px; margin: 0 auto; text-align: center; padding: 32px 24px; }
+    .final > p { color: var(--text-soft); }
+    .numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+    .numeros div { background: #f0fdf4; border-radius: var(--radius-md); padding: 14px 6px; }
+    .numeros strong { display: block; font-family: "Space Grotesk", sans-serif; font-size: 1.9rem; line-height: 1.2; }
+    .lista { list-style: none; text-align: left; }
+    .lista li { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 11px 4px; border-top: 1px solid var(--border); }
+    .lista b { flex: 1 1 200px; }
+    .lista .fez { color: #b45309; }
+    .final .acoes { justify-content: center; }
+
+    dialog {
+      margin: auto;
+      width: min(430px, calc(100% - 32px));
+      border: 0;
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, .3);
+    }
+    dialog::backdrop { background: rgba(15, 23, 42, .5); }
+
+    .confete { position: fixed; z-index: 20; width: 10px; height: 14px; border-radius: 3px; pointer-events: none; }
+
+    @media (min-width: 861px) {
+      .palco { position: sticky; top: 84px; }
+    }
+    @media (max-width: 860px) {
+      .jogo { grid-template-columns: minmax(0, 1fr); }
+      .chip .extra { display: none; }
+    }
+    @media (max-width: 520px) {
+      .card:not(.palco) { padding: 18px; }
+      .controles { padding: 14px 16px 18px; }
+      .mapa { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; width: 100%; }
+      .mapa button { width: 100%; border-radius: 12px; }
+      .mapa small { letter-spacing: -1px; font-size: 8px; }
+      .topbar > div { gap: 6px; padding: 8px 0; }
+      .back-link { flex-basis: 100%; padding: 2px 0; }
+      .chip { padding: 6px 11px; gap: 6px; font-size: .88rem; }
+      .hero { margin-top: 8px; }
+      .hero nav { width: 100%; }
+      .hero p { font-size: .95rem; }
+      .tres { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <a class="back-link" href="objetos.html">← Voltar aos objetos</a>
+      <span class="chip" title="Pontos"><i class="fas fa-bolt" aria-hidden="true"></i><b id="pontos">0</b> pontos</span>
+      <span class="chip" title="Fases seguidas sem errar"><i class="fas fa-fire" aria-hidden="true"></i><b id="seq">0</b><span class="extra">seguidas</span></span>
+      <button class="chip" id="som" type="button"></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero">
+      <div>
+        <h1>Quanto Deu?</h1>
+        <p>Atenda a cantina: monte a conta certa para cada pedido.</p>
+      </div>
+      <nav aria-label="Fases do jogo"><ol class="mapa" id="mapa"></ol></nav>
+    </div>
+
+    <div class="jogo" id="jogo">
+      <section class="card palco" id="palco" aria-label="Cantina">
+        <svg viewBox="0 0 640 300" role="img" id="cena">
+          <defs>
+            <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d3f3e3" /><stop offset="1" stop-color="#f3fcf7" /></linearGradient>
+            <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ade80" /><stop offset="1" stop-color="#16a34a" /></linearGradient>
+            <linearGradient id="madeira" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d59b5b" /><stop offset="1" stop-color="#a8692f" /></linearGradient>
+            <pattern id="toldo" width="80" height="52" patternUnits="userSpaceOnUse"><path d="M0 0h40v32a20 20 0 0 1-40 0z" fill="#16a34a" /><path d="M40 0h40v32a20 20 0 0 1-40 0z" fill="#fff" /></pattern>
+          </defs>
+          <rect width="640" height="300" fill="url(#ceu)" />
+          <rect y="270" width="640" height="30" fill="#c9ecd8" />
+
+          <g id="robo">
+            <path d="M318 88V76" stroke="#166534" stroke-width="6" /><circle id="lampada" cx="318" cy="70" r="9" stroke="#166534" stroke-width="4" />
+            <rect x="262" y="88" width="112" height="140" rx="28" fill="url(#metal)" />
+            <path d="M274 112q2-15 18-15h42" fill="none" stroke="#bbf7d0" stroke-width="5" stroke-linecap="round" opacity=".8" />
+            <circle cx="298" cy="121" r="15" fill="#fff" /><circle cx="338" cy="121" r="15" fill="#fff" />
+            <circle cx="295" cy="123" r="7" fill="#0f172a" /><circle cx="335" cy="123" r="7" fill="#0f172a" />
+            <path id="boca" transform="translate(318 143)" d="M-13 0 Q0 6 13 0" fill="none" stroke="#052e16" stroke-width="5" stroke-linecap="round" />
+          </g>
+          <g id="quadro"></g>
+          <rect width="640" height="52" fill="url(#toldo)" /><rect width="640" height="7" fill="#14532d" opacity=".25" />
+
+          <rect x="196" y="212" width="444" height="88" fill="url(#madeira)" /><path d="M300 230v70M410 230v70M520 230v70" stroke="#8a5423" stroke-width="3" opacity=".5" />
+          <rect x="184" y="204" width="456" height="18" rx="7" fill="#7c4a21" /><rect x="184" y="204" width="456" height="6" rx="3" fill="#b97c3c" />
+          <g id="itens"></g>
+          <path d="M486 204l8-26h108l8 26z" fill="#475569" /><rect x="482" y="190" width="132" height="16" rx="5" fill="#334155" />
+          <rect x="490" y="148" width="116" height="40" rx="8" fill="#334155" /><rect x="496" y="153" width="104" height="30" rx="5" fill="#052e16" />
+          <text class="valor" id="visor" x="594" y="176" text-anchor="end" font-size="24" fill="#86efac"></text>
+          <g id="cliente"></g>
+        </svg>
+        <div class="controles" id="controles"></div>
+      </section>
+      <section class="card missao" id="missao"></section>
+    </div>
+    <section class="card final" id="final" hidden></section>
+  </main>
+
+  <dialog id="dialogo" aria-labelledby="dialogoTitulo">
+    <h2 id="dialogoTitulo">Começar com novo jogador?</h2>
+    <p>Os pontos e as estrelas guardados neste navegador serão apagados.</p>
+    <form method="dialog" class="acoes">
+      <button class="btn btn-secondary" value="nao">Cancelar</button>
+      <button class="btn btn-primary" value="sim">Começar do zero</button>
+    </form>
+  </dialog>
+
+  <script>
+  {
+    // ---------- Fases ----------
+    // Tipos: montar (escrever a expressão com as teclas) e prever (dizer o resultado).
+    // "certo" é a conta de referência. A resposta é comparada com os preços do quadro e com
+    // PRECOS_B: qualquer expressão equivalente vale, e um acerto por coincidência não passa.
+    const PRECOS_B = { salgado: 7, suco: 11, pagou: 97, pizza: 31, jarra: 13 };
+    const FASES = [
+      {
+        tipo: "montar", titulo: "Um de cada", assunto: "Somar com +", destino: "total", precos: { salgado: 6, suco: 4 }, balcao: ["salgado", "suco"],
+        pedido: "Quero 1 salgado e 1 suco. Quanto deu?",
+        texto: "Os preços estão guardados em variáveis. Toque nas teclas para escrever a conta e depois em Calcular.",
+        valores: ["salgado", "suco"], sinais: ["+", "-", "*"], certo: p => p.salgado + p.suco,
+        quase: [[p => p.salgado * p.suco, "O * multiplica. Para juntar os dois preços, use o sinal de somar."]],
+        dica: "Junte os dois preços com o sinal +.",
+        fim: "Usar o nome da variável é melhor do que escrever 6 + 4: se o preço mudar, a conta continua certa."
+      },
+      {
+        tipo: "montar", titulo: "Três iguais", assunto: "Multiplicar com *", destino: "total", precos: { suco: 4 }, balcao: ["suco", "suco", "suco"],
+        pedido: "São 3 sucos, por favor!",
+        texto: "Em programação, a multiplicação é escrita com asterisco: *. Monte a conta dos 3 sucos.",
+        valores: ["suco", "3"], sinais: ["+", "-", "*"], certo: p => 3 * p.suco,
+        quase: [[p => 3 + p.suco, "Assim você soma 3 reais ao preço de um suco. São 3 sucos, então o preço se repete 3 vezes."]],
+        dica: "Quantidade vezes preço.",
+        fim: "3 * suco e suco * 3 dão o mesmo resultado. O x de multiplicar vira * no código."
+      },
+      {
+        tipo: "montar", titulo: "Cadê meu troco?", assunto: "Subtrair com -", destino: "troco", precos: { salgado: 6, pagou: 20 }, balcao: ["salgado", "nota"],
+        pedido: "Um salgado. Aqui estão 20 reais!",
+        texto: "A variável pagou guarda o dinheiro que o cliente entregou. Calcule o troco.",
+        valores: ["salgado", "pagou"], sinais: ["+", "-", "*"], certo: p => p.pagou - p.salgado,
+        quase: [[p => p.salgado - p.pagou, "A ordem importa na subtração: assim o troco fica negativo. Comece pelo dinheiro que o cliente entregou."],
+                [p => p.pagou + p.salgado, "Somando, a cantina devolveria mais do que recebeu."]],
+        dica: "Do dinheiro entregue, tire o preço.",
+        fim: "Na soma, trocar a ordem não muda nada. Na subtração, muda tudo."
+      },
+      {
+        tipo: "prever", titulo: "Quem vem primeiro?", assunto: "Ordem das operações", destino: "total", quadro: [["suco", 4], ["taxa", 2]], balcao: ["suco", "suco", "suco"],
+        pedido: "3 sucos de 4 reais, mais 2 reais da embalagem. Quanto deu?",
+        texto: "O computador não faz a conta sempre da esquerda para a direita. Qual valor fica em total?",
+        conta: "2 + 3 * 4",
+        opcoes: [
+          { nome: "20", erro: "Isso seria fazer 2 + 3 antes. A multiplicação tem prioridade." },
+          { nome: "14", certa: true },
+          { nome: "24", erro: "Aqui há uma soma e uma multiplicação, não duas multiplicações." },
+          { nome: "9", erro: "O * é de multiplicar. Assim você somou tudo." }
+        ],
+        dica: "Multiplicação e divisão são feitas antes de soma e subtração.",
+        fim: "Primeiro 3 * 4 = 12, depois 2 + 12 = 14. É a mesma regra da matemática."
+      },
+      {
+        tipo: "montar", titulo: "Dois combos", assunto: "Usar parênteses", destino: "total", precos: { salgado: 6, suco: 4 }, balcao: ["salgado", "suco", "salgado", "suco"],
+        pedido: "Quero 2 combos. Cada um tem 1 salgado e 1 suco.",
+        texto: "Os parênteses mandam fazer uma parte da conta antes. Calcule o preço de um combo e depois o de dois.",
+        valores: ["salgado", "suco", "2"], sinais: ["+", "*", "(", ")"], certo: p => (p.salgado + p.suco) * 2,
+        quase: [[p => p.salgado + p.suco * 2, "Só o suco foi multiplicado, porque o * vem antes do +. Use parênteses para somar primeiro."],
+                [p => p.salgado * 2 + p.suco, "Só o salgado foi multiplicado, porque o * vem antes do +. Use parênteses para somar primeiro."],
+                [p => p.salgado + p.suco, "Esse é o preço de um combo. O pedido é de dois."]],
+        dica: "Coloque a soma do combo entre parênteses e multiplique por 2.",
+        fim: "O que está entre parênteses é resolvido primeiro. Sem eles, só um dos itens seria dobrado."
+      },
+      {
+        tipo: "montar", titulo: "Rachar a conta", assunto: "Dividir com /", destino: "cada", precos: { pizza: 30, jarra: 10 }, balcao: ["pizza", "jarra"],
+        pedido: "Uma pizza e uma jarra de suco. Vamos dividir em 4 amigos!",
+        texto: "A divisão é escrita com barra: /. Quanto cada um dos 4 amigos paga?",
+        valores: ["pizza", "jarra", "4"], sinais: ["+", "-", "/", "(", ")"], certo: p => (p.pizza + p.jarra) / 4,
+        quase: [[p => p.pizza + p.jarra / 4, "Só a jarra foi dividida, porque a / vem antes do +. Primeiro some tudo."],
+                [p => p.jarra + p.pizza / 4, "Só a pizza foi dividida, porque a / vem antes do +. Primeiro some tudo."],
+                [p => p.pizza + p.jarra, "Esse é o total da mesa. Falta dividir pelos 4 amigos."]],
+        dica: "Some a pizza e a jarra entre parênteses. Depois divida por 4.",
+        fim: "A barra / divide e pode dar resultado quebrado: 10 / 4 dá 2.5."
+      },
+      {
+        tipo: "prever", titulo: "O que sobrou?", assunto: "Resto com mod", destino: "sobra", quadro: [["paes", 14], ["pacote", 4]], balcao: ["pao", "pao", "pao", "pao"],
+        pedido: "Separe 14 pães de queijo em pacotes de 4. Quantos ficam de fora?",
+        texto: "O operador mod faz uma divisão inteira e entrega só o resto. Qual valor fica em sobra?",
+        conta: "14 mod 4",
+        opcoes: [
+          { nome: "3.5", erro: "Esse é o resultado de 14 / 4. O mod não entrega a divisão, só o que sobra." },
+          { nome: "3", erro: "3 é a quantidade de pacotes cheios. O mod diz quantos pães ficaram de fora." },
+          { nome: "2", certa: true },
+          { nome: "0", erro: "Seria 0 se os 14 pães coubessem certinho nos pacotes." }
+        ],
+        dica: "3 pacotes cheios usam 12 pães. Quantos ficam?",
+        fim: "14 dividido por 4 dá 3 pacotes, que usam 12 pães, e sobram 2. O mod entrega esse 2."
+      },
+      {
+        tipo: "montar", titulo: "Hora do rush", assunto: "Conta completa", destino: "troco", precos: { salgado: 6, suco: 4, pagou: 20 }, balcao: ["salgado", "salgado", "suco", "nota"],
+        pedido: "2 salgados e 1 suco. Paguei com 20 reais, quanto volta?",
+        texto: "Junte tudo o que você aprendeu e escreva a conta do troco em uma linha só.",
+        valores: ["pagou", "salgado", "suco", "2"], sinais: ["+", "-", "*", "(", ")"], certo: p => p.pagou - (2 * p.salgado + p.suco),
+        quase: [[p => p.pagou - 2 * p.salgado + p.suco, "O suco foi somado ao troco em vez de descontado. Coloque a compra toda entre parênteses."],
+                [p => 2 * p.salgado + p.suco, "Esse é o preço da compra. Falta descontar do dinheiro entregue."],
+                [p => p.pagou - (p.salgado + p.suco) * 2, "Assim você cobrou 2 sucos também. O 2 vale só para o salgado."],
+                [p => p.pagou - (p.salgado + p.suco), "Você cobrou só 1 salgado. São 2."]],
+        dica: "pagou menos a compra toda. Dentro dos parênteses: 2 salgados mais 1 suco.",
+        fim: "Você combinou multiplicação, soma, subtração e parênteses. É assim que um caixa de verdade calcula o troco."
+      }
+    ];
+
+    // ---------- Estado ----------
+    const $ = id => document.getElementById(id);
+    const CHAVE = "trilha_quanto_deu_v1", CHAVE_SOM = "trilha_som";
+    const semMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ler = c => { try { return localStorage.getItem(c); } catch { return null; } };
+    const gravar = (c, v) => { try { localStorage.setItem(c, v); } catch { /* segue sem guardar */ } };
+
+    const nova = () => ({ teclas: [], erros: 0, erradas: [], dica: false, ok: false, passos: [], msg: null, ganho: null });
+    const zerado = () => ({ fase: 0, seq: 0, melhor: 0, notas: FASES.map(() => null), rodada: FASES.map(nova) });
+    let S;
+    try { S = JSON.parse(ler(CHAVE)); } catch { S = null; }
+    if (!S || S.rodada?.length !== FASES.length || S.notas?.length !== FASES.length || !(S.fase >= 0 && S.fase <= FASES.length)) S = zerado();
+    let som = ler(CHAVE_SOM) !== "nao";
+    let ocupada = false;   // a conta está sendo resolvida passo a passo
+    let vez = 0;           // muda ao trocar de fase e cancela animações antigas
+
+    const salvar = () => gravar(CHAVE, JSON.stringify(S));
+    const fase = () => FASES[S.fase];
+    const R = () => S.rodada[S.fase];
+    const espera = ms => new Promise(r => setTimeout(r, semMovimento ? 0 : ms));
+    const pontos = () => S.notas.reduce((t, n) => t + (n?.pontos || 0), 0);
+    const estrelas = () => S.notas.reduce((t, n) => t + (n?.estrelas || 0), 0);
+    const desenhaEstrelas = n => "<i>★</i>".repeat(n) + "☆".repeat(3 - n);
+
+    // ---------- Som (gerado no navegador, sem arquivos) ----------
+    let audio;
+    function tocar(notas, tipo = "sine", volume = .12) {
+      if (!som) return;
+      try {
+        audio ??= new (window.AudioContext || window.webkitAudioContext)();
+        audio.resume();
+        notas.forEach(([freq, inicio, dur]) => {
+          const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + inicio;
+          o.type = tipo; o.frequency.value = freq;
+          g.gain.setValueAtTime(volume, t);
+          g.gain.exponentialRampToValueAtTime(.001, t + dur);
+          o.connect(g).connect(audio.destination);
+          o.start(t); o.stop(t + dur);
+        });
+      } catch { /* sem áudio, o jogo continua */ }
+    }
+    const SONS = {
+      certo: () => tocar([[523, 0, .16], [659, .1, .16], [784, .2, .16], [1047, .3, .35]]),
+      erro: () => tocar([[220, 0, .16], [165, .14, .26]], "triangle", .16),
+      final: () => tocar([[523, 0, .18], [659, .13, .18], [784, .26, .18], [1047, .39, .3], [784, .6, .15], [1047, .74, .6]])
+    };
+    function mostrarSom() {
+      $("som").innerHTML = `<i class="fas fa-volume-${som ? "up" : "mute"}" aria-hidden="true"></i>Som ${som ? "ligado" : "desligado"}`;
+      $("som").setAttribute("aria-pressed", som);
+    }
+    $("som").onclick = () => { som = !som; gravar(CHAVE_SOM, som ? "sim" : "nao"); mostrarSom(); };
+
+    // ---------- Expressões ----------
+    const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const num = v => String(Number(v.toFixed(2)));
+    const ehValor = t => /^[a-z0-9]/.test(t) && t !== "mod";
+
+    // Monta a árvore da expressão com a prioridade do Visualg. Lança um texto quando ela está incompleta.
+    function analisar(teclas) {
+      let i = 0;
+      function fator() {
+        const t = teclas[i++], antes = teclas[i - 2];
+        if (t === "(") {
+          const n = soma();
+          if (teclas[i++] !== ")") throw "Falta fechar um parêntese.";
+          return "v" in n || n.nome ? n : { par: n };
+        }
+        if (t === undefined) throw antes === "(" ? "Falta escrever algo depois do parêntese." : `Falta um valor depois do sinal ${antes}.`;
+        if (!ehValor(t)) throw t === ")" ? "Há um parêntese fechando no lugar errado." : `Falta um valor antes do sinal ${t}.`;
+        return /^\d/.test(t) ? { v: Number(t) } : { nome: t };
+      }
+      function nivel(proximo, sinais) {
+        let n = proximo();
+        while (sinais.includes(teclas[i])) n = { op: teclas[i++], a: n, b: proximo() };
+        return n;
+      }
+      const termo = () => nivel(fator, ["*", "/", "mod"]);
+      const soma = () => nivel(termo, ["+", "-"]);
+      const n = soma();
+      if (i < teclas.length) throw teclas[i] === ")" ? "Há um parêntese fechando sem ter sido aberto." : `Falta um sinal entre ${teclas[i - 1]} e ${teclas[i]}.`;
+      return n;
+    }
+    const FAZ = { "+": (a, b) => a + b, "-": (a, b) => a - b, "*": (a, b) => a * b, "/": (a, b) => a / b, mod: (a, b) => a % b };
+    const trocar = (n, p) => n.nome ? { v: p[n.nome] } : n.par ? { par: trocar(n.par, p) } : n.op ? { ...n, a: trocar(n.a, p), b: trocar(n.b, p) } : n;
+    const escrever = n => n.par ? `(${escrever(n.par)})` : n.op ? `${escrever(n.a)} ${n.op} ${escrever(n.b)}` : n.nome || num(n.v);
+    // Resolve uma única operação, a próxima que o computador faria.
+    function reduzir(n) {
+      if (n.par) { const x = reduzir(n.par); return "v" in x ? x : { par: x }; }
+      if (!("v" in n.a)) return { ...n, a: reduzir(n.a) };
+      if (!("v" in n.b)) return { ...n, b: reduzir(n.b) };
+      return { v: FAZ[n.op](n.a.v, n.b.v) };
+    }
+    function resolver(arvore, precos) {
+      let n = trocar(arvore, precos);
+      const passos = [escrever(arvore)];
+      if (escrever(n) !== passos[0]) passos.push(escrever(n));
+      while (!("v" in n)) { n = reduzir(n); passos.push(escrever(n)); }
+      return { valor: n.v, passos };
+    }
+    const igual = (a, b) => Math.abs(a - b) < 1e-9;
+
+    // ---------- Cantina ----------
+    const COMIDA = {
+      salgado: '<path d="M0-50C12-34 23-22 21-9 19 0 9 2 0 2S-19 0-21-9C-23-22-12-34 0-50z" fill="#e39a3b"/><path d="M-3-38C-12-26-16-18-14-9" fill="none" stroke="#f8cd84" stroke-width="5" stroke-linecap="round"/><path d="M10-14l3 3M4-22l3 2M6-7l2 2" stroke="#b96a1a" stroke-width="3" stroke-linecap="round"/>',
+      suco: '<path d="M4-46l8-20h9" fill="none" stroke="#dc2626" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M-18-48h36l-5 50h-26z" fill="#fff" opacity=".95"/><path d="M-16-36h32l-4 36h-24z" fill="#fb923c"/><path d="M-10-30l2 24" stroke="#fed7aa" stroke-width="4" stroke-linecap="round"/><rect x="-20" y="-51" width="40" height="6" rx="3" fill="#cbd5e1"/>',
+      pizza: '<ellipse cy="-6" rx="48" ry="12" fill="#e2e8f0"/><ellipse cy="-11" rx="43" ry="11" fill="#c97b2d"/><ellipse cy="-13" rx="36" ry="8" fill="#fcd34d"/><g fill="#dc2626"><ellipse cx="-18" cy="-13" rx="6" ry="2.6"/><ellipse cx="2" cy="-16" rx="6" ry="2.6"/><ellipse cx="18" cy="-12" rx="6" ry="2.6"/><ellipse cx="-2" cy="-10" rx="6" ry="2.6"/></g>',
+      jarra: '<path d="M20-46q22 2 18 22-3 14-20 14" fill="none" stroke="#94a3b8" stroke-width="6"/><path d="M-22-58h44l-3 60h-38z" fill="#fff" opacity=".95"/><path d="M-20-42h40l-3 42h-34z" fill="#fb923c"/><path d="M-12-34l2 26" stroke="#fed7aa" stroke-width="5" stroke-linecap="round"/>',
+      pao: '<ellipse cy="-15" rx="21" ry="17" fill="#f2c063"/><ellipse cx="-6" cy="-21" rx="8" ry="5" fill="#fde3a7"/><circle cx="9" cy="-14" r="2" fill="#c98a2c"/><circle cx="1" cy="-7" r="2" fill="#c98a2c"/>',
+      nota: '<g transform="rotate(-7)"><rect x="-32" y="-34" width="64" height="34" rx="4" fill="#fde68a" stroke="#b45309" stroke-width="2"/><circle cy="-17" r="11" fill="#fbbf24"/><text y="-11" text-anchor="middle" font-size="17" fill="#78350f">20</text></g>'
+    };
+    // Pele, cabelo e camiseta de quem está no balcão em cada fase.
+    const CLIENTES = [["#f1c19a", "#4a2c17", "#0ea5e9"], ["#8d5a3a", "#1c1210", "#f59e0b"], ["#d99b6c", "#2b1a10", "#ef4444"], ["#f6d3b3", "#b45309", "#8b5cf6"], ["#6f4428", "#120b08", "#14b8a6"], ["#e3ab7e", "#3b2314", "#f97316"], ["#f1c19a", "#7c2d12", "#3b82f6"], ["#a56b45", "#1c1210", "#ec4899"]];
+
+    function desenharCena() {
+      const f = fase(), linhas = f.quadro || Object.entries(f.precos), alto = 14 + linhas.length * 23;
+      $("quadro").innerHTML = `<rect x="424" y="62" width="196" height="${alto}" rx="10" fill="#7c4a21"/><rect x="430" y="68" width="184" height="${alto - 12}" rx="6" fill="#14532d"/>` +
+        linhas.map(([n, v], i) => `<text class="valor" x="442" y="${87 + i * 23}" font-size="20" fill="#fff">${n}</text><text class="valor" x="602" y="${87 + i * 23}" text-anchor="end" font-size="20" fill="#fde68a">${v}</text>`).join("");
+      const passo = f.balcao.length > 2 ? 50 : 72, x0 = 318 - (f.balcao.length - 1) * passo / 2;
+      $("itens").innerHTML = f.balcao.map((n, i) => `<g transform="translate(${x0 + i * passo} 206) scale(.76)">${COMIDA[n]}</g>`).join("");
+      const [pele, cabelo, roupa] = CLIENTES[S.fase];
+      $("cliente").innerHTML = `<ellipse cx="100" cy="292" rx="66" ry="8" fill="#9fd9b8"/>
+        <path d="M50 300v-66q0-38 38-38h24q38 0 38 38v66z" fill="${roupa}"/><path d="M62 300v-60" stroke="#0f172a" stroke-width="4" opacity=".15"/>
+        <path d="M138 222q34 6 56-14" fill="none" stroke="${roupa}" stroke-width="22" stroke-linecap="round"/><circle cx="200" cy="204" r="11" fill="${pele}"/>
+        <rect x="88" y="176" width="24" height="28" rx="10" fill="${pele}"/><path d="M88 190q12 10 24 0" fill="none" stroke="#0f172a" stroke-width="5" opacity=".12"/>
+        <circle cx="100" cy="142" r="41" fill="${pele}"/><path d="M58 146q-6-52 42-52 50 0 42 52-6-26-24-32-28 12-52 6-6 8-8 26z" fill="${cabelo}"/>
+        <circle cx="92" cy="146" r="5" fill="#0f172a"/><circle cx="122" cy="146" r="5" fill="#0f172a"/>
+        <path id="boca2" transform="translate(107 162)" d="M-13 0 Q0 6 13 0" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>`;
+      $("cena").setAttribute("aria-label", "Cantina com um cliente no balcão e o robô no caixa. Quadro: " + linhas.map(([n, v]) => `${n} ${v}`).join(", "));
+    }
+    const humor = h => { $("palco").classList.remove("certa", "errada"); if (h) $("palco").classList.add(h); };
+
+    function desenharConta(quantos) {
+      const p = R().passos.slice(0, quantos), c = $("conta");
+      if (!c) return;
+      c.hidden = !p.length;
+      c.innerHTML = p.map((l, i) => `<li class="${i === p.length - 1 ? "agora" : ""}">${esc(l)}</li>`).join("");
+      $("visor").textContent = p.length && quantos >= R().passos.length ? p.at(-1) : "";
+    }
+    // Mostra a conta sendo resolvida, uma operação por vez. Devolve false se a fase mudou no caminho.
+    async function rodar(passos) {
+      const minha = vez, r = R();
+      r.passos = passos;
+      ocupada = true; travar(true); humor();
+      $("palco").classList.add("ligada");
+      $("palco").scrollIntoView({ block: "nearest" });
+      for (let i = 1; i <= passos.length; i++) {
+        desenharConta(i);
+        await espera(i === passos.length ? 700 : 950);
+        if (minha !== vez) { r.passos = []; return false; }
+      }
+      $("palco").classList.remove("ligada");
+      ocupada = false; travar(false);
+      return true;
+    }
+    function travar(t) { document.querySelectorAll("#controles button, #controles input, #missao .opcao, #missao .ligar").forEach(e => { if (!e.dataset.fixo) e.disabled = t; }); }
+
+    function confete(qtd) {
+      if (semMovimento) return;
+      const cores = ["#22c55e", "#86efac", "#38bdf8", "#facc15", "#fb7185"];
+      for (let i = 0; i < qtd; i++) {
+        const e = document.createElement("span");
+        e.className = "confete";
+        e.style.cssText = `left:${Math.random() * 100}vw;top:-20px;background:${cores[i % 5]}`;
+        document.body.append(e);
+        const ms = 1300 + Math.random() * 1300;
+        e.animate([{ transform: "none" }, { transform: `translate(${Math.random() * 160 - 80}px, 105vh) rotate(${Math.random() * 900}deg)` }], { duration: ms, easing: "ease-in", fill: "forwards" });
+        setTimeout(() => e.remove(), ms);
+      }
+    }
+
+    // ---------- Pontuação ----------
+    function errou(msg) {
+      const r = R();
+      r.erros++; S.seq = 0;
+      r.msg = { tipo: "ruim", texto: msg };
+      SONS.erro(); desenhar(); humor("errada"); verRetorno();
+    }
+    const verRetorno = () => document.querySelector("#missao .retorno")?.scrollIntoView({ block: "nearest" });
+    function venceu() {
+      const r = R(), base = [100, 60, 30][r.erros] ?? 10;
+      const est = Math.max(1, 3 - r.erros - (r.dica ? 1 : 0));
+      const ganho = [["Resposta", base]];
+      if (r.dica) ganho.push(["Usou a dica", -10]);
+      S.seq = r.erros === 0 ? S.seq + 1 : 0;
+      S.melhor = Math.max(S.melhor, S.seq);
+      if (S.seq >= 2) ganho.push([`Sequência de ${S.seq}`, Math.min(30, (S.seq - 1) * 10)]);
+      const total = ganho.reduce((t, g) => t + g[1], 0), antes = S.notas[S.fase];
+      r.ok = true; r.msg = null; r.ganho = { itens: ganho, total, est };
+      // Ao repetir a fase, vale o melhor resultado.
+      S.notas[S.fase] = { pontos: Math.max(total, antes?.pontos || 0), estrelas: Math.max(est, antes?.estrelas || 0) };
+      SONS.certo(); desenhar(); humor("certa"); confete(45);
+      $("proxima")?.focus();
+    }
+
+    // ---------- Desenho da tela ----------
+    function desenhar() {
+      salvar();
+      $("pontos").textContent = pontos();
+      $("seq").textContent = S.seq;
+      $("mapa").innerHTML = FASES.map((f, i) => {
+        const n = S.notas[i]?.estrelas || 0;
+        return `<li><button type="button" data-fase="${i}" class="${S.notas[i] ? "feita" : ""} ${i === S.fase ? "atual" : ""}" ${i === S.fase ? 'aria-current="step"' : ""}
+          aria-label="Fase ${i + 1}: ${f.titulo}. ${S.notas[i] ? n + " de 3 estrelas" : "não concluída"}">${i + 1}<small>${"<i>★</i>".repeat(n)}${"★".repeat(3 - n)}</small></button></li>`;
+      }).join("");
+      const fim = S.fase === FASES.length;
+      $("jogo").hidden = fim; $("final").hidden = !fim;
+      if (fim) { $("missao").innerHTML = ""; return desenharFinal(); }
+      desenharControles(); desenharMissao();
+    }
+
+    function desenharControles() {
+      const f = fase(), r = R(), livre = f.tipo === "montar" && !r.ok;
+      const conta = f.tipo === "prever" ? f.conta : r.teclas.join(" ").replace(/\( /g, "(").replace(/ \)/g, ")");
+      let h = `<p class="pedido">${esc(f.pedido)}</p>
+        <ol class="codigo" aria-label="Código em Visualg" tabindex="0"><li>${f.destino} &lt;- ${esc(conta)}${livre ? '<span class="cursor" aria-hidden="true"></span>' : ""}</li></ol>
+        <ol class="codigo conta" id="conta" aria-label="Conta passo a passo" hidden></ol>`;
+      if (livre) h += `<div class="teclas" role="group" aria-label="Valores">
+        ${f.valores.map(v => `<button type="button" class="tecla mono" data-tecla="${v}" ${r.teclas.includes(v) ? 'disabled data-fixo="1"' : ""}>${v}</button>`).join("")}</div><div class="teclas" role="group" aria-label="Sinais">
+        ${f.sinais.map(v => `<button type="button" class="tecla sinal mono" data-tecla="${v}">${v}</button>`).join("")}</div>
+        <div class="acoes operar"><button type="button" class="btn btn-primary" id="calcular"><i class="fas fa-play" aria-hidden="true"></i>Calcular</button>
+        <button type="button" class="btn btn-secondary" id="apagar" ${r.teclas.length ? "" : 'disabled data-fixo="1"'}>Apagar</button>
+        <button type="button" class="btn btn-secondary" id="limpar" ${r.teclas.length ? "" : 'disabled data-fixo="1"'}>Limpar</button></div>`;
+      $("controles").innerHTML = h;
+      desenharCena();
+      desenharConta(r.passos.length);
+    }
+
+    function desenharMissao() {
+      const f = fase(), r = R();
+      let h = `<span class="tag">Fase ${S.fase + 1} de ${FASES.length} · ${esc(f.assunto)}</span><h2 tabindex="-1" id="titulo">${f.titulo}</h2><p>${esc(f.texto)}</p>`;
+      if (f.tipo === "prever") h += `<p class="rotulo">Sua previsão para ${f.destino}</p><div class="opcoes">${f.opcoes.map((o, i) => {
+        const nao = r.erradas.includes(i), sim = r.ok && o.certa;
+        return `<button type="button" class="opcao mono ${nao ? "nao" : ""} ${sim ? "sim" : ""}" data-op="${i}" ${nao || r.ok ? 'disabled data-fixo="1"' : ""}>${sim ? "✓ " : ""}${o.nome}</button>`;
+      }).join("")}</div>`;
+
+      h += '<div aria-live="polite">';
+      if (r.msg) h += `<div class="retorno ${r.msg.tipo}"><p>${esc(r.msg.texto)}</p></div>`;
+      if (r.dica && !r.ok) h += `<div class="retorno"><p><strong>Dica:</strong> ${esc(f.dica)}</p></div>`;
+      if (r.ok) h += `<div class="retorno bom"><div class="estrelas" role="img" aria-label="${r.ganho.est} de 3 estrelas">${desenhaEstrelas(r.ganho.est)}</div>
+        <p><strong>Fase concluída: ${r.ganho.total} pontos</strong></p><p>${esc(f.fim)}</p>
+        <p style="margin-top:8px;font-size:.9rem">${r.ganho.itens.map(([n, p]) => `${n}: ${p > 0 ? "+" : "−"}${Math.abs(p)}`).join(" · ")}</p></div>`;
+      h += "</div><div class='acoes'>";
+      const ultima = S.fase === FASES.length - 1;
+      if (r.ok) h += `<button type="button" class="btn btn-primary" id="proxima">${ultima ? "Ver resultado" : "Próxima fase"}</button><button type="button" class="btn btn-secondary" id="refazer">Jogar de novo</button>`;
+      else h += `${r.dica ? "" : '<button type="button" class="btn btn-secondary" id="dica"><i class="fas fa-lightbulb" aria-hidden="true"></i>Dica (−10)</button>'}<button type="button" class="btn btn-secondary" id="proxima">${ultima ? "Ver resultado" : "Pular fase"}</button>`;
+      $("missao").innerHTML = h + "</div>";
+    }
+
+    function desenharFinal() {
+      const e = estrelas(), feitas = S.notas.filter(Boolean).length;
+      const nivel = e >= 22 ? "Mestre das Contas" : e >= 16 ? "Craque das Contas" : e >= 8 ? "Ajudante da Cantina" : "Aprendiz da Cantina";
+      $("final").innerHTML = `<span class="tag">Resultado</span><h2 tabindex="-1" id="titulo" style="font-size:2.2rem">${nivel}</h2>
+        <p>${feitas === FASES.length ? "Você concluiu todas as fases do Quanto Deu?" : `Você concluiu ${feitas} de ${FASES.length} fases. Dá para voltar às que faltam quando quiser.`}</p>
+        <div class="numeros"><div><strong>${pontos()}</strong>pontos</div><div><strong>${e}/${FASES.length * 3}</strong>estrelas</div><div><strong>${S.melhor}</strong>melhor sequência</div></div>
+        <ul class="lista">${FASES.map((f, i) => { const n = S.notas[i]; return `<li><b>${i + 1}. ${f.assunto}</b><span class="${n ? "fez" : ""}">${n ? "★".repeat(n.estrelas) + "☆".repeat(3 - n.estrelas) : "Não respondida"}</span>${n?.estrelas === 1 ? "<span>Vale revisar</span>" : ""}</li>`; }).join("")}</ul>
+        <div class="acoes">${feitas < FASES.length ? '<button type="button" class="btn btn-primary" id="faltam">Jogar as que faltam</button>' : '<a class="btn btn-primary" style="text-decoration:none" href="objetos.html">Voltar aos objetos</a>'}
+        <button type="button" class="btn btn-secondary" id="novo">Novo jogador</button></div>`;
+    }
+
+    // ---------- Ações ----------
+    function ir(i) {
+      vez++; ocupada = false;
+      S.fase = i;
+      $("palco").classList.remove("ligada"); humor();
+      desenhar();
+      if (i < FASES.length && R().ok) humor("certa");
+      $("titulo").focus({ preventScroll: true });
+      scrollTo(0, 0);
+      if (i === FASES.length && S.notas.every(Boolean)) { SONS.final(); confete(120); }
+    }
+
+    async function prever(i) {
+      const f = fase(), r = R(), o = f.opcoes[i];
+      if (o.certa) { if (await rodar(resolver(analisar(f.conta.split(" ")), {}).passos)) venceu(); return; }
+      r.erradas.push(i);
+      errou(o.erro);
+    }
+
+    async function calcular() {
+      const f = fase(), r = R();
+      let arvore;
+      try {
+        if (!r.teclas.length) throw "Toque nas teclas para escrever a conta.";
+        arvore = analisar(r.teclas);
+      } catch (e) {
+        if (typeof e !== "string") throw e;
+        // Conta incompleta não tira pontos: é só um aviso.
+        r.msg = { tipo: "", texto: r.teclas.length ? `A conta está incompleta. ${e}` : e };
+        desenharMissao(); return verRetorno();
+      }
+      const { valor, passos } = resolver(arvore, f.precos), outro = resolver(arvore, PRECOS_B).valor;
+      r.msg = null; desenharMissao();
+      if (!await rodar(passos)) return;
+      const vale = conta => igual(valor, conta(f.precos)) && igual(outro, conta(PRECOS_B));
+      if (vale(f.certo)) return venceu();
+      const conhecido = f.quase.find(([conta]) => vale(conta)), falta = f.valores.find(v => !r.teclas.includes(v));
+      errou(conhecido ? `Deu ${num(valor)}. ${conhecido[1]}`
+        : falta ? `Deu ${num(valor)}, mas a conta ainda não usa ${falta}.`
+        : `Deu ${num(valor)}, e o certo seria ${num(f.certo(f.precos))}. Confira os sinais e a ordem da conta.`);
+    }
+
+    function mexer(teclas, foco) {
+      const r = R();
+      r.teclas = teclas; r.passos = []; r.msg = null;
+      humor(); desenhar();
+      (document.querySelector(foco + ":not(:disabled)") || document.querySelector("[data-tecla]:not(:disabled)")).focus({ preventScroll: true });
+    }
+
+    document.addEventListener("click", ev => {
+      const b = ev.target.closest("button");
+      if (!b || b.disabled) return;
+      const d = b.dataset;
+      if (d.fase) return ir(+d.fase);
+      if (b.id === "proxima") return ir(S.fase + 1);
+      if (b.id === "faltam") return ir(S.notas.findIndex(n => !n));
+      if (b.id === "novo") return $("dialogo").showModal();
+      if (b.id === "refazer") { S.rodada[S.fase] = nova(); return ir(S.fase); }
+      if (ocupada) return;
+      if (b.id === "dica") { R().dica = true; salvar(); return desenharMissao(); }
+      if (b.id === "calcular") return calcular();
+      if (b.id === "apagar") return mexer(R().teclas.slice(0, -1), "#apagar");
+      if (b.id === "limpar") return mexer([], "#limpar");
+      if (d.op) return prever(+d.op);
+      if (d.tecla && R().teclas.length < 16) return mexer([...R().teclas, d.tecla], `[data-tecla="${d.tecla}"]`);
+    });
+
+    $("dialogo").addEventListener("close", () => {
+      if ($("dialogo").returnValue === "sim") { S = zerado(); ir(0); }
+      $("dialogo").returnValue = "";
+    });
+
+    mostrarSom();
+    desenhar();
+    if (S.fase < FASES.length && R().ok) humor("certa");
+  }
+  </script>
+</body>
+</html>
