@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alarme da Estufa | Prof. Cristhiano Vasconcellos</title>
+  <meta name="description" content="Jogo sobre condicional simples em Visualg: programe o alarme, o ventilador e a água de uma estufa." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+  <style>
+    :root {
+      --text: #0f172a;
+      --text-soft: #475569;
+      --text-muted: #64748b;
+      --border: rgba(15, 23, 42, 0.08);
+      --primary: #22c55e;
+      --primary-hover: #16a34a;
+      --primary-active: #15803d;
+      --danger: #b91c1c;
+      --star: #f59e0b;
+      --shadow-sm: 0 8px 24px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 18px 40px rgba(15, 23, 42, 0.08);
+      --radius-lg: 28px;
+      --radius-md: 20px;
+      --container: 1120px;
+      --transition: 220ms cubic-bezier(.2,.8,.2,1);
+    }
+
+    /* Sem ligaturas: o aluno precisa ver <- como se digita, e não uma seta. */
+    * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; font-variant-ligatures: none; }
+    [hidden] { display: none !important; }
+
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at top left, rgba(34, 197, 94, 0.08), transparent 24%),
+        radial-gradient(circle at 90% 20%, rgba(14, 165, 233, 0.08), transparent 20%),
+        linear-gradient(180deg, #fcfefe 0%, #f8fafc 30%, #f4f8fb 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+      pointer-events: none;
+    }
+
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #0284c7; outline-offset: 3px; }
+    h1:focus, h2:focus { outline: none; }
+
+    .container {
+      width: min(var(--container), calc(100% - 32px));
+      margin: 0 auto;
+      padding-bottom: 40px;
+      position: relative;
+    }
+
+    /* Topo */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #fcfefe;
+    }
+    .topbar > div {
+      width: min(var(--container), calc(100% - 32px));
+      margin: 0 auto;
+      padding: 12px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .back-link {
+      margin-right: auto;
+      padding: 10px 0;
+      color: var(--text-soft);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .back-link:hover { color: var(--text); }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-soft);
+      font-weight: 700;
+    }
+    .chip b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .chip .fa-star { color: var(--star); }
+    .chip .fa-fire { color: #ea580c; }
+    button.chip:hover { border-color: rgba(34, 197, 94, .5); }
+
+    /* Título e mapa de fases */
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 14px 28px;
+      margin: 14px 0 18px;
+    }
+    h1, h2 {
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      text-wrap: balance;
+    }
+    h1 { font-size: clamp(2rem, 4vw, 2.8rem); }
+    .hero p { color: var(--text-soft); margin-top: 6px; }
+    .hero nav { flex: 0 0 auto; max-width: 100%; }
+    .mapa li { flex: none; }
+    .mapa { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+    .mapa button {
+      width: 52px;
+      height: 58px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: #fff;
+      box-shadow: var(--shadow-sm);
+      font-weight: 800;
+      line-height: 1.2;
+      transition: var(--transition);
+    }
+    .mapa button:hover { transform: translateY(-2px); }
+    .mapa small { display: block; font-size: 10px; letter-spacing: 1px; color: #cbd5e1; }
+    .mapa small i { font-style: normal; color: var(--star); }
+    .mapa .feita { background: #dcfce7; color: #14532d; }
+    .mapa .atual { border: 2px solid var(--primary-hover); }
+
+    /* Palco */
+    .jogo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .card {
+      background: rgba(255, 255, 255, .95);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 22px;
+    }
+    .palco { padding: 0; overflow: hidden; }
+    .palco svg { display: block; width: 100%; height: auto; }
+    .palco text { font-family: "Space Grotesk", "Inter", sans-serif; font-weight: 700; }
+    .controles { padding: 18px 22px 22px; }
+
+    #boca { d: path("M-13 0 Q0 6 13 0"); }
+    .certa #boca { d: path("M-15 -2 Q0 17 15 -2"); }
+    .errada #boca { d: path("M-13 5 Q0 -5 13 5"); }
+    #luz { fill: #fca5a5; }
+    #ondas, #vento, #gotas { visibility: hidden; }
+    .alarme #luz { fill: #dc2626; animation: piscar 1s infinite; }
+    .alarme #ondas, .ventilador #vento, .agua #gotas { visibility: visible; }
+    #helice { transform-box: fill-box; transform-origin: center; }
+    .ventilador #helice { animation: girar .7s linear infinite; }
+    .agua #gotas path { animation: cair .9s linear infinite; }
+    .agua #gotas path:nth-child(even) { animation-delay: -.45s; }
+    @keyframes piscar { 50% { fill: #f87171; } }
+    @keyframes girar { to { transform: rotate(360deg); } }
+    @keyframes cair { from { transform: translateY(-34px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(78px); opacity: .3; } }
+    #lampada { fill: #cbd5e1; }
+    .ligada #lampada { fill: #facc15; }
+    .certa #lampada { fill: #4ade80; }
+    .errada #lampada { fill: #f87171; }
+    .palco, .retorno { scroll-margin: 116px 0 20px; }
+    .palco .valor, .palco .etiqueta { font-family: "JetBrains Mono", monospace; }
+
+    .codigo {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 18px;
+      padding: 14px 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 1rem;
+      line-height: 1.5;
+      list-style: none;
+      overflow-x: auto;
+    }
+    .codigo li { padding: 3px 12px; border-radius: 10px; white-space: pre; border-left: 4px solid transparent; }
+    .codigo .agora { background: #14532d; border-left-color: #4ade80; color: #fff; }
+    .codigo .nada { color: #94a3b8; white-space: normal; }
+    .pedido {
+      position: relative;
+      margin-bottom: 14px;
+      padding: 12px 16px;
+      border-radius: 18px;
+      background: #fef9c3;
+      color: #422006;
+      font-weight: 600;
+    }
+    .pedido::before { content: ""; position: absolute; left: 13%; top: -11px; border: 12px solid transparent; border-top: 0; border-bottom-color: #fef9c3; }
+    .codigo .pulada { opacity: .45; text-decoration: line-through; }
+    .codigo.conta { margin-top: 10px; background: #14532d; }
+    .codigo.conta .falhou { background: #7f1d1d; border-left-color: #fca5a5; }
+    .lacuna { padding: 1px 9px; border: 2px dashed #4ade80; border-radius: 8px; color: #bbf7d0; }
+    .lacuna.cheia { border-style: solid; background: #166534; color: #fff; }
+    .grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+    #testar { margin-left: auto; }
+    .grupo > span { flex: 0 0 96px; font-weight: 700; font-size: .92rem; color: var(--text-soft); }
+    .tecla { min-width: 48px; min-height: 48px; padding: 8px 14px; border: 1px solid #94a3b8; border-bottom-width: 4px; border-radius: 14px; background: #fff; font-weight: 800; }
+    .tecla.sinal { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+    .tecla:hover:not(:disabled) { background: #f0fdf4; }
+    .tecla[aria-pressed="true"] { background: var(--primary-active); border-color: #14532d; color: #fff; }
+    .tecla:active:not(:disabled) { transform: translateY(2px); }
+    .tecla:disabled { opacity: .4; cursor: not-allowed; }
+    #controles .codigo li { white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media (max-width: 480px) {
+      .grupo { gap: 6px; }
+      #controles .codigo { font-size: .92rem; }
+      .lacuna { padding: 1px 6px; }
+      #testar { padding-inline: 18px; }
+      .grupo > span { flex-basis: 100%; margin-bottom: -2px; }
+      .tecla { min-width: 44px; padding: 8px 9px; }
+      .operar { gap: 6px; }
+      .operar .btn { padding-inline: 13px; }
+    }
+    .mono { font-family: "JetBrains Mono", monospace; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 50px;
+      padding: 12px 22px;
+      border: 0;
+      border-radius: 999px;
+      font-weight: 800;
+      transition: var(--transition);
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #34d399); color: #052e16; box-shadow: 0 14px 28px rgba(34, 197, 94, .22); }
+    .btn-secondary { background: #fff; color: var(--text-soft); border: 1px solid #cbd5e1; }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn:disabled, .opcao:disabled { cursor: not-allowed; }
+    .btn:disabled { opacity: .55; box-shadow: none; }
+    .acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    /* Missão */
+    .tag {
+      display: inline-block;
+      background: rgba(34, 197, 94, .1);
+      color: var(--primary-active);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: .9rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    h2 { font-size: 1.6rem; margin-bottom: 8px; }
+    .missao p { color: var(--text-soft); }
+    .rotulo { font-weight: 800; margin: 18px 0 8px; }
+    .testes { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+    .testes li {
+      background: #f1f5f9;
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 500;
+    }
+    .testes .vazio { font-family: inherit; color: var(--text-muted); }
+    .opcoes { display: grid; gap: 8px; }
+    .opcao {
+      width: 100%;
+      min-height: 48px;
+      text-align: left;
+      padding: 10px 16px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      font-weight: 600;
+      transition: var(--transition);
+    }
+    .opcao:hover:not(:disabled) { border-color: var(--primary-hover); background: #f0fdf4; }
+    .opcao.nao { color: var(--text-muted); background: #f8fafc; text-decoration: line-through; }
+    .opcao.sim, .opcao.marcada { background: #dcfce7; border-color: var(--primary-hover); color: #14532d; }
+    .tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tres .opcao { text-align: center; padding: 10px 2px; font-size: .92rem; }
+    .item {
+      text-align: center;
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 1.35rem;
+      padding: 18px;
+      margin-bottom: 10px;
+      border-radius: var(--radius-md);
+      background: #f0fdf4;
+    }
+    .item small { display: block; font-family: "Inter", sans-serif; font-weight: 600; font-size: .9rem; color: var(--text-muted); }
+
+    .retorno { margin-top: 16px; padding: 14px 16px; border-radius: var(--radius-md); background: #f1f5f9; }
+    .retorno.bom { background: #dcfce7; color: #14532d; }
+    .retorno.ruim { background: #fee2e2; color: #7f1d1d; }
+    .missao .retorno p { color: inherit; }
+    .estrelas { font-size: 1.9rem; line-height: 1.2; color: #94a3b8; }
+    .estrelas i { font-style: normal; display: inline-block; color: var(--star); animation: pular .45s backwards cubic-bezier(.2, 1.6, .4, 1); }
+    .estrelas i:nth-child(2) { animation-delay: .15s; }
+    .estrelas i:nth-child(3) { animation-delay: .3s; }
+    @keyframes pular { from { transform: scale(0) rotate(-40deg); } }
+
+    /* Resultado */
+    .final { max-width: 780px; margin: 0 auto; text-align: center; padding: 32px 24px; }
+    .final > p { color: var(--text-soft); }
+    .numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+    .numeros div { background: #f0fdf4; border-radius: var(--radius-md); padding: 14px 6px; }
+    .numeros strong { display: block; font-family: "Space Grotesk", sans-serif; font-size: 1.9rem; line-height: 1.2; }
+    .lista { list-style: none; text-align: left; }
+    .lista li { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 11px 4px; border-top: 1px solid var(--border); }
+    .lista b { flex: 1 1 200px; }
+    .lista .fez { color: #b45309; }
+    .final .acoes { justify-content: center; }
+
+    dialog {
+      margin: auto;
+      width: min(430px, calc(100% - 32px));
+      border: 0;
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, .3);
+    }
+    dialog::backdrop { background: rgba(15, 23, 42, .5); }
+
+    .confete { position: fixed; z-index: 20; width: 10px; height: 14px; border-radius: 3px; pointer-events: none; }
+
+    @media (min-width: 861px) {
+      .palco { position: sticky; top: 84px; }
+    }
+    @media (max-width: 860px) {
+      .jogo { grid-template-columns: minmax(0, 1fr); }
+      .chip .extra { display: none; }
+    }
+    @media (max-width: 520px) {
+      .card:not(.palco) { padding: 18px; }
+      .controles { padding: 14px 16px 18px; }
+      .mapa { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; width: 100%; }
+      .mapa button { width: 100%; border-radius: 12px; }
+      .mapa small { letter-spacing: -1px; font-size: 8px; }
+      .topbar > div { gap: 6px; padding: 8px 0; }
+      .back-link { flex-basis: 100%; padding: 2px 0; }
+      .chip { padding: 6px 11px; gap: 6px; font-size: .88rem; }
+      .hero { margin-top: 8px; }
+      .hero nav { width: 100%; }
+      .hero p { font-size: .95rem; }
+      .tres { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <a class="back-link" href="objetos.html">← Voltar aos objetos</a>
+      <span class="chip" title="Pontos"><i class="fas fa-bolt" aria-hidden="true"></i><b id="pontos">0</b> pontos</span>
+      <span class="chip" title="Fases seguidas sem errar"><i class="fas fa-fire" aria-hidden="true"></i><b id="seq">0</b><span class="extra">seguidas</span></span>
+      <button class="chip" id="som" type="button"></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero">
+      <div>
+        <h1>Alarme da Estufa</h1>
+        <p>Ensine o robô a decidir quando agir para proteger as plantas.</p>
+      </div>
+      <nav aria-label="Fases do jogo"><ol class="mapa" id="mapa"></ol></nav>
+    </div>
+
+    <div class="jogo" id="jogo">
+      <section class="card palco" id="palco" aria-label="Estufa">
+        <svg viewBox="0 0 640 300" role="img" id="cena">
+          <defs>
+            <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe9fb" /><stop offset="1" stop-color="#effaf4" /></linearGradient>
+            <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ade80" /><stop offset="1" stop-color="#16a34a" /></linearGradient>
+            <linearGradient id="vidro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85" /><stop offset="1" stop-color="#d1fae5" stop-opacity=".75" /></linearGradient>
+          </defs>
+          <rect width="640" height="300" fill="url(#ceu)" />
+          <circle cx="588" cy="38" r="20" fill="#fde047" /><circle cx="588" cy="38" r="29" fill="#fde047" opacity=".25" />
+          <path d="M0 262q160-34 320-8t320-6v52H0z" fill="#a7e3bd" /><rect y="272" width="640" height="28" fill="#86cfa0" />
+
+          <path d="M180 274V104L405 16l225 88v170z" fill="url(#vidro)" stroke="#64a88a" stroke-width="7" stroke-linejoin="round" />
+          <path d="M292 60v214M405 18v256M518 60v214M180 104h450" stroke="#64a88a" stroke-width="3" opacity=".35" />
+          <path d="M196 98h262" stroke="#64748b" stroke-width="7" stroke-linecap="round" /><path d="M227 98v11M299 98v11M371 98v11M443 98v11" stroke="#475569" stroke-width="9" />
+
+          <g transform="translate(263 100) scale(1.3)">
+            <path d="M0 0v12" stroke="#475569" stroke-width="5" /><rect x="-19" y="10" width="38" height="9" rx="3" fill="#334155" />
+            <path id="luz" d="M-15 19h30v8a15 15 0 0 1-30 0z" />
+            <g id="ondas" fill="none" stroke="#dc2626" stroke-width="5" stroke-linecap="round"><path d="M-25 24q-6 9 0 18M-35 18q-10 15 0 30M25 24q6 9 0 18M35 18q10 15 0 30" /></g>
+          </g>
+          <g transform="translate(407 142)">
+            <path d="M0-44v14" stroke="#475569" stroke-width="5" /><circle r="30" fill="#e2e8f0" stroke="#475569" stroke-width="5" />
+            <g id="helice"><circle r="26" fill="none" /><path d="M0 0q-15-10-5-24 14 4 5 24zM0 0q16-8 24 7-10 11-24-7zM0 0q-1 18-18 17-5-14 18-17z" fill="#0ea5e9" /></g><circle r="5" fill="#334155" />
+            <g id="vento" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"><path d="M-42-12q-12-7-24 0M-42 3q-15-7-30 0M-42 18q-12-7-24 0" /></g>
+          </g>
+          <g transform="translate(226 250)"><path d="M0 0V-58" stroke="#15803d" stroke-width="6" stroke-linecap="round"/><path d="M0-20q-26-4-28-24 24 0 28 24zM0-32q26-4 28-24-24 0-28 24zM0-58q-18-6-16-24 18 4 16 24zM0-58q18-6 16-24-18 4-16 24z" fill="#22c55e"/><circle cx="-13" cy="-22" r="8" fill="#ef4444"/><circle cx="13" cy="-38" r="8" fill="#ef4444"/></g><g transform="translate(290 250)"><path d="M0 0V-74" stroke="#15803d" stroke-width="6" stroke-linecap="round"/><path d="M0-26q-26-4-28-24 24 0 28 24zM0-41q26-4 28-24-24 0-28 24zM0-74q-18-6-16-24 18 4 16 24zM0-74q18-6 16-24-18 4-16 24z" fill="#22c55e"/><circle cx="-13" cy="-22" r="8" fill="#ef4444"/><circle cx="13" cy="-38" r="8" fill="#ef4444"/></g><g transform="translate(354 250)"><path d="M0 0V-56" stroke="#15803d" stroke-width="6" stroke-linecap="round"/><path d="M0-20q-26-4-28-24 24 0 28 24zM0-31q26-4 28-24-24 0-28 24zM0-56q-18-6-16-24 18 4 16 24zM0-56q18-6 16-24-18 4-16 24z" fill="#22c55e"/><circle cx="-13" cy="-22" r="8" fill="#ef4444"/><circle cx="13" cy="-38" r="8" fill="#ef4444"/></g><g transform="translate(418 250)"><path d="M0 0V-46" stroke="#15803d" stroke-width="6" stroke-linecap="round"/><path d="M0-16q-26-4-28-24 24 0 28 24zM0-25q26-4 28-24-24 0-28 24zM0-46q-18-6-16-24 18 4 16 24zM0-46q18-6 16-24-18 4-16 24z" fill="#22c55e"/><circle cx="-13" cy="-22" r="8" fill="#ef4444"/><circle cx="13" cy="-38" r="8" fill="#ef4444"/></g>
+          <path d="M196 250h252l-8 26H204z" fill="#8a5a33" /><rect x="192" y="244" width="260" height="11" rx="5" fill="#6b4423" />
+          <g id="gotas" fill="#0ea5e9"><path transform-origin="0 0" d="M214 118q-6 9 0 12 6-3 0-12z"/><path transform-origin="0 0" d="M240 132q-6 9 0 12 6-3 0-12z"/><path transform-origin="0 0" d="M286 118q-6 9 0 12 6-3 0-12z"/><path transform-origin="0 0" d="M312 132q-6 9 0 12 6-3 0-12z"/><path transform-origin="0 0" d="M358 118q-6 9 0 12 6-3 0-12z"/><path transform-origin="0 0" d="M384 132q-6 9 0 12 6-3 0-12z"/><path transform-origin="0 0" d="M430 118q-6 9 0 12 6-3 0-12z"/><path transform-origin="0 0" d="M448 132q-6 9 0 12 6-3 0-12z"/></g>
+
+          <path d="M543 180v94" stroke="#475569" stroke-width="8" /><path d="M522 274h42" stroke="#334155" stroke-width="8" stroke-linecap="round" />
+          <g id="painel"></g>
+          <path d="M95 84v14" stroke="#334155" stroke-width="6" /><rect x="10" y="8" width="172" height="80" rx="12" fill="#334155" /><rect x="17" y="15" width="158" height="66" rx="7" fill="#0f172a" />
+          <text x="26" y="31" font-size="12" fill="#94a3b8">TELA</text><g id="tela"></g>
+
+          <ellipse cx="95" cy="284" rx="62" ry="7" fill="#5fae7d" opacity=".5" />
+          <g id="robo" transform="translate(-223 42)">
+            <circle cx="290" cy="230" r="12" fill="#334155" /><circle cx="346" cy="230" r="12" fill="#334155" />
+            <path d="M370 176q22-2 24-24" fill="none" stroke="#15803d" stroke-width="10" stroke-linecap="round" />
+            <path d="M318 88V76" stroke="#166534" stroke-width="6" /><circle id="lampada" cx="318" cy="70" r="9" stroke="#166534" stroke-width="4" />
+            <rect x="262" y="88" width="112" height="140" rx="28" fill="url(#metal)" />
+            <path d="M274 112q2-15 18-15h42" fill="none" stroke="#bbf7d0" stroke-width="5" stroke-linecap="round" opacity=".8" />
+            <circle cx="298" cy="121" r="15" fill="#fff" /><circle cx="338" cy="121" r="15" fill="#fff" />
+            <circle cx="301" cy="123" r="7" fill="#0f172a" /><circle cx="341" cy="123" r="7" fill="#0f172a" />
+            <path id="boca" transform="translate(318 148)" d="M-13 0 Q0 6 13 0" fill="none" stroke="#052e16" stroke-width="5" stroke-linecap="round" />
+            <rect x="286" y="176" width="64" height="26" rx="8" fill="#14532d" /><circle cx="302" cy="189" r="4" fill="#4ade80" /><circle cx="318" cy="189" r="4" fill="#facc15" /><circle cx="334" cy="189" r="4" fill="#4ade80" />
+          </g>
+        </svg>
+        <div class="controles" id="controles"></div>
+      </section>
+      <section class="card missao" id="missao"></section>
+    </div>
+    <section class="card final" id="final" hidden></section>
+  </main>
+
+  <dialog id="dialogo" aria-labelledby="dialogoTitulo">
+    <h2 id="dialogoTitulo">Começar com novo jogador?</h2>
+    <p>Os pontos e as estrelas guardados neste navegador serão apagados.</p>
+    <form method="dialog" class="acoes">
+      <button class="btn btn-secondary" value="nao">Cancelar</button>
+      <button class="btn btn-primary" value="sim">Começar do zero</button>
+    </form>
+  </dialog>
+
+  <script>
+  {
+    // ---------- Fases ----------
+    // Tipos: prever (dizer o que o programa faz) e montar (completar a condição do se).
+    // Em montar, a condição do aluno é testada em cada leitura e comparada com "deve".
+    // Vale qualquer condição que decida certo em todas as leituras.
+    // O programa só escreve na tela. A estufa lê a mensagem e aciona o aparelho.
+    const APARELHOS = {
+      alarme: { tela: "ALARME!", reacao: "toca a sirene" },
+      ventilador: { tela: "VENTILAR!", reacao: "liga o ventilador" },
+      agua: { tela: "REGAR!", reacao: "liga a água" }
+    };
+    const FASES = [
+      {
+        tipo: "prever", titulo: "Está quente!", assunto: "Condição verdadeira",
+        pedido: "O sensor marcou 35 graus. O que acontece?",
+        texto: "O comando se faz uma pergunta. Se a resposta for verdadeira, o computador executa o que está entre entao e fimse.",
+        aviso: "O programa só escreve a mensagem na tela. A estufa fica de olho: quando lê ALARME!, ela toca a sirene.",
+        codigo: ["temp <- 35", "se temp > 30 entao", '   escreval("ALARME!")', "fimse"],
+        opcoes: [
+          { nome: "Não aparece nada na tela", erro: "35 é maior que 30, então a resposta da pergunta é verdadeira." },
+          { nome: "Aparece ALARME! na tela", certa: true },
+          { nome: "O valor de temp vira 30", erro: "O se só compara. Ele não muda o valor da variável." }
+        ],
+        dica: "Troque temp pelo valor dela: 35 > 30. É verdade?",
+        fim: "35 > 30 é verdadeiro, por isso o computador entrou no se e escreveu ALARME! na tela. A estufa leu a mensagem e tocou a sirene."
+      },
+      {
+        tipo: "prever", titulo: "Dia fresquinho", assunto: "Condição falsa",
+        pedido: "Agora são 22 graus. O que vai aparecer na tela?",
+        texto: "Repare que a última linha está depois do fimse, ou seja, fora do se.",
+        codigo: ["temp <- 22", "se temp > 30 entao", '   escreval("ALARME!")', "fimse", 'escreval("Fim da leitura")'],
+        opcoes: [
+          { nome: "ALARME! e depois Fim da leitura", erro: "22 > 30 é falso. O que está dentro do se não é executado." },
+          { nome: "Nada", erro: "O se foi pulado, mas o programa continua depois do fimse." },
+          { nome: "Só Fim da leitura", certa: true },
+          { nome: "Só ALARME!", erro: "22 não é maior que 30, então ALARME! não aparece." }
+        ],
+        dica: "Quando a condição é falsa, o computador pula até o fimse e segue dali.",
+        fim: "Condição falsa não para o programa. Ela só pula o que está dentro do se."
+      },
+      {
+        tipo: "montar", titulo: "Sua primeira regra", assunto: "Maior que >", aparelho: "alarme",
+        pedido: "Escreva ALARME! quando a temperatura passar de 30 graus.",
+        texto: "Complete a condição e toque em Testar. O robô vai experimentar sua regra em várias temperaturas.",
+        variaveis: ["temp"], sinais: [">", "<"], valores: ["20", "30", "40"],
+        leituras: [{ temp: 25 }, { temp: 30 }, { temp: 31 }, { temp: 38 }], deve: m => m.temp > 30,
+        quase: [[p => p.o === "<", "O sinal < quer dizer menor que. Assim o aviso aparece no frio."],
+                [p => p.n === "20", "Com 20 o aviso aparece cedo demais."],
+                [p => p.n === "40", "Com 40 o aviso demora demais para aparecer."]],
+        dica: "Passar de 30 é o mesmo que ser maior que 30.",
+        fim: "Você testou a regra em valores abaixo, no limite e acima. Bons programadores fazem exatamente isso."
+      },
+      {
+        tipo: "prever", titulo: "Bem no limite", assunto: "O valor do limite",
+        pedido: "O sensor marcou 30 graus cravados. E agora?",
+        texto: "Este é o caso que mais engana. Pense com calma na pergunta que o se está fazendo.",
+        codigo: ["temp <- 30", "se temp > 30 entao", '   escreval("ALARME!")', "fimse"],
+        opcoes: [
+          { nome: "Aparece ALARME! na tela", erro: "Para aparecer, temp precisa ser maior que 30. 30 é igual a 30, não maior." },
+          { nome: "Não aparece nada na tela", certa: true },
+          { nome: "O programa dá erro", erro: "Não há erro: 30 > 30 é uma pergunta normal, e a resposta dela é falso." }
+        ],
+        dica: "Um número pode ser maior que ele mesmo?",
+        fim: "30 > 30 é falso. Com o sinal >, o próprio limite fica de fora."
+      },
+      {
+        tipo: "montar", titulo: "A partir de 30", assunto: "Maior ou igual >=", aparelho: "ventilador",
+        pedido: "Escreva VENTILAR! a partir de 30 graus. Com 30 já deve aparecer!",
+        texto: "O sinal >= quer dizer maior ou igual. O sinal <= quer dizer menor ou igual.",
+        aviso: "Quando lê VENTILAR! na tela, a estufa liga o ventilador.",
+        variaveis: ["temp"], sinais: [">", ">=", "<", "<="], valores: ["20", "30", "40"],
+        leituras: [{ temp: 24 }, { temp: 29 }, { temp: 30 }, { temp: 36 }], deve: m => m.temp >= 30,
+        quase: [[p => p.o === ">" && p.n === "30", "Com o sinal > o 30 fica de fora, e o pedido diz que com 30 já deve aparecer."],
+                [p => p.o[0] === "<", "Com os sinais < e <= a mensagem aparece no frio."],
+                [p => p.n === "20", "Com 20 a mensagem aparece cedo demais."],
+                [p => p.n === "40", "Com 40 a mensagem demora demais para aparecer."]],
+        dica: "O 30 precisa entrar na regra. Qual sinal aceita o valor igual?",
+        fim: "“A partir de” inclui o limite: use >=. “Passar de” não inclui: use >."
+      },
+      {
+        tipo: "montar", titulo: "Terra seca", assunto: "Menor que <", aparelho: "agua",
+        pedido: "Escreva REGAR! quando a umidade estiver abaixo de 40.",
+        texto: "Agora há dois sensores: temp mede a temperatura e umidade mede a água na terra. Escolha o certo.",
+        aviso: "Quando lê REGAR! na tela, a estufa liga a água.",
+        variaveis: ["temp", "umidade"], sinais: [">", ">=", "<", "<="], valores: ["30", "40"],
+        leituras: [{ temp: 22, umidade: 60 }, { temp: 35, umidade: 40 }, { temp: 45, umidade: 39 }, { temp: 24, umidade: 15 }], deve: m => m.umidade < 40,
+        quase: [[p => p.v === "temp", "Você está medindo a temperatura. O pedido fala da umidade da terra."],
+                [p => p.o[0] === ">", "Assim a mensagem aparece quando a terra já está molhada."],
+                [p => p.o === "<=" && p.n === "40", "Com <= a mensagem aparece também com 40, e 40 não está abaixo de 40."],
+                [p => p.n === "30", "Com 30, a terra fica seca por tempo demais antes de receber água."]],
+        dica: "Abaixo de 40 é o mesmo que menor que 40.",
+        fim: "A condição pode usar qualquer variável. O importante é perguntar sobre a certa."
+      },
+      {
+        tipo: "montar", titulo: "Tanque vazio", assunto: "Igual a =", aparelho: "alarme",
+        pedido: "Escreva ALARME! quando o tanque estiver vazio, com nível igual a 0.",
+        texto: "A variável nivel guarda quantos litros há no tanque. Cuidado: há dois sinais parecidos, mas só um faz a comparação.",
+        variaveis: ["nivel"], sinais: ["<-", "=", "<>", ">"], valores: ["0", "10"],
+        leituras: [{ nivel: 50 }, { nivel: 10 }, { nivel: 5 }, { nivel: 0 }], deve: m => m.nivel === 0,
+        quase: [[p => p.o === "<>", "O sinal <> quer dizer diferente. Assim a regra fica ao contrário."],
+                [p => p.o === ">", "O sinal > avisa quando há mais água, não quando ela acaba."],
+                [p => p.n === "10", "Com 10 ainda há água. Vazio é nível 0."]],
+        dica: "Para perguntar se é igual, o Visualg usa um único sinal de igual.",
+        fim: "Não confunda: <- guarda um valor, e = pergunta se dois valores são iguais."
+      },
+      {
+        tipo: "prever", titulo: "Duas decisões", assunto: "Um se depois do outro",
+        pedido: "Calor de 35 graus e terra seca, com umidade 20. O que aparece na tela?",
+        texto: "Cada se faz a própria pergunta. O computador passa pelos dois, de cima para baixo.",
+        codigo: ["temp <- 35", "umidade <- 20", "se temp > 30 entao", '   escreval("VENTILAR!")', "fimse", "se umidade < 40 entao", '   escreval("REGAR!")', "fimse"],
+        opcoes: [
+          { nome: "Só VENTILAR!", erro: "Depois do primeiro fimse o programa continua, e o segundo se também faz a pergunta dele." },
+          { nome: "Só REGAR!", erro: "O primeiro se também é verdadeiro: 35 > 30." },
+          { nome: "VENTILAR! e depois REGAR!", certa: true },
+          { nome: "Não aparece nada", erro: "Teste cada pergunta: 35 > 30 e 20 < 40. As duas são verdadeiras." }
+        ],
+        dica: "Resolva um se de cada vez. Um não cancela o outro.",
+        fim: "Dois se separados são duas decisões independentes: podem acontecer as duas, uma só ou nenhuma."
+      }
+    ];
+
+    // ---------- Estado ----------
+    const $ = id => document.getElementById(id);
+    const CHAVE = "trilha_alarme_estufa_v1", CHAVE_SOM = "trilha_som";
+    const semMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ler = c => { try { return localStorage.getItem(c); } catch { return null; } };
+    const gravar = (c, v) => { try { localStorage.setItem(c, v); } catch { /* segue sem guardar */ } };
+
+    const nova = () => ({ pecas: {}, erros: 0, erradas: [], dica: false, ok: false, passos: [], msg: null, ganho: null });
+    const zerado = () => ({ fase: 0, seq: 0, melhor: 0, notas: FASES.map(() => null), rodada: FASES.map(nova) });
+    let S;
+    try { S = JSON.parse(ler(CHAVE)); } catch { S = null; }
+    if (!S || S.rodada?.length !== FASES.length || S.notas?.length !== FASES.length || !(S.fase >= 0 && S.fase <= FASES.length)) S = zerado();
+    let som = ler(CHAVE_SOM) !== "nao";
+    let ocupada = false;   // o programa está sendo executado passo a passo
+    let vez = 0;           // muda ao trocar de fase e cancela animações antigas
+
+    const salvar = () => gravar(CHAVE, JSON.stringify(S));
+    const fase = () => FASES[S.fase];
+    const R = () => S.rodada[S.fase];
+    const espera = ms => new Promise(r => setTimeout(r, semMovimento ? 0 : ms));
+    const pontos = () => S.notas.reduce((t, n) => t + (n?.pontos || 0), 0);
+    const estrelas = () => S.notas.reduce((t, n) => t + (n?.estrelas || 0), 0);
+    const desenhaEstrelas = n => "<i>★</i>".repeat(n) + "☆".repeat(3 - n);
+
+    // ---------- Som (gerado no navegador, sem arquivos) ----------
+    let audio;
+    function tocar(notas, tipo = "sine", volume = .12) {
+      if (!som) return;
+      try {
+        audio ??= new (window.AudioContext || window.webkitAudioContext)();
+        audio.resume();
+        notas.forEach(([freq, inicio, dur]) => {
+          const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + inicio;
+          o.type = tipo; o.frequency.value = freq;
+          g.gain.setValueAtTime(volume, t);
+          g.gain.exponentialRampToValueAtTime(.001, t + dur);
+          o.connect(g).connect(audio.destination);
+          o.start(t); o.stop(t + dur);
+        });
+      } catch { /* sem áudio, o jogo continua */ }
+    }
+    const SONS = {
+      certo: () => tocar([[523, 0, .16], [659, .1, .16], [784, .2, .16], [1047, .3, .35]]),
+      erro: () => tocar([[220, 0, .16], [165, .14, .26]], "triangle", .16),
+      final: () => tocar([[523, 0, .18], [659, .13, .18], [784, .26, .18], [1047, .39, .3], [784, .6, .15], [1047, .74, .6]])
+    };
+    function mostrarSom() {
+      $("som").innerHTML = `<i class="fas fa-volume-${som ? "up" : "mute"}" aria-hidden="true"></i>Som ${som ? "ligado" : "desligado"}`;
+      $("som").setAttribute("aria-pressed", som);
+    }
+    $("som").onclick = () => { som = !som; gravar(CHAVE_SOM, som ? "sim" : "nao"); mostrarSom(); };
+
+    // ---------- Programa ----------
+    const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const COMPARA = { ">": (a, b) => a > b, "<": (a, b) => a < b, ">=": (a, b) => a >= b, "<=": (a, b) => a <= b, "=": (a, b) => a === b, "<>": (a, b) => a !== b };
+
+    // Executa o código e devolve um passo por linha: texto, linha, memória, linhas puladas e aparelhos ligados.
+    function executar(linhas) {
+      const mem = {}, puladas = [], ligados = [], tela = [], passos = [];
+      for (let i = 0; i < linhas.length; i++) {
+        const l = linhas[i].trim();
+        let m, txt;
+        if (m = l.match(/^(\w+) <- (\d+)$/)) { mem[m[1]] = +m[2]; txt = `${m[1]} recebe ${m[2]}`; }
+        else if (m = l.match(/^se (\w+) (\S+) (\d+) entao$/)) {
+          const sim = COMPARA[m[2]](mem[m[1]], +m[3]);
+          txt = `${mem[m[1]]} ${m[2]} ${m[3]} é ${sim ? "VERDADEIRO: entra no se" : "FALSO: pula até o fimse"}`;
+          passos.push(foto(i, txt));
+          if (!sim) while (linhas[i + 1].trim() !== "fimse") puladas.push(++i);
+          continue;
+        }
+        else if (m = l.match(/^escreval\("(.+)"\)$/)) {
+          const ap = Object.keys(APARELHOS).find(a => APARELHOS[a].tela === m[1]);
+          tela.push(m[1]);
+          txt = `Na tela: ${m[1]}`;
+          if (ap) { passos.push(foto(i, txt)); ligados.push(ap); txt = `A estufa lê ${m[1]} e ${APARELHOS[ap].reacao}`; }
+        }
+        else continue; // fimse
+        passos.push(foto(i, txt));
+      }
+      return passos;
+      function foto(linha, texto) { return { linha, texto, mem: { ...mem }, puladas: [...puladas], ligados: [...ligados], tela: [...tela] }; }
+    }
+
+    // Testa a condição montada em cada leitura do sensor.
+    function testar(f, p) {
+      const a = APARELHOS[f.aparelho];
+      return f.leituras.map(mem => {
+        const sim = COMPARA[p.o](mem[p.v], +p.n), certo = sim === f.deve(mem);
+        return { linha: 0, texto: `${mem[p.v]} ${p.o} ${p.n} é ${sim ? "VERDADEIRO" : "FALSO"}: ${sim ? "escreveu" : "não escreveu"} ${certo ? "✓" : "✗"}`,
+          mem, puladas: sim ? [] : [1], ligados: sim ? [f.aparelho] : [], tela: sim ? [a.tela] : [], falhou: !certo, sim };
+      });
+    }
+
+    // ---------- Estufa ----------
+    const UNIDADE = { temp: "°", umidade: "%", nivel: " L" };
+    // Ao prever, o sensor já mostra a leitura. Ao montar, só durante o teste.
+    const inicial = f => f.leituras ? Object.fromEntries(Object.keys(f.leituras[0]).map(n => [n, null])) : Object.fromEntries(f.codigo.map(l => l.match(/^(\w+) <- (\d+)$/)).filter(Boolean).map(m => [m[1], +m[2]]));
+    function desenharCena(passo) {
+      const f = fase(), mem = { ...inicial(f), ...passo?.mem }, nomes = Object.keys(mem), alto = 16 + nomes.length * 40;
+      const mostra = n => mem[n] === null ? "--" : mem[n] + UNIDADE[n];
+      $("painel").innerHTML = `<rect x="468" y="${184 - alto}" width="150" height="${alto}" rx="13" fill="#334155"/>` + nomes.map((n, i) => {
+        const y = 192 - alto + i * 40;
+        return `<rect x="476" y="${y}" width="134" height="34" rx="7" fill="#052e16"/><text class="valor" x="484" y="${y + 23}" font-size="17" fill="#bbf7d0">${n}</text><text class="valor" x="603" y="${y + 24}" text-anchor="end" font-size="20" fill="#fde68a">${mostra(n)}</text>`;
+      }).join("");
+      const tela = passo?.tela || [];
+      $("tela").innerHTML = tela.map((t, i) => `<text class="valor" x="26" y="${(tela.length > 1 ? 50 : 60) + i * 23}" font-size="${t.length > 10 ? 17 : tela.length > 1 ? 21 : 25}" fill="#4ade80">${t}</text>`).join("");
+      Object.keys(APARELHOS).forEach(a => $("palco").classList.toggle(a, !!passo?.ligados.includes(a)));
+      const on = (passo?.ligados || []).map(a => `a estufa ${APARELHOS[a].reacao}`);
+      $("cena").setAttribute("aria-label", "Estufa com plantas e o robô. Sensores: " + nomes.map(n => `${n} ${mem[n] ?? "sem leitura"}`).join(", ") + ". Tela: " + (tela.join(", ") || "vazia") + ". " + (on.join(", ") || "Tudo desligado"));
+    }
+    const humor = h => { $("palco").classList.remove("certa", "errada"); if (h) $("palco").classList.add(h); };
+
+    const lacuna = v => `<span class="lacuna ${v ? "cheia" : ""}">${v ? esc(v) : "?"}</span>`;
+    function desenharPrograma(quantos, semReagir) {
+      const f = fase(), r = R(), passos = r.passos.slice(0, quantos), passo = passos.at(-1), p = r.pecas;
+      const linhas = f.codigo ? f.codigo.map(esc)
+        : [`se ${lacuna(p.v)} ${lacuna(p.o)} ${lacuna(p.n)} entao`, esc(`   escreval("${APARELHOS[f.aparelho].tela}")`), "fimse"];
+      $("codigo").innerHTML = linhas.map((l, i) => `<li class="${passo?.linha === i ? "agora" : ""} ${passo?.puladas.includes(i) ? "pulada" : ""}">${l}</li>`).join("");
+      $("conta").hidden = !passo;
+      $("conta").innerHTML = passos.map(x => `<li class="${x.falhou ? "falhou" : x === passo ? "agora" : ""}">${esc(x.texto)}</li>`).join("");
+      desenharCena(semReagir ? { ...passo, ligados: [] } : passo);
+    }
+    // Mostra a execução, um passo por vez. Devolve false se a fase mudou no caminho.
+    async function rodar(passos) {
+      const minha = vez, r = R();
+      r.passos = passos;
+      ocupada = true; travar(true); humor();
+      $("palco").classList.add("ligada");
+      $("palco").scrollIntoView({ block: "nearest" });
+      for (let i = 1; i <= passos.length; i++) {
+        // No teste, a mensagem aparece primeiro e a estufa reage logo depois.
+        if (r.pecas.v && passos[i - 1].ligados.length) { desenharPrograma(i, true); await espera(450); if (minha !== vez) { r.passos = []; return false; } }
+        desenharPrograma(i);
+        await espera(1200);
+        if (minha !== vez) { r.passos = []; return false; }
+      }
+      $("palco").classList.remove("ligada");
+      ocupada = false; travar(false);
+      return true;
+    }
+    function travar(t) { document.querySelectorAll("#controles button, #controles input, #missao .opcao, #missao .ligar").forEach(e => { if (!e.dataset.fixo) e.disabled = t; }); }
+
+    function confete(qtd) {
+      if (semMovimento) return;
+      const cores = ["#22c55e", "#86efac", "#38bdf8", "#facc15", "#fb7185"];
+      for (let i = 0; i < qtd; i++) {
+        const e = document.createElement("span");
+        e.className = "confete";
+        e.style.cssText = `left:${Math.random() * 100}vw;top:-20px;background:${cores[i % 5]}`;
+        document.body.append(e);
+        const ms = 1300 + Math.random() * 1300;
+        e.animate([{ transform: "none" }, { transform: `translate(${Math.random() * 160 - 80}px, 105vh) rotate(${Math.random() * 900}deg)` }], { duration: ms, easing: "ease-in", fill: "forwards" });
+        setTimeout(() => e.remove(), ms);
+      }
+    }
+
+    // ---------- Pontuação ----------
+    function errou(msg) {
+      const r = R();
+      r.erros++; S.seq = 0;
+      r.msg = { tipo: "ruim", texto: msg };
+      SONS.erro(); desenhar(); humor("errada"); verRetorno();
+    }
+    const verRetorno = () => document.querySelector("#missao [aria-live] .retorno")?.scrollIntoView({ block: "nearest" });
+    function venceu() {
+      const r = R(), base = [100, 60, 30][r.erros] ?? 10;
+      const est = Math.max(1, 3 - r.erros - (r.dica ? 1 : 0));
+      const ganho = [["Resposta", base]];
+      if (r.dica) ganho.push(["Usou a dica", -10]);
+      S.seq = r.erros === 0 ? S.seq + 1 : 0;
+      S.melhor = Math.max(S.melhor, S.seq);
+      if (S.seq >= 2) ganho.push([`Sequência de ${S.seq}`, Math.min(30, (S.seq - 1) * 10)]);
+      const total = ganho.reduce((t, g) => t + g[1], 0), antes = S.notas[S.fase];
+      r.ok = true; r.msg = null; r.ganho = { itens: ganho, total, est };
+      // Ao repetir a fase, vale o melhor resultado.
+      S.notas[S.fase] = { pontos: Math.max(total, antes?.pontos || 0), estrelas: Math.max(est, antes?.estrelas || 0) };
+      SONS.certo(); desenhar(); humor("certa"); confete(45);
+      $("proxima")?.focus();
+    }
+
+    // ---------- Desenho da tela ----------
+    function desenhar() {
+      salvar();
+      $("pontos").textContent = pontos();
+      $("seq").textContent = S.seq;
+      $("mapa").innerHTML = FASES.map((f, i) => {
+        const n = S.notas[i]?.estrelas || 0;
+        return `<li><button type="button" data-fase="${i}" class="${S.notas[i] ? "feita" : ""} ${i === S.fase ? "atual" : ""}" ${i === S.fase ? 'aria-current="step"' : ""}
+          aria-label="Fase ${i + 1}: ${f.titulo}. ${S.notas[i] ? n + " de 3 estrelas" : "não concluída"}">${i + 1}<small>${"<i>★</i>".repeat(n)}${"★".repeat(3 - n)}</small></button></li>`;
+      }).join("");
+      const fim = S.fase === FASES.length;
+      $("jogo").hidden = fim; $("final").hidden = !fim;
+      if (fim) { $("missao").innerHTML = ""; return desenharFinal(); }
+      desenharControles(); desenharMissao();
+    }
+
+    function desenharControles() {
+      const f = fase(), r = R();
+      let h = `<p class="pedido">${esc(f.pedido)}</p>
+        <ol class="codigo" id="codigo" aria-label="Código em Visualg" tabindex="0"></ol>
+        <ol class="codigo conta" id="conta" aria-label="Execução passo a passo" hidden></ol>`;
+      if (f.tipo === "montar" && !r.ok) {
+        const grupo = (nome, chave, itens, cor, fim = "") => `<div class="grupo" role="group" aria-label="${nome}"><span aria-hidden="true">${nome}</span>${itens.map(v =>
+          `<button type="button" class="tecla mono ${cor}" data-chave="${chave}" data-peca="${esc(v)}" aria-pressed="${r.pecas[chave] === v}">${esc(v)}</button>`).join("")}${fim}</div>`;
+        h += grupo("Variável", "v", f.variaveis, "") + grupo("Comparação", "o", f.sinais, "sinal") + grupo("Valor", "n", f.valores, "",
+          '<button type="button" class="btn btn-primary" id="testar"><i class="fas fa-play" aria-hidden="true"></i>Testar</button>');
+      }
+      $("controles").innerHTML = h;
+      desenharPrograma(r.passos.length);
+    }
+
+    function desenharMissao() {
+      const f = fase(), r = R();
+      let h = `<span class="tag">Fase ${S.fase + 1} de ${FASES.length} · ${esc(f.assunto)}</span><h2 tabindex="-1" id="titulo">${f.titulo}</h2><p>${esc(f.texto)}</p>${f.aviso ? `<div class="retorno" id="aviso"><p>${esc(f.aviso)}</p></div>` : ""}`;
+      if (f.tipo === "prever") h += `<p class="rotulo">Sua previsão</p><div class="opcoes">${f.opcoes.map((o, i) => {
+        const nao = r.erradas.includes(i), sim = r.ok && o.certa;
+        return `<button type="button" class="opcao ${nao ? "nao" : ""} ${sim ? "sim" : ""}" data-op="${i}" ${nao || r.ok ? 'disabled data-fixo="1"' : ""}>${sim ? "✓ " : ""}${o.nome}</button>`;
+      }).join("")}</div>`;
+
+      h += '<div aria-live="polite">';
+      if (r.msg) h += `<div class="retorno ${r.msg.tipo}"><p>${esc(r.msg.texto)}</p></div>`;
+      if (r.dica && !r.ok) h += `<div class="retorno"><p><strong>Dica:</strong> ${esc(f.dica)}</p></div>`;
+      if (r.ok) h += `<div class="retorno bom"><div class="estrelas" role="img" aria-label="${r.ganho.est} de 3 estrelas">${desenhaEstrelas(r.ganho.est)}</div>
+        <p><strong>Fase concluída: ${r.ganho.total} pontos</strong></p><p>${esc(f.fim)}</p>
+        <p style="margin-top:8px;font-size:.9rem">${r.ganho.itens.map(([n, p]) => `${n}: ${p > 0 ? "+" : "−"}${Math.abs(p)}`).join(" · ")}</p></div>`;
+      h += "</div><div class='acoes'>";
+      const ultima = S.fase === FASES.length - 1;
+      if (r.ok) h += `<button type="button" class="btn btn-primary" id="proxima">${ultima ? "Ver resultado" : "Próxima fase"}</button><button type="button" class="btn btn-secondary" id="refazer">Jogar de novo</button>`;
+      else h += `${r.dica ? "" : '<button type="button" class="btn btn-secondary" id="dica"><i class="fas fa-lightbulb" aria-hidden="true"></i>Dica (−10)</button>'}<button type="button" class="btn btn-secondary" id="proxima">${ultima ? "Ver resultado" : "Pular fase"}</button>`;
+      $("missao").innerHTML = h + "</div>";
+    }
+
+    function desenharFinal() {
+      const e = estrelas(), feitas = S.notas.filter(Boolean).length;
+      const nivel = e >= 22 ? "Mestre das Condições" : e >= 16 ? "Craque das Condições" : e >= 8 ? "Ajudante da Estufa" : "Aprendiz da Estufa";
+      $("final").innerHTML = `<span class="tag">Resultado</span><h2 tabindex="-1" id="titulo" style="font-size:2.2rem">${nivel}</h2>
+        <p>${feitas === FASES.length ? "Você concluiu todas as fases do Alarme da Estufa." : `Você concluiu ${feitas} de ${FASES.length} fases. Dá para voltar às que faltam quando quiser.`}</p>
+        <div class="numeros"><div><strong>${pontos()}</strong>pontos</div><div><strong>${e}/${FASES.length * 3}</strong>estrelas</div><div><strong>${S.melhor}</strong>melhor sequência</div></div>
+        <ul class="lista">${FASES.map((f, i) => { const n = S.notas[i]; return `<li><b>${i + 1}. ${esc(f.assunto)}</b><span class="${n ? "fez" : ""}">${n ? "★".repeat(n.estrelas) + "☆".repeat(3 - n.estrelas) : "Não respondida"}</span>${n?.estrelas === 1 ? "<span>Vale revisar</span>" : ""}</li>`; }).join("")}</ul>
+        <div class="acoes">${feitas < FASES.length ? '<button type="button" class="btn btn-primary" id="faltam">Jogar as que faltam</button>' : '<a class="btn btn-primary" style="text-decoration:none" href="objetos.html">Voltar aos objetos</a>'}
+        <button type="button" class="btn btn-secondary" id="novo">Novo jogador</button></div>`;
+    }
+
+    // ---------- Ações ----------
+    function ir(i) {
+      vez++; ocupada = false;
+      S.fase = i;
+      $("palco").classList.remove("ligada"); humor();
+      desenhar();
+      if (i < FASES.length && R().ok) humor("certa");
+      $("titulo").focus({ preventScroll: true });
+      scrollTo(0, 0);
+      if (i === FASES.length && S.notas.every(Boolean)) { SONS.final(); confete(120); }
+    }
+
+    async function prever(i) {
+      const f = fase(), r = R(), o = f.opcoes[i];
+      if (o.certa) { r.msg = null; if (await rodar(executar(f.codigo))) venceu(); return; }
+      r.erradas.push(i);
+      errou(o.erro);
+    }
+
+    async function testarRegra() {
+      const f = fase(), r = R(), p = r.pecas;
+      const falta = [["v", "a variável"], ["o", "a comparação"], ["n", "o valor"]].filter(([c]) => !p[c]).map(x => x[1]);
+      if (falta.length) {
+        // Condição incompleta não tira pontos: é só um aviso.
+        r.msg = { tipo: "", texto: `Falta escolher ${falta.join(" e ").replace(" e ", falta.length === 3 ? ", " : " e ")}.` };
+        desenharMissao(); return verRetorno();
+      }
+      if (p.o === "<-") return errou("A seta <- guarda um valor, não faz pergunta. Aqui o se precisa comparar.");
+      r.msg = null; desenharMissao();
+      const testes = testar(f, p);
+      if (!await rodar(testes)) return;
+      const ruim = testes.find(t => t.falhou), a = APARELHOS[f.aparelho];
+      if (!ruim) return venceu();
+      errou(`Com ${p.v} em ${ruim.mem[p.v]}, o programa ${ruim.sim ? `escreveu ${a.tela} sem precisar.` : `deveria escrever ${a.tela} e não escreveu.`} ${f.quase.find(([c]) => c(p))?.[1] || ""}`);
+    }
+
+    function escolher(chave, valor) {
+      const r = R();
+      r.pecas[chave] = valor; r.passos = []; r.msg = null;
+      humor(); desenhar();
+      document.querySelector(`[data-chave="${chave}"][data-peca="${valor}"]`).focus({ preventScroll: true });
+    }
+
+    document.addEventListener("click", ev => {
+      const b = ev.target.closest("button");
+      if (!b || b.disabled) return;
+      const d = b.dataset;
+      if (d.fase) return ir(+d.fase);
+      if (b.id === "proxima") return ir(S.fase + 1);
+      if (b.id === "faltam") return ir(S.notas.findIndex(n => !n));
+      if (b.id === "novo") return $("dialogo").showModal();
+      if (b.id === "refazer") { S.rodada[S.fase] = nova(); return ir(S.fase); }
+      if (ocupada) return;
+      if (b.id === "dica") { R().dica = true; salvar(); return desenharMissao(); }
+      if (b.id === "testar") return testarRegra();
+      if (d.op) return prever(+d.op);
+      if (d.peca) return escolher(d.chave, d.peca);
+    });
+
+    $("dialogo").addEventListener("close", () => {
+      if ($("dialogo").returnValue === "sim") { S = zerado(); ir(0); }
+      $("dialogo").returnValue = "";
+    });
+
+    mostrarSom();
+    desenhar();
+    if (S.fase < FASES.length && R().ok) humor("certa");
+  }
+  </script>
+</body>
+</html>
