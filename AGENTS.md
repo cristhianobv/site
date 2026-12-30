@@ -146,7 +146,8 @@ Os exemplos do repositório incluem requisições `fetch` com `mode: "no-cors"`.
 - Usar nomes descritivos, em minúsculas, com `_` entre palavras e extensão `.html`, como `recursividade_fatorial_c.html`.
 - Evitar alterações em arquivos não relacionados, troca de frameworks e criação de dependências desnecessárias.
 - Para incluir novo objeto no catálogo, localizar a seção correta **na versão atual** do `objetos.html`, manter classes e ordenação, acrescentar apenas o card necessário e atualizar o contador da seção.
-- Para Linguagem C, a seção atual utiliza `id="programacao-i-c"` e título **“Programação em C”**. Não presumir que o número de cards permanecerá igual após futuras edições.
+- O catálogo é organizado **por assunto**, não por linguagem. Objetos em C ficam no grupo do seu assunto (por exemplo, `id="programacao-i-vetores"` ou `id="programacao-i-modularizacao"`). Não presumir que o número de cards permanecerá igual após futuras edições.
+- Cada card precisa dos atributos que alimentam a busca e os filtros: `data-assunto` (o principal primeiro; valores em uso: `comecar`, `variaveis`, `condicionais`, `repeticao`, `vetores`, `funcoes`, `estrutura`, `web`, `raciocinio`), `data-linguagem` (`visualg`, `python`, `c` ou vazio) e `data-busca` (palavras que o aluno digitaria). Copiar a estrutura de um card existente e conferir se o objeto aparece nos filtros e na busca.
 - Usar link relativo coerente com a localização real do arquivo e verificar se o destino existe no mesmo nível ou na pasta indicada.
 - Conferir título, descrição breve, ícone, links clicáveis e consistência ortográfica. Ícones repetidos podem ser tolerados, mas preferir símbolos relevantes quando disponível no conjunto já utilizado.
 - Não alterar outros cards, menu, CSS geral, ordenação de seções ou conteúdo do site sem pedido específico.
