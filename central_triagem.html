@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Central de Triagem | Prof. Cristhiano Vasconcellos</title>
+  <meta name="description" content="Jogo sobre condicional encadeada em Visualg: programe uma central que separa pacotes com um se dentro do outro." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+  <style>
+    :root {
+      --text: #0f172a;
+      --text-soft: #475569;
+      --text-muted: #64748b;
+      --border: rgba(15, 23, 42, 0.08);
+      --primary: #22c55e;
+      --primary-hover: #16a34a;
+      --primary-active: #15803d;
+      --danger: #b91c1c;
+      --star: #f59e0b;
+      --shadow-sm: 0 8px 24px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 18px 40px rgba(15, 23, 42, 0.08);
+      --radius-lg: 28px;
+      --radius-md: 20px;
+      --container: 1120px;
+      --transition: 220ms cubic-bezier(.2,.8,.2,1);
+    }
+
+    /* Sem ligaturas: o aluno precisa ver <- como se digita, e não uma seta. */
+    * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; font-variant-ligatures: none; }
+    [hidden] { display: none !important; }
+
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at top left, rgba(34, 197, 94, 0.08), transparent 24%),
+        radial-gradient(circle at 90% 20%, rgba(14, 165, 233, 0.08), transparent 20%),
+        linear-gradient(180deg, #fcfefe 0%, #f8fafc 30%, #f4f8fb 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+      pointer-events: none;
+    }
+
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #0284c7; outline-offset: 3px; }
+    h1:focus, h2:focus { outline: none; }
+
+    .container {
+      width: min(var(--container), calc(100% - 32px));
+      margin: 0 auto;
+      padding-bottom: 40px;
+      position: relative;
+    }
+
+    /* Topo */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #fcfefe;
+    }
+    .topbar > div {
+      width: min(var(--container), calc(100% - 32px));
+      margin: 0 auto;
+      padding: 12px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .back-link {
+      margin-right: auto;
+      padding: 10px 0;
+      color: var(--text-soft);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .back-link:hover { color: var(--text); }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-soft);
+      font-weight: 700;
+    }
+    .chip b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .chip .fa-star { color: var(--star); }
+    .chip .fa-fire { color: #ea580c; }
+    button.chip:hover { border-color: rgba(34, 197, 94, .5); }
+
+    /* Título e mapa de fases */
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 14px 28px;
+      margin: 14px 0 18px;
+    }
+    h1, h2 {
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      text-wrap: balance;
+    }
+    h1 { font-size: clamp(2rem, 4vw, 2.8rem); }
+    .hero p { color: var(--text-soft); margin-top: 6px; }
+    .hero nav { flex: 0 0 auto; max-width: 100%; }
+    .mapa li { flex: none; }
+    .mapa { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+    .mapa button {
+      width: 52px;
+      height: 58px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: #fff;
+      box-shadow: var(--shadow-sm);
+      font-weight: 800;
+      line-height: 1.2;
+      transition: var(--transition);
+    }
+    .mapa button:hover { transform: translateY(-2px); }
+    .mapa small { display: block; font-size: 10px; letter-spacing: 1px; color: #cbd5e1; }
+    .mapa small i { font-style: normal; color: var(--star); }
+    .mapa .feita { background: #dcfce7; color: #14532d; }
+    .mapa .atual { border: 2px solid var(--primary-hover); }
+
+    /* Palco */
+    .jogo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .card {
+      background: rgba(255, 255, 255, .95);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 22px;
+    }
+    .palco { padding: 0; overflow: hidden; }
+    .palco svg { display: block; width: 100%; height: auto; }
+    .palco text { font-family: "Space Grotesk", "Inter", sans-serif; font-weight: 700; }
+    .controles { padding: 18px 22px 22px; }
+
+    #boca { d: path("M-13 0 Q0 6 13 0"); }
+    .certa #boca { d: path("M-15 -2 Q0 17 15 -2"); }
+    .errada #boca { d: path("M-13 5 Q0 -5 13 5"); }
+    #luz { fill: #fbbf24; }
+    .entregue #luz { fill: #22c55e; }
+    .travou #luz { fill: #ef4444; }
+    .entregue #pacote { transform: translate(var(--x), 112px); animation: entregar 1.3s ease-in; }
+    @keyframes entregar { 0% { transform: none; } 65% { transform: translate(var(--x), 0); } 100% { transform: translate(var(--x), 112px); } }
+    .ligada #correia { animation: correr .5s linear infinite; }
+    @keyframes correr { to { stroke-dashoffset: -24; } }
+    #lampada { fill: #cbd5e1; }
+    .ligada #lampada { fill: #facc15; }
+    .certa #lampada { fill: #4ade80; }
+    .errada #lampada { fill: #f87171; }
+    .palco, .retorno { scroll-margin: 116px 0 20px; }
+    .palco .valor, .palco .etiqueta { font-family: "JetBrains Mono", monospace; }
+
+    .codigo {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 18px;
+      padding: 14px 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 1rem;
+      line-height: 1.5;
+      list-style: none;
+      overflow-x: auto;
+    }
+    .codigo li { padding: 3px 12px; border-radius: 10px; white-space: pre; border-left: 4px solid transparent; }
+    .codigo .agora { background: #14532d; border-left-color: #4ade80; color: #fff; }
+    .codigo .nada { color: #94a3b8; white-space: normal; }
+    .pedido {
+      position: relative;
+      margin-bottom: 14px;
+      padding: 12px 16px;
+      border-radius: 18px;
+      background: #fef9c3;
+      color: #422006;
+      font-weight: 600;
+    }
+    .pedido::before { content: ""; position: absolute; left: 13%; top: -11px; border: 12px solid transparent; border-top: 0; border-bottom-color: #fef9c3; }
+    .codigo .pulada { opacity: .45; text-decoration: line-through; }
+    .codigo.conta { margin-top: 10px; background: #14532d; }
+    .origem { margin-top: 10px; font-weight: 700; color: var(--text-soft); }
+    .origem + .codigo.conta { margin-top: 4px; }
+    .codigo.conta .falhou { background: #7f1d1d; border-left-color: #fca5a5; }
+    .lacuna { padding: 1px 9px; border: 2px dashed #4ade80; border-radius: 8px; color: #bbf7d0; }
+    .lacuna.cheia { border-style: solid; background: #166534; color: #fff; }
+    .grupos { display: flex; flex-wrap: wrap; gap: 0 26px; }
+    .grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+    .grupo > span { flex: 0 0 100%; margin-bottom: -2px; font-weight: 700; font-size: .92rem; color: var(--text-soft); }
+    .tecla { min-width: 48px; min-height: 48px; padding: 8px 14px; border: 1px solid #94a3b8; border-bottom-width: 4px; border-radius: 14px; background: #fff; font-weight: 800; }
+    .tecla.sinal { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+    .tecla:hover:not(:disabled) { background: #f0fdf4; }
+    .tecla[aria-pressed="true"] { background: var(--primary-active); border-color: #14532d; color: #fff; }
+    .tecla:active:not(:disabled) { transform: translateY(2px); }
+    .tecla:disabled { opacity: .4; cursor: not-allowed; }
+    #controles .codigo li, .conta li { white-space: pre-wrap; overflow-wrap: anywhere; }
+    #controles .conta { font-size: .92rem; padding: 8px; }
+    #controles .conta li { padding: 2px 10px; }
+    #codigo { font-size: .95rem; padding: 10px 8px; }
+    #codigo li { padding: 1px 12px; }
+    .tabela .curta .troca { display: none; }
+    .tabela .nem { color: #a7d9bd; }
+    .tabela { width: 100%; margin-top: 6px; border-collapse: separate; border-spacing: 0; border-radius: 14px; overflow: hidden; background: #14532d; color: #f0fdf4; font-family: "JetBrains Mono", monospace; font-size: .8rem; line-height: 1.35; }
+    .tabela th, .tabela td { padding: 5px 8px; text-align: left; vertical-align: middle; }
+    .tabela th { background: #0f172a; color: #bbf7d0; font-weight: 500; }
+    .tabela tr + tr td { border-top: 1px solid rgba(255, 255, 255, .12); }
+    .tabela .agora td { background: #166534; }
+    .tabela .falhou td { background: #7f1d1d; }
+    .tabela span { white-space: nowrap; }
+    .vf { display: inline-block; min-width: 22px; padding: 0 5px; border-radius: 6px; text-align: center; font-weight: 700; font-style: normal; background: #bbf7d0; color: #14532d; }
+    .vf.f { background: #fecaca; color: #7f1d1d; }
+    @media (max-width: 480px) {
+      .grupo { gap: 6px; }
+      #controles .codigo { font-size: .92rem; }
+      .lacuna { padding: 1px 6px; }
+      .tabela { font-size: .7rem; }
+      .tabela th, .tabela td { padding: 5px 4px; }
+      .tabela .troca { display: none; }
+      .tabela .curta, .tabela .curta + tbody { font-size: .64rem; }
+      .tecla { min-width: 44px; padding: 8px 9px; }
+      .operar { gap: 6px; }
+      .operar .btn { padding-inline: 13px; }
+    }
+    .mono { font-family: "JetBrains Mono", monospace; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 50px;
+      padding: 12px 22px;
+      border: 0;
+      border-radius: 999px;
+      font-weight: 800;
+      transition: var(--transition);
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #34d399); color: #052e16; box-shadow: 0 14px 28px rgba(34, 197, 94, .22); }
+    .btn-secondary { background: #fff; color: var(--text-soft); border: 1px solid #cbd5e1; }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn:disabled, .opcao:disabled { cursor: not-allowed; }
+    .btn:disabled { opacity: .55; box-shadow: none; }
+    .acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    /* Missão */
+    .tag {
+      display: inline-block;
+      background: rgba(34, 197, 94, .1);
+      color: var(--primary-active);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: .9rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    h2 { font-size: 1.6rem; margin-bottom: 8px; }
+    .missao p { color: var(--text-soft); }
+    .rotulo { font-weight: 800; margin: 18px 0 8px; }
+    .testes { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+    .testes li {
+      background: #f1f5f9;
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 500;
+    }
+    .testes .vazio { font-family: inherit; color: var(--text-muted); }
+    .opcoes { display: grid; gap: 8px; }
+    .opcao {
+      width: 100%;
+      min-height: 48px;
+      text-align: left;
+      padding: 10px 16px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      font-weight: 600;
+      transition: var(--transition);
+    }
+    .opcao:hover:not(:disabled) { border-color: var(--primary-hover); background: #f0fdf4; }
+    .opcao.nao { color: var(--text-muted); background: #f8fafc; text-decoration: line-through; }
+    .opcao.sim, .opcao.marcada { background: #dcfce7; border-color: var(--primary-hover); color: #14532d; }
+    .tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tres .opcao { text-align: center; padding: 10px 2px; font-size: .92rem; }
+    .item {
+      text-align: center;
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 1.35rem;
+      padding: 18px;
+      margin-bottom: 10px;
+      border-radius: var(--radius-md);
+      background: #f0fdf4;
+    }
+    .item small { display: block; font-family: "Inter", sans-serif; font-weight: 600; font-size: .9rem; color: var(--text-muted); }
+
+    .retorno { margin-top: 16px; padding: 14px 16px; border-radius: var(--radius-md); background: #f1f5f9; }
+    .retorno.bom { background: #dcfce7; color: #14532d; }
+    .retorno.ruim { background: #fee2e2; color: #7f1d1d; }
+    .missao .retorno p { color: inherit; }
+    .estrelas { font-size: 1.9rem; line-height: 1.2; color: #94a3b8; }
+    .estrelas i { font-style: normal; display: inline-block; color: var(--star); animation: pular .45s backwards cubic-bezier(.2, 1.6, .4, 1); }
+    .estrelas i:nth-child(2) { animation-delay: .15s; }
+    .estrelas i:nth-child(3) { animation-delay: .3s; }
+    @keyframes pular { from { transform: scale(0) rotate(-40deg); } }
+
+    /* Resultado */
+    .final { max-width: 780px; margin: 0 auto; text-align: center; padding: 32px 24px; }
+    .final > p { color: var(--text-soft); }
+    .numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+    .numeros div { background: #f0fdf4; border-radius: var(--radius-md); padding: 14px 6px; }
+    .numeros strong { display: block; font-family: "Space Grotesk", sans-serif; font-size: 1.9rem; line-height: 1.2; }
+    .lista { list-style: none; text-align: left; }
+    .lista li { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 11px 4px; border-top: 1px solid var(--border); }
+    .lista b { flex: 1 1 200px; }
+    .lista .fez { color: #b45309; }
+    .final .acoes { justify-content: center; }
+
+    dialog {
+      margin: auto;
+      width: min(430px, calc(100% - 32px));
+      border: 0;
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, .3);
+    }
+    dialog::backdrop { background: rgba(15, 23, 42, .5); }
+
+    .confete { position: fixed; z-index: 20; width: 10px; height: 14px; border-radius: 3px; pointer-events: none; }
+
+    @media (min-width: 861px) {
+      .palco { position: sticky; top: 84px; }
+      /* O nome do grupo fica ao lado das peças, para o teste caber na tela. */
+      .grupo { flex: 0 0 100%; flex-wrap: nowrap; margin-top: 10px; }
+      .grupo > span { flex: 0 0 128px; margin: 0; }
+
+    }
+    @media (max-width: 860px) {
+      .jogo { grid-template-columns: minmax(0, 1fr); }
+      .chip .extra { display: none; }
+    }
+    @media (max-width: 520px) {
+      .card:not(.palco) { padding: 18px; }
+      .controles { padding: 14px 16px 18px; }
+      .mapa { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; width: 100%; }
+      .mapa button { width: 100%; border-radius: 12px; }
+      .mapa small { letter-spacing: -1px; font-size: 8px; }
+      .topbar > div { gap: 6px; padding: 8px 0; }
+      .back-link { flex-basis: 100%; padding: 2px 0; }
+      .chip { padding: 6px 11px; gap: 6px; font-size: .88rem; }
+      .hero { margin-top: 8px; }
+      .hero nav { width: 100%; }
+      .hero p { font-size: .95rem; }
+      .tres { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <a class="back-link" href="objetos.html">← Voltar aos objetos</a>
+      <span class="chip" title="Pontos"><i class="fas fa-bolt" aria-hidden="true"></i><b id="pontos">0</b> pontos</span>
+      <span class="chip" title="Fases seguidas sem errar"><i class="fas fa-fire" aria-hidden="true"></i><b id="seq">0</b><span class="extra">seguidas</span></span>
+      <button class="chip" id="som" type="button"></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero">
+      <div>
+        <h1>Central de Triagem</h1>
+        <p>Ensine o robô a separar pacotes com um se dentro do outro.</p>
+      </div>
+      <nav aria-label="Fases do jogo"><ol class="mapa" id="mapa"></ol></nav>
+    </div>
+
+    <div class="jogo" id="jogo">
+      <section class="card palco" id="palco" aria-label="Central de pacotes">
+        <svg viewBox="0 0 640 300" role="img" id="cena">
+          <defs>
+            <linearGradient id="parede" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbeafe" /><stop offset="1" stop-color="#f0fdf4" /></linearGradient>
+            <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ade80" /><stop offset="1" stop-color="#16a34a" /></linearGradient>
+          </defs>
+          <rect width="640" height="300" fill="url(#parede)" />
+          <g transform="translate(54 0)"><g fill="none" stroke="#c7d8e6" stroke-width="4"><path d="M196 78h52M196 122h52M200 34v112M244 34v112" /></g><g fill="#e2c9a6"><path d="M205 56h16v20h-16zM224 62h14v14h-14zM207 102h26v18h-26z" /></g></g>
+          <rect y="262" width="640" height="38" fill="#cbd5e1" /><path d="M0 262h640" stroke="#94a3b8" stroke-width="2" />
+          <g id="fundos"></g>
+          <path d="M200 158v122M630 158v122" stroke="#475569" stroke-width="8" />
+          <rect x="186" y="146" width="470" height="18" rx="9" fill="#334155" /><path id="correia" d="M194 147h450" stroke="#94a3b8" stroke-width="4" stroke-dasharray="14 10" />
+          <g fill="#94a3b8"><circle cx="200" cy="156" r="4" /><circle cx="260" cy="156" r="4" /><circle cx="320" cy="156" r="4" /><circle cx="380" cy="156" r="4" /><circle cx="440" cy="156" r="4" /><circle cx="500" cy="156" r="4" /><circle cx="560" cy="156" r="4" /><circle cx="620" cy="156" r="4" /></g>
+          <path d="M622 146v-18" stroke="#334155" stroke-width="5" /><circle id="luz" cx="622" cy="118" r="10" stroke="#334155" stroke-width="5" />
+          <g id="pacote"></g>
+          <g id="caixas"></g>
+
+          <g id="painel"></g>
+          <path d="M95 84v14" stroke="#334155" stroke-width="6" /><rect x="10" y="8" width="172" height="80" rx="12" fill="#334155" /><rect x="17" y="15" width="158" height="66" rx="7" fill="#0f172a" />
+          <text x="26" y="31" font-size="12" fill="#94a3b8">TELA</text><g id="tela"></g>
+
+          <ellipse cx="95" cy="284" rx="62" ry="7" fill="#5fae7d" opacity=".5" />
+          <g id="robo" transform="translate(-223 42)">
+            <circle cx="290" cy="230" r="12" fill="#334155" /><circle cx="346" cy="230" r="12" fill="#334155" />
+            <path d="M370 176q22-2 24-24" fill="none" stroke="#15803d" stroke-width="10" stroke-linecap="round" />
+            <path d="M318 88V76" stroke="#166534" stroke-width="6" /><circle id="lampada" cx="318" cy="70" r="9" stroke="#166534" stroke-width="4" />
+            <rect x="262" y="88" width="112" height="140" rx="28" fill="url(#metal)" />
+            <path d="M274 112q2-15 18-15h42" fill="none" stroke="#bbf7d0" stroke-width="5" stroke-linecap="round" opacity=".8" />
+            <circle cx="298" cy="121" r="15" fill="#fff" /><circle cx="338" cy="121" r="15" fill="#fff" />
+            <circle cx="301" cy="123" r="7" fill="#0f172a" /><circle cx="341" cy="123" r="7" fill="#0f172a" />
+            <path id="boca" transform="translate(318 148)" d="M-13 0 Q0 6 13 0" fill="none" stroke="#052e16" stroke-width="5" stroke-linecap="round" />
+            <rect x="286" y="176" width="64" height="26" rx="8" fill="#14532d" /><circle cx="302" cy="189" r="4" fill="#4ade80" /><circle cx="318" cy="189" r="4" fill="#facc15" /><circle cx="334" cy="189" r="4" fill="#4ade80" />
+          </g>
+        </svg>
+        <div class="controles" id="controles"></div>
+      </section>
+      <section class="card missao" id="missao"></section>
+    </div>
+    <section class="card final" id="final" hidden></section>
+  </main>
+
+  <dialog id="dialogo" aria-labelledby="dialogoTitulo">
+    <h2 id="dialogoTitulo">Começar com novo jogador?</h2>
+    <p>Os pontos e as estrelas guardados neste navegador serão apagados.</p>
+    <form method="dialog" class="acoes">
+      <button class="btn btn-secondary" value="nao">Cancelar</button>
+      <button class="btn btn-primary" value="sim">Começar do zero</button>
+    </form>
+  </dialog>
+
+  <script>
+  {
+    // ---------- Fases ----------
+    // Tipos: prever (dizer o que o programa escreve) e montar (completar as lacunas entre colchetes).
+    // Em montar, o programa do aluno roda em cada leitura e a tela é comparada com "deve".
+    // O programa só escreve na tela. A esteira lê a mensagem e leva o pacote para a caixa com esse nome.
+    const PESOS = ["LEVE", "MÉDIO", "PESADO"], LUGARES = ["LOCAL", "NACIONAL", "EXTERIOR"];
+    const FASES = [
+      {
+        tipo: "prever", titulo: "Três caminhos", assunto: "Um se dentro do senao", caixas: PESOS,
+        pedido: "O pacote pesa 1 quilo. O que aparece na tela?",
+        texto: "Um se separa dois caminhos. Para ter três, colocamos outro se dentro do senao. Isso se chama condicional encadeada.",
+        aviso: "O programa só escreve na tela. A esteira lê a mensagem e leva o pacote para a caixa com esse nome.",
+        codigo: ["peso <- 1", "se peso <= 2 entao", '   escreval("LEVE")', "senao", "   se peso <= 10 entao", '      escreval("MÉDIO")', "   senao", '      escreval("PESADO")', "   fimse", "fimse"],
+        opcoes: [
+          { nome: "LEVE e depois MÉDIO", erro: "1 também é menor que 10, mas essa pergunta está dentro do senao. Como o entao foi seguido, ela nem é feita." },
+          { nome: "Só LEVE", certa: true },
+          { nome: "LEVE, MÉDIO e PESADO", erro: "O programa segue um caminho só. Os outros são pulados." }
+        ],
+        dica: "1 <= 2 é verdadeiro. O que acontece com tudo o que está no senao?",
+        fim: "A primeira pergunta já resolveu. O programa pulou o senao inteiro, com o segundo se junto."
+      },
+      {
+        tipo: "prever", titulo: "Segunda pergunta", assunto: "Entrar no senao", caixas: PESOS,
+        pedido: "Agora o pacote pesa 7 quilos. O que aparece na tela?",
+        texto: "O programa é o mesmo. Acompanhe pelo recuo das linhas: o que está mais para dentro só é executado se o programa chegar lá.",
+        codigo: ["peso <- 7", "se peso <= 2 entao", '   escreval("LEVE")', "senao", "   se peso <= 10 entao", '      escreval("MÉDIO")', "   senao", '      escreval("PESADO")', "   fimse", "fimse"],
+        opcoes: [
+          { nome: "Só LEVE", erro: "7 <= 2 é falso, então o programa vai para o senao." },
+          { nome: "Só PESADO", erro: "Antes de chegar em PESADO, há mais uma pergunta: 7 <= 10." },
+          { nome: "Só MÉDIO", certa: true },
+          { nome: "MÉDIO e depois PESADO", erro: "O segundo se também tem dois caminhos, e o programa segue só um deles." }
+        ],
+        dica: "7 <= 2 é falso. Vá para o senao e responda a próxima pergunta.",
+        fim: "O segundo se só foi testado porque o primeiro deu FALSO. Quem chega ali já pesa mais de 2 quilos."
+      },
+      {
+        tipo: "montar", titulo: "Os dois limites", assunto: "Escolher os limites", caixas: PESOS,
+        pedido: "Até 2 quilos é LEVE. Mais de 2 e até 10 é MÉDIO. Acima de 10 é PESADO.",
+        texto: "Escolha o limite de cada pergunta. Na tabela, veja quando a segunda pergunta é pulada.",
+        codigo: ["leia(peso)", "se peso <= [a] entao", '   escreval("LEVE")', "senao", "   se peso <= [b] entao", '      escreval("MÉDIO")', "   senao", '      escreval("PESADO")', "   fimse", "fimse"],
+        pecas: [["a", "Primeiro limite", ["2", "10", "20"]], ["b", "Segundo limite", ["2", "10", "20"]]],
+        leituras: [{ peso: 1 }, { peso: 2 }, { peso: 7 }, { peso: 10 }, { peso: 15 }], deve: m => m.peso <= 2 ? "LEVE" : m.peso <= 10 ? "MÉDIO" : "PESADO",
+        quase: [[p => p.a === p.b, "As duas perguntas ficaram iguais. Quem chega na segunda já respondeu FALSO, então MÉDIO nunca aparece."],
+                [p => +p.a > +p.b, "O limite maior veio primeiro. Ele pega os pacotes que deveriam ir para a segunda pergunta."],
+                [p => p.a === "10", "Com 10 na primeira pergunta, pacotes médios caem em LEVE."],
+                [() => true, "Com 20 na segunda pergunta, pacotes pesados caem em MÉDIO."]],
+        dica: "A primeira pergunta separa os leves. A segunda só cuida de quem sobrou.",
+        fim: "Não foi preciso perguntar se o peso é maior que 2: quem chega na segunda pergunta já passou desse limite."
+      },
+      {
+        tipo: "prever", titulo: "Separados é diferente", assunto: "Encadeado ou separado", caixas: ["LEVE", "MÉDIO"],
+        pedido: "O pacote pesa 1 quilo. O que aparece na tela?",
+        texto: "Olhe o recuo com atenção. Aqui um se não está dentro do outro: o segundo começa depois do primeiro fimse.",
+        codigo: ["peso <- 1", "se peso <= 10 entao", '   escreval("MÉDIO")', "fimse", "se peso <= 2 entao", '   escreval("LEVE")', "fimse"],
+        opcoes: [
+          { nome: "Só MÉDIO", erro: "Depois do fimse o programa continua e faz a segunda pergunta: 1 <= 2." },
+          { nome: "Só LEVE", erro: "A primeira pergunta também é verdadeira: 1 <= 10." },
+          { nome: "MÉDIO e depois LEVE", certa: true }
+        ],
+        dica: "Separados, os dois se fazem a pergunta deles. Responda as duas.",
+        fim: "Com duas mensagens, a esteira não sabe qual seguir. Quando só uma resposta pode valer, use o se encadeado."
+      },
+      {
+        tipo: "prever", titulo: "A ordem importa", assunto: "Ordem das perguntas", caixas: PESOS,
+        pedido: "Alguém trocou a ordem das perguntas. O pacote pesa 1 quilo. O que aparece na tela?",
+        texto: "Os se voltaram a ficar encadeados, mas agora a pergunta do 10 vem antes da pergunta do 2.",
+        codigo: ["peso <- 1", "se peso <= 10 entao", '   escreval("MÉDIO")', "senao", "   se peso <= 2 entao", '      escreval("LEVE")', "   senao", '      escreval("PESADO")', "   fimse", "fimse"],
+        opcoes: [
+          { nome: "Só LEVE", erro: "Era o esperado, mas 1 <= 10 já é verdadeiro. A pergunta do 2 nem é feita." },
+          { nome: "Só MÉDIO", certa: true },
+          { nome: "MÉDIO e depois LEVE", erro: "Encadeados, só um caminho é seguido. O segundo se está no senao." },
+          { nome: "O programa dá erro", erro: "O Visualg executa normalmente. O problema é que a resposta sai errada." }
+        ],
+        dica: "Comece pela primeira pergunta: 1 <= 10. Precisa continuar?",
+        fim: "O pacote leve foi parar na caixa errada. Nesse programa, LEVE nunca aparece: todo peso até 2 também é até 10."
+      },
+      {
+        tipo: "montar", titulo: "Frágil primeiro", assunto: "O que perguntar antes", caixas: ["FRÁGIL", "PESADO", "COMUM"],
+        pedido: "Pacote frágil vai para FRÁGIL, não importa o peso. Dos outros, acima de 10 quilos é PESADO.",
+        texto: "Agora são duas variáveis. Decida qual pergunta vem primeiro e qual mensagem combina com cada uma.",
+        codigo: ["leia(fragil)", "leia(peso)", "se [a] entao", '   escreval("[x]")', "senao", "   se [b] entao", '      escreval("[y]")', "   senao", '      escreval("COMUM")', "   fimse", "fimse"],
+        pecas: [["a", "Primeira pergunta", ['fragil = "sim"', "peso > 10"]], ["b", "Segunda pergunta", ['fragil = "sim"', "peso > 10"]], ["x", "Primeiro entao", ["FRÁGIL", "PESADO"]], ["y", "Segundo entao", ["FRÁGIL", "PESADO"]]],
+        leituras: [{ fragil: "sim", peso: 1 }, { fragil: "sim", peso: 20 }, { fragil: "não", peso: 20 }, { fragil: "não", peso: 3 }], deve: m => m.fragil === "sim" ? "FRÁGIL" : m.peso > 10 ? "PESADO" : "COMUM",
+        quase: [[p => p.a === p.b, "As duas perguntas ficaram iguais, então a segunda nunca dá VERDADEIRO."],
+                [p => p.x === p.y, "Os dois entao escrevem a mesma mensagem, e uma das caixas nunca é usada."],
+                [p => p.a === "peso > 10" && p.x === "PESADO", "A pergunta que vale mais precisa vir primeiro. Aqui, ser frágil vale mais que o peso."],
+                [() => true, "A mensagem não combina com a pergunta que está logo acima dela."]],
+        dica: "Um pacote pode ser frágil e pesado. Qual das duas coisas decide?",
+        fim: "Quando um caso vale mais que os outros, pergunte por ele primeiro. O pacote frágil e pesado foi para FRÁGIL."
+      },
+      {
+        tipo: "prever", titulo: "Dentro do entao", assunto: "De quem é cada senao", caixas: LUGARES,
+        pedido: "O pacote vai para o Brasil, no estado de SP. O que aparece na tela?",
+        texto: "O segundo se também pode ficar dentro do entao. O recuo mostra a qual se cada senao pertence.",
+        codigo: ['pais <- "Brasil"', 'estado <- "SP"', 'se pais = "Brasil" entao', '   se estado = "RS" entao', '      escreval("LOCAL")', "   senao", '      escreval("NACIONAL")', "   fimse", "senao", '   escreval("EXTERIOR")', "fimse"],
+        opcoes: [
+          { nome: "Só EXTERIOR", erro: "Esse senao está alinhado com o primeiro se. Ele só vale para pacotes de fora do Brasil." },
+          { nome: "Só LOCAL", erro: "O estado é SP, então a pergunta estado = \"RS\" dá falso." },
+          { nome: "NACIONAL e depois EXTERIOR", erro: "Cada senao pertence a um se. O primeiro se deu verdadeiro, então o senao dele é pulado." },
+          { nome: "Só NACIONAL", certa: true }
+        ],
+        dica: "Procure o se que está alinhado com cada senao.",
+        fim: "Cada senao pertence ao se que está alinhado com ele. Por isso o recuo ajuda tanto a ler o código."
+      },
+      {
+        tipo: "montar", titulo: "Para onde vai?", assunto: "Programa quase completo", caixas: LUGARES,
+        pedido: "Fora do Brasil é EXTERIOR. No Brasil, RS é LOCAL e os outros estados são NACIONAL.",
+        texto: "Lembre: <> quer dizer diferente. Escolha o sinal da primeira pergunta e a mensagem de cada caminho.",
+        codigo: ["leia(pais)", "leia(estado)", 'se pais [o] "Brasil" entao', '   escreval("[x]")', "senao", '   se estado = "RS" entao', '      escreval("[y]")', "   senao", '      escreval("[z]")', "   fimse", "fimse"],
+        pecas: [["o", "Comparação", ["=", "<>"]], ["x", "Primeiro entao", LUGARES], ["y", "Segundo entao", LUGARES], ["z", "Último senao", LUGARES]], curta: true,
+        leituras: [{ pais: "Brasil", estado: "RS" }, { pais: "Brasil", estado: "SP" }, { pais: "Peru", estado: "Lima" }, { pais: "Brasil", estado: "BA" }], deve: m => m.pais !== "Brasil" ? "EXTERIOR" : m.estado === "RS" ? "LOCAL" : "NACIONAL",
+        quase: [[p => p.o === "=", "Com o sinal =, os pacotes do Brasil param no primeiro entao, e o estado deles nem é conferido."],
+                [p => new Set([p.x, p.y, p.z]).size < 3, "São três caixas e três caminhos. Cada mensagem deve aparecer em um deles."],
+                [p => p.x !== "EXTERIOR", "O primeiro entao é o caminho de quem vai para fora do Brasil."],
+                [() => true, "LOCAL e NACIONAL estão trocados. O segundo entao é o caminho do RS."]],
+        dica: "O segundo se confere o estado, e isso só interessa para pacotes do Brasil.",
+        fim: "Você montou três caminhos com duas perguntas. Para mais caminhos, é só encadear mais um se."
+      }
+    ];
+
+    // ---------- Estado ----------
+    const $ = id => document.getElementById(id);
+    const CHAVE = "trilha_central_triagem_v1", CHAVE_SOM = "trilha_som";
+    const semMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ler = c => { try { return localStorage.getItem(c); } catch { return null; } };
+    const gravar = (c, v) => { try { localStorage.setItem(c, v); } catch { /* segue sem guardar */ } };
+
+    const nova = () => ({ pecas: {}, erros: 0, erradas: [], dica: false, ok: false, passos: [], msg: null, ganho: null });
+    const zerado = () => ({ fase: 0, seq: 0, melhor: 0, notas: FASES.map(() => null), rodada: FASES.map(nova) });
+    let S;
+    try { S = JSON.parse(ler(CHAVE)); } catch { S = null; }
+    if (!S || S.rodada?.length !== FASES.length || S.notas?.length !== FASES.length || !(S.fase >= 0 && S.fase <= FASES.length)) S = zerado();
+    let som = ler(CHAVE_SOM) !== "nao";
+    let ocupada = false;   // o programa está sendo executado passo a passo
+    let vez = 0;           // muda ao trocar de fase e cancela animações antigas
+
+    const salvar = () => gravar(CHAVE, JSON.stringify(S));
+    const fase = () => FASES[S.fase];
+    const R = () => S.rodada[S.fase];
+    const espera = ms => new Promise(r => setTimeout(r, semMovimento ? 0 : ms));
+    const pontos = () => S.notas.reduce((t, n) => t + (n?.pontos || 0), 0);
+    const estrelas = () => S.notas.reduce((t, n) => t + (n?.estrelas || 0), 0);
+    const desenhaEstrelas = n => "<i>★</i>".repeat(n) + "☆".repeat(3 - n);
+
+    // ---------- Som (gerado no navegador, sem arquivos) ----------
+    let audio;
+    function tocar(notas, tipo = "sine", volume = .12) {
+      if (!som) return;
+      try {
+        audio ??= new (window.AudioContext || window.webkitAudioContext)();
+        audio.resume();
+        notas.forEach(([freq, inicio, dur]) => {
+          const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + inicio;
+          o.type = tipo; o.frequency.value = freq;
+          g.gain.setValueAtTime(volume, t);
+          g.gain.exponentialRampToValueAtTime(.001, t + dur);
+          o.connect(g).connect(audio.destination);
+          o.start(t); o.stop(t + dur);
+        });
+      } catch { /* sem áudio, o jogo continua */ }
+    }
+    const SONS = {
+      certo: () => tocar([[523, 0, .16], [659, .1, .16], [784, .2, .16], [1047, .3, .35]]),
+      erro: () => tocar([[220, 0, .16], [165, .14, .26]], "triangle", .16),
+      final: () => tocar([[523, 0, .18], [659, .13, .18], [784, .26, .18], [1047, .39, .3], [784, .6, .15], [1047, .74, .6]])
+    };
+    function mostrarSom() {
+      $("som").innerHTML = `<i class="fas fa-volume-${som ? "up" : "mute"}" aria-hidden="true"></i>Som ${som ? "ligado" : "desligado"}`;
+      $("som").setAttribute("aria-pressed", som);
+    }
+    $("som").onclick = () => { som = !som; gravar(CHAVE_SOM, som ? "sim" : "nao"); mostrarSom(); };
+
+    // ---------- Programa ----------
+    const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const COMPARA = { ">": (a, b) => a > b, "<": (a, b) => a < b, ">=": (a, b) => a >= b, "<=": (a, b) => a <= b, "=": (a, b) => a === b, "<>": (a, b) => a !== b };
+
+    // Troca cada lacuna pela peça escolhida.
+    const completar = (codigo, p) => codigo.map(l => l.replace(/\[(\w)\]/g, (_, c) => p[c]));
+    const valor = t => t[0] === '"' ? t.slice(1, -1) : +t;
+    const escrito = v => typeof v === "string" ? `"${v}"` : String(v);
+    const VF = b => b ? "VERDADEIRO" : "FALSO";
+
+    const eSe = l => l.trim().startsWith("se ");
+    const pergunta = l => l.trim().replace(/^se (.+) entao$/, "$1");
+    // Acha o senao ou o fimse que pertence ao bloco aberto na linha i, passando por cima dos se de dentro.
+    function parDe(linhas, i, alvos) {
+      for (let j = i + 1, dentro = 0; j < linhas.length; j++) {
+        const l = linhas[j].trim();
+        if (!dentro && alvos.includes(l)) return j;
+        if (eSe(l)) dentro++; else if (l === "fimse") dentro--;
+      }
+    }
+
+    // Executa o código e devolve um passo por ação: texto, linha, memória, linhas puladas, tela e caixa de destino.
+    // Em respostas ficam só as perguntas que foram feitas, pelo número da linha.
+    function executar(linhas, entrada = {}) {
+      const mem = { ...entrada }, puladas = [], tela = [], passos = [], respostas = {};
+      const foto = (linha, texto, destino = "") => passos.push({ linha, texto, mem: { ...mem }, puladas: [...puladas], tela: [...tela], respostas: { ...respostas }, destino });
+      const pular = (de, ate) => { for (let j = de; j < ate; j++) puladas.push(j); };
+      let ultima = 0;
+      for (let i = 0; i < linhas.length; i++) {
+        const l = linhas[i].trim();
+        let m;
+        if (m = l.match(/^(\w+) <- ("[^"]*"|\d+)$/)) { mem[m[1]] = valor(m[2]); foto(i, `${m[1]} recebe ${m[2]}`); }
+        else if (m = l.match(/^leia\((\w+)\)$/)) foto(i, `${m[1]} recebe ${escrito(mem[m[1]])}`);
+        else if (m = l.match(/^se (\w+) (\S+) ("[^"]*"|\d+) entao$/)) {
+          const sim = COMPARA[m[2]](mem[m[1]], valor(m[3])), conta = `${escrito(mem[m[1]])} ${m[2]} ${m[3]}`, fim = parDe(linhas, i, ["senao", "fimse"]);
+          respostas[i] = { conta, sim };
+          foto(i, `${m[1]} vale ${escrito(mem[m[1]])} → ${conta} é ${VF(sim)}: ${sim ? "segue o entao" : linhas[fim].trim() === "senao" ? "vai para o senao" : "pula até o fimse"}`);
+          if (!sim) { pular(i + 1, fim); i = fim; } // continua depois da linha do senao
+        }
+        else if (l === "senao") { const fim = parDe(linhas, i, ["fimse"]); pular(i, fim); i = fim; }
+        else if (m = l.match(/^escreval\("(.+)"\)$/)) { tela.push(m[1]); ultima = i; foto(i, `Na tela: ${m[1]}`); }
+      }
+      if (tela.length === 1) foto(ultima, `A esteira lê ${tela[0]} e leva o pacote para essa caixa`, tela[0]);
+      else foto(ultima, "A esteira lê duas mensagens e para: não sabe qual seguir", "travou");
+      return passos;
+    }
+
+    // Roda o programa montado em cada leitura. Cada teste tem dois passos: a leitura e o resultado.
+    function testar(f, p) {
+      const linhas = completar(f.codigo, p), se = linhas.findIndex(eSe);
+      return f.leituras.flatMap((mem, t) => {
+        const fim = executar(linhas, mem).at(-1), saiu = fim.tela.join(" "), certo = saiu === f.deve(mem);
+        return [{ linha: se - 1, t, mem, puladas: [], tela: [], destino: "" }, { ...fim, t, pronto: true, falhou: !certo, saiu }];
+      });
+    }
+    // Tabela dos testes: uma linha por pacote, os dados dele e uma coluna por pergunta. Ela se completa durante o teste.
+    const marca = b => `<b class="vf ${b ? "" : "f"}">${b ? "V" : "F"}</b>`;
+    function tabela(f, p, passos) {
+      const linhas = completar(f.codigo, Object.fromEntries(f.pecas.map(([k]) => [k, p[k] || "?"]))), ses = linhas.map((l, i) => i).filter(i => eSe(linhas[i])), nomes = Object.keys(f.leituras[0]);
+      const curta = f.curta ? "curta" : "";
+      return `<thead class="${curta}"><tr>${nomes.map(n => `<th scope="col">${n}</th>`).join("")}${ses.map((i, k) => `<th scope="col">${pergunta(linhas[i]) === "?" ? `${k + 1}ª pergunta` : esc(pergunta(linhas[i]))}</th>`).join("")}<th scope="col">Tela</th></tr></thead><tbody class="${curta}">${f.leituras.map((mem, t) => {
+        const x = passos.findLast(y => y.t === t), atual = x && x === passos.at(-1);
+        return `<tr class="${x?.falhou ? "falhou" : atual ? "agora" : ""}">${nomes.map(n => `<td><span>${esc(escrito(mem[n]))}</span></td>`).join("")}${ses.map(i => {
+          const q = x?.respostas?.[i];
+          return `<td>${!x?.pronto ? "" : q ? `<span class="troca">${esc(q.conta)}</span> ${marca(q.sim)}` : '<span class="nem">pulada</span>'}</td>`;
+        }).join("")}<td>${x?.pronto ? `<span>${x.saiu} ${x.falhou ? "✗" : "✓"}</span>` : ""}</td></tr>`;
+      }).join("")}</tbody>`;
+    }
+
+    // ---------- Central ----------
+    const UNIDADE = { peso: " kg" };
+    // Ao prever, o painel já mostra os dados do pacote. Ao montar, só durante o teste.
+    const inicial = f => f.leituras ? Object.fromEntries(Object.keys(f.leituras[0]).map(n => [n, null]))
+      : Object.fromEntries(f.codigo.map(l => l.match(/^(\w+) <- (.+)$/)).filter(Boolean).map(m => [m[1], valor(m[2])]));
+    const CORES = ["#16a34a", "#2563eb", "#ea580c"], INICIO = 222;
+    const centros = f => f.caixas.length === 2 ? [340, 520] : [296, 428, 560];
+    // O tamanho do pacote acompanha o peso, e o frágil ganha uma etiqueta com taça.
+    function pacote(mem) {
+      const t = mem.peso == null ? 46 : mem.peso <= 2 ? 34 : mem.peso <= 10 ? 46 : 58, x = INICIO - t / 2, y = 145 - t, meio = INICIO;
+      const etiqueta = mem.fragil === "sim" ? `<rect x="${meio - 11}" y="${145 - t / 2 - 9}" width="22" height="24" rx="3" fill="#fff"/><path d="M${meio - 6} ${145 - t / 2 - 5}h12q0 9-6 9t-6-9zM${meio} ${145 - t / 2 + 4}v7M${meio - 5} ${145 - t / 2 + 11}h10" fill="#dc2626" stroke="#dc2626" stroke-width="2"/>`
+        : `<rect x="${meio + t / 2 - 17}" y="${y + t - 15}" width="12" height="9" rx="1.5" fill="#fff"/>`;
+      return `<rect x="${x}" y="${y}" width="${t}" height="${t}" rx="4" fill="#d6a15e" stroke="#a16b2c" stroke-width="2"/><rect x="${meio - 5}" y="${y + 1}" width="10" height="${t - 2}" fill="#eccb96"/>${etiqueta}`;
+    }
+    function desenharCena(passo) {
+      const f = fase(), mem = { ...inicial(f), ...passo?.mem }, nomes = Object.keys(mem), largo = nomes.length * 156 + 10, x0 = 630 - largo;
+      const mostra = n => mem[n] === null ? "--" : mem[n] + (UNIDADE[n] || "");
+      $("painel").innerHTML = `<rect x="${x0}" y="10" width="${largo}" height="50" rx="13" fill="#334155"/>` + nomes.map((n, i) => {
+        const x = x0 + 8 + i * 156;
+        return `<rect x="${x}" y="18" width="150" height="34" rx="7" fill="#052e16"/><text class="valor" x="${x + 9}" y="40" font-size="14" fill="#bbf7d0">${n}</text><text class="valor" x="${x + 142}" y="41" text-anchor="end" font-size="18" fill="#fde68a">${mostra(n)}</text>`;
+      }).join("");
+      const tela = passo?.tela || [], destino = passo?.destino || "", cs = centros(f);
+      $("tela").innerHTML = tela.map((t, i) => `<text class="valor" x="26" y="${(tela.length > 1 ? 50 : 60) + i * 23}" font-size="${tela.length > 1 ? 21 : 25}" fill="#4ade80">${t}</text>`).join("");
+      $("pacote").innerHTML = pacote(mem);
+      $("fundos").innerHTML = cs.map(c => `<path d="M${c - 56} 202l8-14h96l8 14z" fill="#1e293b"/>`).join("");
+      $("caixas").innerHTML = f.caixas.map((n, i) => `<rect x="${cs[i] - 58}" y="200" width="116" height="84" rx="8" fill="${CORES[i]}"/><rect x="${cs[i] - 58}" y="200" width="116" height="10" rx="5" fill="#fff" opacity=".35"/><rect x="${cs[i] - 49}" y="226" width="98" height="32" rx="7" fill="#fff"/><text class="valor" x="${cs[i]}" y="248" text-anchor="middle" font-size="18" fill="#0f172a">${n}</text>`).join("");
+      const i = f.caixas.indexOf(destino);
+      if (i >= 0) $("pacote").style.setProperty("--x", `${cs[i] - INICIO}px`);
+      $("palco").classList.toggle("entregue", i >= 0);
+      $("palco").classList.toggle("travou", destino === "travou");
+      $("cena").setAttribute("aria-label", `Central de pacotes com uma esteira, o robô e as caixas ${f.caixas.join(", ")}. Painel: ${nomes.map(n => `${n} ${mem[n] ?? "sem leitura"}`).join(", ")}. Tela: ${tela.join(", ") || "vazia"}. ${i >= 0 ? `Pacote na caixa ${destino}` : destino ? "Esteira parada" : "Pacote na esteira"}`);
+    }
+    const humor = h => { $("palco").classList.remove("certa", "errada"); if (h) $("palco").classList.add(h); };
+
+    const lacuna = v => `<span class="lacuna ${v ? "cheia" : ""}">${v ? esc(v) : "?"}</span>`;
+    function desenharPrograma(quantos, semReagir) {
+      const f = fase(), r = R(), passos = r.passos.slice(0, quantos), passo = passos.at(-1), p = r.pecas;
+      const linhas = f.codigo.map(l => esc(l).replace(/\[(\w)\]/g, (_, c) => lacuna(p[c])));
+      $("codigo").innerHTML = linhas.map((l, i) => `<li class="${passo?.linha === i ? "agora" : ""} ${passo?.puladas.includes(i) ? "pulada" : ""}">${l}</li>`).join("");
+      // Ao montar, os valores dos testes aparecem desde o início, na tabela.
+      $("conta").hidden = !f.leituras && !passos.length;
+      $("conta").innerHTML = f.leituras ? tabela(f, p, passos) : passos.map(x => `<li class="${x === passo ? "agora" : ""}">${esc(x.texto)}</li>`).join("");
+      desenharCena(semReagir ? { ...passo, destino: "" } : passo);
+    }
+    // Mostra a execução, um passo por vez. Devolve false se a fase mudou no caminho.
+    async function rodar(passos) {
+      const minha = vez, r = R();
+      r.passos = passos;
+      ocupada = true; travar(true); humor();
+      $("palco").classList.add("ligada");
+      $("palco").scrollIntoView({ block: "nearest" });
+      for (let i = 1; i <= passos.length; i++) {
+        // No teste, a mensagem aparece primeiro e a esteira reage logo depois.
+        if (fase().leituras && passos[i - 1].destino) { desenharPrograma(i, true); await espera(450); if (minha !== vez) { r.passos = []; return false; } }
+        desenharPrograma(i);
+        await espera(passos[i - 1].destino ? 1700 : 1200);
+        if (minha !== vez) { r.passos = []; return false; }
+      }
+      $("palco").classList.remove("ligada");
+      ocupada = false; travar(false);
+      return true;
+    }
+    function travar(t) { document.querySelectorAll("#controles button, #controles input, #missao .opcao, #missao .tecla, #testar").forEach(e => { if (!e.dataset.fixo) e.disabled = t; }); }
+
+    function confete(qtd) {
+      if (semMovimento) return;
+      const cores = ["#22c55e", "#86efac", "#38bdf8", "#facc15", "#fb7185"];
+      for (let i = 0; i < qtd; i++) {
+        const e = document.createElement("span");
+        e.className = "confete";
+        e.style.cssText = `left:${Math.random() * 100}vw;top:-20px;background:${cores[i % 5]}`;
+        document.body.append(e);
+        const ms = 1300 + Math.random() * 1300;
+        e.animate([{ transform: "none" }, { transform: `translate(${Math.random() * 160 - 80}px, 105vh) rotate(${Math.random() * 900}deg)` }], { duration: ms, easing: "ease-in", fill: "forwards" });
+        setTimeout(() => e.remove(), ms);
+      }
+    }
+
+    // ---------- Pontuação ----------
+    function errou(msg) {
+      const r = R();
+      r.erros++; S.seq = 0;
+      r.msg = { tipo: "ruim", texto: msg };
+      SONS.erro(); desenhar(); humor("errada"); verRetorno();
+    }
+    const verRetorno = () => document.querySelector("#missao [aria-live] .retorno")?.scrollIntoView({ block: "nearest" });
+    function venceu() {
+      const r = R(), base = [100, 60, 30][r.erros] ?? 10;
+      const est = Math.max(1, 3 - r.erros - (r.dica ? 1 : 0));
+      const ganho = [["Resposta", base]];
+      if (r.dica) ganho.push(["Usou a dica", -10]);
+      S.seq = r.erros === 0 ? S.seq + 1 : 0;
+      S.melhor = Math.max(S.melhor, S.seq);
+      if (S.seq >= 2) ganho.push([`Sequência de ${S.seq}`, Math.min(30, (S.seq - 1) * 10)]);
+      const total = ganho.reduce((t, g) => t + g[1], 0), antes = S.notas[S.fase];
+      r.ok = true; r.msg = null; r.ganho = { itens: ganho, total, est };
+      // Ao repetir a fase, vale o melhor resultado.
+      S.notas[S.fase] = { pontos: Math.max(total, antes?.pontos || 0), estrelas: Math.max(est, antes?.estrelas || 0) };
+      SONS.certo(); desenhar(); humor("certa"); confete(45);
+      $("proxima")?.focus();
+    }
+
+    // ---------- Desenho da tela ----------
+    function desenhar() {
+      salvar();
+      $("pontos").textContent = pontos();
+      $("seq").textContent = S.seq;
+      $("mapa").innerHTML = FASES.map((f, i) => {
+        const n = S.notas[i]?.estrelas || 0;
+        return `<li><button type="button" data-fase="${i}" class="${S.notas[i] ? "feita" : ""} ${i === S.fase ? "atual" : ""}" ${i === S.fase ? 'aria-current="step"' : ""}
+          aria-label="Fase ${i + 1}: ${f.titulo}. ${S.notas[i] ? n + " de 3 estrelas" : "não concluída"}">${i + 1}<small>${"<i>★</i>".repeat(n)}${"★".repeat(3 - n)}</small></button></li>`;
+      }).join("");
+      const fim = S.fase === FASES.length;
+      $("jogo").hidden = fim; $("final").hidden = !fim;
+      if (fim) { $("missao").innerHTML = ""; return desenharFinal(); }
+      desenharControles(); desenharMissao();
+    }
+
+    // Em tela larga as peças ficam na coluna da direita; no celular, logo abaixo do código.
+    const largo = matchMedia("(min-width: 861px)");
+    largo.onchange = () => { if (!ocupada && S.fase < FASES.length) desenhar(); };
+    function desenharPecas() {
+      const f = fase(), r = R();
+      if (f.tipo !== "montar" || r.ok) return "";
+      return `<div class="grupos">${f.pecas.map(([chave, nome, itens]) => `<div class="grupo" role="group" aria-label="${nome}"><span aria-hidden="true">${nome}</span>${itens.map(v =>
+          `<button type="button" class="tecla mono ${chave === "o" ? "sinal" : ""}" data-chave="${chave}" data-peca="${esc(v)}" aria-pressed="${r.pecas[chave] === v}">${esc(v)}</button>`).join("")}</div>`).join("")}</div>
+          <div class="acoes"><button type="button" class="btn btn-primary" id="testar"><i class="fas fa-play" aria-hidden="true"></i>Testar</button></div>`;
+    }
+
+    const listaPassos = () => fase().leituras
+      ? '<p class="origem">Testes: um pacote por linha. V é VERDADEIRO e F é FALSO.</p><table class="tabela" id="conta" aria-label="Testes"></table>'
+      : '<ol class="codigo conta" id="conta" aria-label="Execução passo a passo" hidden></ol>';
+
+    function desenharControles() {
+      const f = fase();
+      let h = `<p class="pedido">${esc(f.pedido)}</p>
+        <ol class="codigo" id="codigo" aria-label="Código em Visualg" tabindex="0"></ol>
+        ${largo.matches && f.leituras ? "" : listaPassos()}`;
+      if (!largo.matches) h += desenharPecas();
+      $("controles").innerHTML = h;
+    }
+
+    function desenharMissao() {
+      const f = fase(), r = R();
+      let h = `<span class="tag">Fase ${S.fase + 1} de ${FASES.length} · ${esc(f.assunto)}</span><h2 tabindex="-1" id="titulo">${f.titulo}</h2><p>${esc(f.texto)}</p>${f.aviso ? `<div class="retorno" id="aviso"><p>${esc(f.aviso)}</p></div>` : ""}`;
+      if (f.tipo === "prever") h += `<p class="rotulo">Sua previsão</p><div class="opcoes">${f.opcoes.map((o, i) => {
+        const nao = r.erradas.includes(i), sim = r.ok && o.certa;
+        return `<button type="button" class="opcao ${nao ? "nao" : ""} ${sim ? "sim" : ""}" data-op="${i}" ${nao || r.ok ? 'disabled data-fixo="1"' : ""}>${sim ? "✓ " : ""}${o.nome}</button>`;
+      }).join("")}</div>`;
+
+      if (largo.matches) h += desenharPecas() + (f.leituras ? listaPassos() : "");
+
+      h += '<div aria-live="polite">';
+      if (r.msg) h += `<div class="retorno ${r.msg.tipo}"><p>${esc(r.msg.texto)}</p></div>`;
+      if (r.dica && !r.ok) h += `<div class="retorno"><p><strong>Dica:</strong> ${esc(f.dica)}</p></div>`;
+      if (r.ok) h += `<div class="retorno bom"><div class="estrelas" role="img" aria-label="${r.ganho.est} de 3 estrelas">${desenhaEstrelas(r.ganho.est)}</div>
+        <p><strong>Fase concluída: ${r.ganho.total} pontos</strong></p><p>${esc(f.fim)}</p>
+        <p style="margin-top:8px;font-size:.9rem">${r.ganho.itens.map(([n, p]) => `${n}: ${p > 0 ? "+" : "−"}${Math.abs(p)}`).join(" · ")}</p></div>`;
+      h += "</div><div class='acoes'>";
+      const ultima = S.fase === FASES.length - 1;
+      if (r.ok) h += `<button type="button" class="btn btn-primary" id="proxima">${ultima ? "Ver resultado" : "Próxima fase"}</button><button type="button" class="btn btn-secondary" id="refazer">Jogar de novo</button>`;
+      else h += `${r.dica ? "" : '<button type="button" class="btn btn-secondary" id="dica"><i class="fas fa-lightbulb" aria-hidden="true"></i>Dica (−10)</button>'}<button type="button" class="btn btn-secondary" id="proxima">${ultima ? "Ver resultado" : "Pular fase"}</button>`;
+      $("missao").innerHTML = h + "</div>";
+      desenharPrograma(r.passos.length);
+    }
+
+    function desenharFinal() {
+      const e = estrelas(), feitas = S.notas.filter(Boolean).length;
+      const nivel = e >= 22 ? "Mestre da Triagem" : e >= 16 ? "Craque da Triagem" : e >= 8 ? "Ajudante da Central" : "Aprendiz da Central";
+      $("final").innerHTML = `<span class="tag">Resultado</span><h2 tabindex="-1" id="titulo" style="font-size:2.2rem">${nivel}</h2>
+        <p>${feitas === FASES.length ? "Você concluiu todas as fases da Central de Triagem." : `Você concluiu ${feitas} de ${FASES.length} fases. Dá para voltar às que faltam quando quiser.`}</p>
+        <div class="numeros"><div><strong>${pontos()}</strong>pontos</div><div><strong>${e}/${FASES.length * 3}</strong>estrelas</div><div><strong>${S.melhor}</strong>melhor sequência</div></div>
+        <ul class="lista">${FASES.map((f, i) => { const n = S.notas[i]; return `<li><b>${i + 1}. ${esc(f.assunto)}</b><span class="${n ? "fez" : ""}">${n ? "★".repeat(n.estrelas) + "☆".repeat(3 - n.estrelas) : "Não respondida"}</span>${n?.estrelas === 1 ? "<span>Vale revisar</span>" : ""}</li>`; }).join("")}</ul>
+        <div class="acoes">${feitas < FASES.length ? '<button type="button" class="btn btn-primary" id="faltam">Jogar as que faltam</button>' : '<a class="btn btn-primary" style="text-decoration:none" href="objetos.html">Voltar aos objetos</a>'}
+        <button type="button" class="btn btn-secondary" id="novo">Novo jogador</button></div>`;
+    }
+
+    // ---------- Ações ----------
+    function ir(i) {
+      vez++; ocupada = false;
+      S.fase = i;
+      $("palco").classList.remove("ligada"); humor();
+      desenhar();
+      if (i < FASES.length && R().ok) humor("certa");
+      $("titulo").focus({ preventScroll: true });
+      scrollTo(0, 0);
+      if (i === FASES.length && S.notas.every(Boolean)) { SONS.final(); confete(120); }
+    }
+
+    async function prever(i) {
+      const f = fase(), r = R(), o = f.opcoes[i];
+      if (o.certa) { r.msg = null; if (await rodar(executar(f.codigo))) venceu(); return; }
+      r.erradas.push(i);
+      errou(o.erro);
+    }
+
+    async function testarRegra() {
+      const f = fase(), r = R(), p = r.pecas;
+      const falta = f.pecas.filter(([c]) => !p[c]).map(x => x[1]);
+      if (falta.length) {
+        // Programa incompleto não tira pontos: é só um aviso.
+        r.msg = { tipo: "", texto: `Falta escolher: ${falta.join(", ")}.` };
+        desenharMissao(); return verRetorno();
+      }
+      r.msg = null; desenharMissao();
+      const testes = testar(f, p);
+      if (!await rodar(testes)) return;
+      const ruim = testes.find(t => t.falhou);
+      if (!ruim) return venceu();
+      const mem = f.leituras[ruim.t], quando = Object.entries(mem).map(([n, v]) => `${n} vale ${escrito(v)}`).join(" e ");
+      errou(`Quando ${quando}, apareceu ${ruim.saiu}, mas deveria aparecer ${f.deve(mem).replace(/!?$/, m => m || ".")} ${f.quase.find(([c]) => c(p))[1]}`);
+    }
+
+    function escolher(chave, valor) {
+      const r = R();
+      r.pecas[chave] = valor; r.passos = []; r.msg = null;
+      humor(); desenhar();
+      document.querySelector(`[data-chave="${chave}"][data-peca="${CSS.escape(valor)}"]`).focus({ preventScroll: true });
+    }
+
+    document.addEventListener("click", ev => {
+      const b = ev.target.closest("button");
+      if (!b || b.disabled) return;
+      const d = b.dataset;
+      if (d.fase) return ir(+d.fase);
+      if (b.id === "proxima") return ir(S.fase + 1);
+      if (b.id === "faltam") return ir(S.notas.findIndex(n => !n));
+      if (b.id === "novo") return $("dialogo").showModal();
+      if (b.id === "refazer") { S.rodada[S.fase] = nova(); return ir(S.fase); }
+      if (ocupada) return;
+      if (b.id === "dica") { R().dica = true; salvar(); return desenharMissao(); }
+      if (b.id === "testar") return testarRegra();
+      if (d.op) return prever(+d.op);
+      if (d.peca) return escolher(d.chave, d.peca);
+    });
+
+    $("dialogo").addEventListener("close", () => {
+      if ($("dialogo").returnValue === "sim") { S = zerado(); ir(0); }
+      $("dialogo").returnValue = "";
+    });
+
+    mostrarSom();
+    desenhar();
+    if (S.fase < FASES.length && R().ok) humor("certa");
+  }
+  </script>
+</body>
+</html>
