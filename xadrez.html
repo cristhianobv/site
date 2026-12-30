@@ -176,6 +176,23 @@
     /* Peças em animação ficam soltas no body e não podem bloquear os cliques. */
     body > img { pointer-events: none; }
     #board [data-square].casa-escolhida { box-shadow: inset 0 0 0 4px var(--primary); }
+    #board .casa-fora { opacity: .22; }
+    #board .casa-protegida { box-shadow: inset 0 0 0 99px rgba(34, 197, 94, .45); }
+    #board .casa-fixa { box-shadow: inset 0 0 0 4px #64748b; }
+    #board .casa-conflito { box-shadow: inset 0 0 0 5px #dc2626; }
+    #board .casa-alvo { box-shadow: inset 0 0 0 4px #ca8a04; }
+    #board .casa-visitada { box-shadow: inset 0 0 0 99px rgba(34, 197, 94, .45); }
+    #board [data-marca]::after {
+      content: attr(data-marca);
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font: 700 1.1rem/1 sans-serif;
+      color: #0f172a;
+      pointer-events: none;
+    }
+    #enunciado { margin: 0 0 14px; text-align: center; font-weight: 600; line-height: 1.5; }
     #board [data-square]:focus-visible { outline: 3px solid #0ea5e9; outline-offset: -3px; }
 
     #status {
@@ -476,7 +493,7 @@
     <div class="container" id="app">
       <section class="hero">
         <h1>Xadrez Interativo</h1>
-        <p>Resolva desafios de xeque-mate em um, dois ou três lances. Clique na peça e depois na casa de destino, ou arraste.</p>
+        <p>Resolva desafios de xeque-mate em um, dois ou três lances e quebra-cabeças de tabuleiro. Clique na peça e depois na casa de destino, ou arraste.</p>
       </section>
 
       <section class="activity-card" id="telaInicio">
@@ -528,6 +545,14 @@
                 <span class="fase-resultado"></span>
               </span>
             </button>
+            <button class="fase" type="button">
+              <span class="fase-num" aria-hidden="true">6</span>
+              <span class="fase-texto">
+                <strong>Fase 6: Quebra-cabeças</strong>
+                <span>Rainhas e cavalo</span>
+                <span class="fase-resultado"></span>
+              </span>
+            </button>
         </div>
       </section>
 
@@ -551,12 +576,13 @@
       </section>
 
       <article class="activity-card">
+        <p id="enunciado" hidden></p>
         <div id="board"></div>
 
         <div id="status" role="status"></div>
 
         <div id="botoes">
-          <button id="btnProximo" type="button" class="btn-secondary" disabled><i class="fas fa-forward"></i> Próximo</button>
+          <button id="btnProximo" type="button" class="btn-secondary"><i class="fas fa-forward"></i> <span>Pular desafio</span></button>
           <button id="btnSolucao" type="button" class="btn-solution" disabled><i class="fas fa-lightbulb"></i> Ver solução</button>
           <button id="btnDesafio" type="button"><i class="fas fa-rotate-left"></i> Reiniciar o desafio</button>
           <button id="btnReiniciar" type="button" class="btn-menu"><i class="fas fa-rotate-right"></i> Reiniciar a fase</button>
@@ -643,20 +669,39 @@
     { fen: "r1bq1rk1/pppp2p1/2n1p3/3nPpPQ/3P4/8/PPP2PP1/RNB1K2R w KQ f6 0 11", solucao: "g6" }
   ];
 
-  const fases = [fase1, fase2, fase3, fase4, fase5];
-  const lancesParaMate = [1, 1, 1, 2, 3];
+  // Fase 6: quebra-cabeças, sem as regras do xeque-mate. "solucao" é só um exemplo: qualquer resposta que cumpra a regra vale.
+  // rainhas: ocupa o canto de "tamanho" x "tamanho" casas; "fixas" já vêm no tabuleiro.
+  // guardias: "quantas" rainhas precisam atacar ou ocupar todas as casas da área.
+  // caminho, coletor e passeio: o cavalo sai de "inicio".
+  const fase6 = [
+    { tipo: 'caminho', inicio: 'b1', alvo: 'e5', max: 3, solucao: ['d2', 'f3', 'e5'] },
+    { tipo: 'caminho', inicio: 'a1', alvo: 'b2', max: 4, solucao: ['b3', 'c5', 'd3', 'b2'] },
+    { tipo: 'coletor', inicio: 'b1', peoes: ['c3', 'd2', 'd5', 'e4', 'f3', 'g5'], max: 6, solucao: ['d2', 'f3', 'g5', 'e4', 'c3', 'd5'] },
+    { tipo: 'rainhas', tamanho: 4, fixas: [], solucao: ['a2', 'b4', 'c1', 'd3'] },
+    { tipo: 'rainhas', tamanho: 5, fixas: [], solucao: ['a1', 'b3', 'c5', 'd2', 'e4'] },
+    { tipo: 'rainhas', tamanho: 6, fixas: ['f5'], solucao: ['a2', 'b4', 'c6', 'd1', 'e3', 'f5'] },
+    { tipo: 'rainhas', tamanho: 7, fixas: ['b2', 'd3'], solucao: ['a5', 'b2', 'c6', 'd3', 'e7', 'f4', 'g1'] },
+    { tipo: 'guardias', tamanho: 8, quantas: 5, fixas: ['a2', 'b7', 'd1'], solucao: ['a2', 'b7', 'd1', 'e3', 'f6'] },
+    { tipo: 'passeio', tamanho: 5, inicio: 'a1', solucao: ['b3', 'a5', 'c4', 'e5', 'd3', 'e1', 'c2', 'd4', 'b5', 'a3', 'b1', 'd2', 'e4', 'c5', 'a4', 'b2', 'd1', 'e3', 'd5', 'b4', 'a2', 'c3', 'e2', 'c1'] },
+    { tipo: 'rainhas', tamanho: 8, fixas: [], solucao: ['a1', 'b5', 'c8', 'd6', 'e3', 'f7', 'g2', 'h4'] }
+  ];
+
+  const fases = [fase1, fase2, fase3, fase4, fase5, fase6];
+  const lancesParaMate = [1, 1, 1, 2, 3, 0];
   const dicas = [
-    'Tente encontrar o mate em 1. Se precisar, veja a solução antes de avançar.',
+    'Tente encontrar o mate em 1. Se precisar, veja a solução ou pule o desafio.',
     'Você joga com as brancas e pode capturar peças. O peão que chega à última linha vira dama.',
     'Há mais peças e alguns xeques que não são mate. Antes de jogar, veja para onde o rei preto pode fugir.',
     'Você joga, as pretas respondem e você dá o mate. Às vezes vale a pena entregar uma peça no primeiro lance.',
-    'São três lances seus. Pense na resposta das pretas antes de cada um. O caminho costuma ser uma sequência de xeques.'
+    'São três lances seus. Pense na resposta das pretas antes de cada um. O caminho costuma ser uma sequência de xeques.',
+    'A rainha é a dama: ataca na linha, na coluna e nas diagonais. O cavalo anda em L: duas casas em uma direção e uma para o lado.'
   ];
   const convites = [
     'Na fase 2 entram cavalos, bispos e peões. O objetivo continua o mesmo: xeque-mate em um movimento.',
     'Na fase 3 há mais peças no tabuleiro e alguns xeques que não são mate. O objetivo continua o mesmo.',
     'Na fase 4 o xeque-mate é em dois lances: você joga, as pretas respondem e você dá o mate.',
-    'Na fase 5 o xeque-mate é em três lances. Planeje a sequência inteira antes de mexer a primeira peça.'
+    'Na fase 5 o xeque-mate é em três lances. Planeje a sequência inteira antes de mexer a primeira peça.',
+    'Na fase 6 não há xeque-mate: são quebra-cabeças com rainhas e cavalo no tabuleiro.'
   ];
   let faseIndex = 0;
   let desafios = fases[faseIndex];
@@ -666,6 +711,7 @@
   let modoDesafios = false;
   let desafioIndex = 0;
   let pontuacao = 0;
+  let pulados = 0;
   let desafioConcluido = false;
   let fenAtual = "";
   let lancesRestantes = 1;
@@ -829,6 +875,14 @@
   function travarDesafio(travado) {
     document.getElementById('btnSolucao').disabled = travado;
     document.getElementById('btnDesafio').disabled = travado;
+    atualizarProximo();
+  }
+
+  // Sem resolver, o botão pula o desafio. Enquanto a solução é mostrada, ele espera.
+  function atualizarProximo() {
+    const botao = document.getElementById('btnProximo');
+    botao.disabled = desafioConcluido && esperando;
+    botao.querySelector('span').innerText = desafioConcluido ? 'Próximo' : 'Pular desafio';
   }
 
   function reiniciarDesafio() {
@@ -854,6 +908,11 @@
   esperando = false;
 
   let desafio = desafios[index];
+  document.getElementById('enunciado').hidden = !desafio.tipo;
+  if (desafio.tipo) {
+    carregarQuebra(desafio, index);
+    return;
+  }
   let teste = new Chess(desafio.fen);
 
   // 🔍 Verifica se existe mate em 1 REAL
@@ -896,7 +955,6 @@
   document.getElementById('status').innerHTML =
     `Fase ${faseIndex + 1}, desafio ${index + 1}: Dê xeque-mate em ${lancesParaMate[faseIndex]}!`;
 
-  document.getElementById('btnProximo').disabled = true;
   travarDesafio(false);
   document.getElementById('desafioAtual').innerText = index + 1;
 }
@@ -917,6 +975,10 @@
   }
 
   function tocarCasa(casa) {
+    if (desafios[desafioIndex].tipo) {
+      tocarQuebra(casa);
+      return;
+    }
     const peca = jogo.get(casa);
     const minha = peca && peca.color === jogo.turn();
     if (modoDesafios && (desafioConcluido || esperando)) return;
@@ -939,6 +1001,23 @@
     return moverPeca(origem, destino);
   }
 
+  function prepararCasas() {
+    document.querySelectorAll('#board [data-square]').forEach((el) => {
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', el.dataset.square);
+      el.tabIndex = el.dataset.square === 'a1' ? 0 : -1;
+    });
+  }
+
+  // A biblioteca recria as casas ao mudar de tamanho, e as marcas precisam ser refeitas.
+  function redimensionar() {
+    if (!board || !modoDesafios) return;
+    board.resize();
+    prepararCasas();
+    escolherCasa(casaEscolhida);
+    if (desafios[desafioIndex].tipo) desenharQuebra(false);
+  }
+
   function criarTabuleiro(mover) {
     moverPeca = mover;
     casaEscolhida = null;
@@ -953,21 +1032,24 @@
     });
     // A barra de rolagem pode surgir depois da primeira medida.
     novo.resize();
-    document.querySelectorAll('#board [data-square]').forEach((el) => {
-      el.setAttribute('role', 'button');
-      el.setAttribute('aria-label', el.dataset.square);
-      el.tabIndex = el.dataset.square === 'a1' ? 0 : -1;
-    });
+    prepararCasas();
     return novo;
   }
 
   function ligarCasas() {
     const tabuleiro = document.getElementById('board');
 
+    // Cliques em peças chegam por aoSoltar, que pode até tirar a peça antes do evento de clique.
+    let comecouEmPeca = false;
+    tabuleiro.addEventListener('pointerdown', (e) => {
+      const el = e.target.closest('[data-square]');
+      comecouEmPeca = Boolean(el && jogo.get(el.dataset.square));
+    }, true);
+
     tabuleiro.addEventListener('click', (e) => {
       const el = e.target.closest('[data-square]');
-      // Cliques em peças chegam por aoSoltar.
-      if (el && !jogo.get(el.dataset.square)) tocarCasa(el.dataset.square);
+      if (el && !comecouEmPeca && !jogo.get(el.dataset.square)) tocarCasa(el.dataset.square);
+      comecouEmPeca = false;
     });
 
     tabuleiro.addEventListener('focusin', (e) => {
@@ -976,7 +1058,7 @@
       const casa = el.dataset.square;
       const peca = jogo.get(casa);
       const nome = peca ? `${NOMES_PECAS[peca.type]}, ${peca.color === 'w' ? 'brancas' : 'pretas'}` : 'vazia';
-      el.setAttribute('aria-label', `${casa}, ${nome}${casa === casaEscolhida ? ', escolhida' : ''}`);
+      el.setAttribute('aria-label', `${casa}, ${nome}${casa === casaEscolhida ? ', escolhida' : ''}${descreverMarcas(el)}`);
     });
 
     tabuleiro.addEventListener('keydown', (e) => {
@@ -999,9 +1081,257 @@
     });
   }
 
+  function registrarAcerto(texto) {
+    desafioConcluido = true;
+    pontuacao++;
+    atualizarPontuacao();
+    document.getElementById('status').innerText = texto;
+    travarDesafio(true);
+  }
+
+  // ====================== QUEBRA-CABEÇAS (FASE 6) ======================
+  // chess.js só guarda onde estão as peças; as regras de cada quebra-cabeça ficam aqui.
+  let trilha = [];
+
+  const distancia = (a, b) => [
+    Math.abs(a.charCodeAt(0) - b.charCodeAt(0)),
+    Math.abs(Number(a[1]) - Number(b[1]))
+  ];
+
+  function dentro(casa) {
+    const n = desafios[desafioIndex].tamanho || 8;
+    return casa.charCodeAt(0) - 96 <= n && Number(casa[1]) <= n;
+  }
+
+  function saltoDeCavalo(a, b) {
+    const [coluna, linha] = distancia(a, b);
+    return coluna * linha === 2;
+  }
+
+  function pecasEm(tipo) {
+    return jogo.SQUARES.filter((casa) => (jogo.get(casa) || {}).type === tipo);
+  }
+
+  const usaRainhas = (d) => d.tipo === 'rainhas' || d.tipo === 'guardias';
+  const totalRainhas = (d) => d.quantas || d.tamanho;
+
+  function rainhaAlcanca(a, b) {
+    const [coluna, linha] = distancia(a, b);
+    return coluna === 0 || linha === 0 || coluna === linha;
+  }
+
+  function rainhasEmConflito() {
+    const casas = pecasEm('q');
+    const pares = [];
+    casas.forEach((a, i) => casas.slice(i + 1).forEach((b) => {
+      if (rainhaAlcanca(a, b)) pares.push([a, b]);
+    }));
+    return pares;
+  }
+
+  // Uma rainha no meio do caminho não atrapalha: ela mesma protege o resto da linha.
+  function casasProtegidas() {
+    const rainhas = pecasEm('q');
+    return jogo.SQUARES.filter((casa) => dentro(casa) && rainhas.some((r) => rainhaAlcanca(r, casa)));
+  }
+
+  function enunciarQuebra(d) {
+    if (d.tipo === 'caminho') return `Leve o cavalo de ${d.inicio} até ${d.alvo} (★) em ${d.max} lances.`;
+    if (d.tipo === 'coletor') return `Capture os ${d.peoes.length} peões com o cavalo em ${d.max} lances. Os peões não se mexem.`;
+    if (d.tipo === 'passeio') return `Passe com o cavalo pelas ${d.tamanho ** 2} casas em destaque, sem repetir nenhuma.`;
+    if (d.tipo === 'guardias') {
+      return `Com ${d.quantas} rainhas, proteja todas as casas do tabuleiro. `
+        + `${d.fixas.length} já estão no lugar. Aqui elas podem se atacar.`;
+    }
+    const area = d.tamanho === 8 ? 'no tabuleiro' : `na área de ${d.tamanho} por ${d.tamanho}`;
+    const fixas = d.fixas.length === 0 ? ''
+      : d.fixas.length === 1 ? ' Uma já está no lugar.' : ` ${d.fixas.length} já estão no lugar.`;
+    return `Deixe ${d.tamanho} rainhas ${area}, sem que uma ataque a outra.${fixas}`;
+  }
+
+  function andamentoQuebra(d) {
+    const dados = trilha.length - 1;
+    if (d.tipo === 'caminho') return `Lances: ${dados} de ${d.max}.`;
+    if (d.tipo === 'coletor') return `Lances: ${dados} de ${d.max}. Peões que faltam: ${pecasEm('p').length}.`;
+    if (d.tipo === 'passeio') return `Casas visitadas: ${trilha.length} de ${d.tamanho ** 2}.`;
+    if (d.tipo === 'guardias') {
+      return `Rainhas: ${pecasEm('q').length} de ${d.quantas}. Casas protegidas: ${casasProtegidas().length} de ${d.tamanho ** 2}.`;
+    }
+    const conflitos = rainhasEmConflito();
+    const texto = `Rainhas: ${pecasEm('q').length} de ${d.tamanho}.`;
+    return conflitos.length ? `${texto} ⚠️ ${conflitos[0].join(' e ')} se atacam.` : texto;
+  }
+
+  function descreverMarcas(el) {
+    return [['casa-fora', 'fora do desafio'], ['casa-fixa', 'fixa'], ['casa-conflito', 'em conflito'],
+      ['casa-protegida', 'protegida'], ['casa-alvo', 'destino'], ['casa-visitada', 'já visitada']]
+      .filter(([classe]) => el.classList.contains(classe)).map(([, texto]) => `, ${texto}`).join('');
+  }
+
+  function limparMarcas() {
+    document.querySelectorAll('#board [data-square]').forEach((el) => {
+      el.classList.remove('casa-fora', 'casa-fixa', 'casa-conflito', 'casa-protegida', 'casa-alvo', 'casa-visitada');
+      el.removeAttribute('data-marca');
+    });
+  }
+
+  function desenharQuebra(animar) {
+    const d = desafios[desafioIndex];
+    const conflito = d.tipo === 'rainhas' ? rainhasEmConflito().flat() : [];
+    const protegidas = d.tipo === 'guardias' ? casasProtegidas() : [];
+    const atual = trilha[trilha.length - 1];
+    board.position(jogo.fen(), animar);
+    limparMarcas();
+    document.querySelectorAll('#board [data-square]').forEach((el) => {
+      const casa = el.dataset.square;
+      const visitada = d.tipo === 'passeio' && casa !== atual && trilha.includes(casa);
+      el.classList.toggle('casa-fora', !dentro(casa));
+      el.classList.toggle('casa-protegida', protegidas.includes(casa));
+      el.classList.toggle('casa-fixa', usaRainhas(d) && d.fixas.includes(casa));
+      el.classList.toggle('casa-conflito', conflito.includes(casa));
+      el.classList.toggle('casa-alvo', casa === d.alvo);
+      el.classList.toggle('casa-visitada', visitada);
+      if (casa === d.alvo && casa !== atual) el.dataset.marca = '★';
+      if (visitada) el.dataset.marca = trilha.indexOf(casa) + 1;
+    });
+  }
+
+  function montarQuebra() {
+    const d = desafios[desafioIndex];
+    jogo.clear();
+    (d.fixas || []).forEach((casa) => jogo.put({ type: 'q', color: 'w' }, casa));
+    (d.peoes || []).forEach((casa) => jogo.put({ type: 'p', color: 'b' }, casa));
+    if (d.inicio) jogo.put({ type: 'n', color: 'w' }, d.inicio);
+    trilha = d.inicio ? [d.inicio] : [];
+    desenharQuebra(false);
+  }
+
+  function carregarQuebra(d, index) {
+    escolherCasa(null);
+    desafioConcluido = false;
+    montarQuebra();
+    document.getElementById('enunciado').innerText = enunciarQuebra(d);
+    document.getElementById('status').innerText = `Fase ${faseIndex + 1}, desafio ${index + 1}: ${usaRainhas(d)
+      ? 'clique em uma casa para colocar uma rainha e clique nela para tirar.'
+      : 'clique na casa para onde o cavalo deve ir.'}`;
+    travarDesafio(false);
+    document.getElementById('desafioAtual').innerText = index + 1;
+  }
+
+  // Devolve o aviso quando o lance não é permitido.
+  function jogarQuebra(origem, destino) {
+    const d = desafios[desafioIndex];
+    if (!dentro(destino)) return 'Use só as casas em destaque.';
+
+    if (usaRainhas(d)) {
+      if (d.fixas.includes(origem || destino)) return 'Essa rainha é fixa. Mexa nas outras.';
+      if (origem && jogo.get(destino)) return 'Já há uma rainha nessa casa.';
+      if (origem) jogo.remove(origem);
+      if (!origem && jogo.get(destino)) {
+        jogo.remove(destino);
+      } else if (pecasEm('q').length === totalRainhas(d)) {
+        return `Já há ${totalRainhas(d)} rainhas. Tire uma antes de colocar outra.`;
+      } else {
+        jogo.put({ type: 'q', color: 'w' }, destino);
+      }
+      return '';
+    }
+
+    const atual = trilha[trilha.length - 1];
+    if (destino === atual) return 'O cavalo já está nessa casa.';
+    if (!saltoDeCavalo(atual, destino)) return 'O cavalo anda em L: duas casas em uma direção e uma para o lado.';
+    const voltar = d.tipo === 'passeio' && destino === trilha[trilha.length - 2];
+    if (d.tipo === 'passeio' && !voltar && trilha.includes(destino)) return 'Essa casa já foi visitada.';
+    jogo.remove(atual);
+    jogo.remove(destino);
+    jogo.put({ type: 'n', color: 'w' }, destino);
+    if (voltar) trilha.pop();
+    else trilha.push(destino);
+    return '';
+  }
+
+  function resolvido(d) {
+    if (d.tipo === 'rainhas') return pecasEm('q').length === d.tamanho && rainhasEmConflito().length === 0;
+    if (d.tipo === 'guardias') return casasProtegidas().length === d.tamanho ** 2;
+    if (d.tipo === 'caminho') return trilha[trilha.length - 1] === d.alvo;
+    if (d.tipo === 'coletor') return pecasEm('p').length === 0;
+    return trilha.length === d.tamanho ** 2;
+  }
+
+  function semSaida(d) {
+    return d.tipo === 'passeio' && !jogo.SQUARES.some((casa) => dentro(casa)
+      && !trilha.includes(casa) && saltoDeCavalo(trilha[trilha.length - 1], casa));
+  }
+
+  function fazerLanceQuebra(origem, destino, animar) {
+    const d = desafios[desafioIndex];
+    const status = document.getElementById('status');
+    const aviso = jogarQuebra(origem, destino);
+    if (aviso) {
+      status.innerText = `⚠️ ${aviso}`;
+      return false;
+    }
+    if (resolvido(d)) {
+      desenharQuebra(animar);
+      registrarAcerto('✅ Correto! Quebra-cabeça resolvido! +1 ponto');
+    } else if (d.max && trilha.length > d.max) {
+      montarQuebra();
+      status.innerText = `❌ Acabaram os ${d.max} lances. O cavalo voltou ao começo. Tente novamente.`;
+    } else {
+      desenharQuebra(animar);
+      status.innerText = semSaida(d)
+        ? `${andamentoQuebra(d)} ⚠️ O cavalo ficou sem saída. Clique em ${trilha[trilha.length - 2]} para voltar uma casa.`
+        : andamentoQuebra(d);
+    }
+    return true;
+  }
+
+  function tocarQuebra(casa) {
+    if (!modoDesafios || desafioConcluido || esperando) return;
+    fazerLanceQuebra(null, casa, !usaRainhas(desafios[desafioIndex]));
+  }
+
+  function arrastarQuebra(origem, destino) {
+    const cavalo = !usaRainhas(desafios[desafioIndex]);
+    if (destino === 'offboard' || (cavalo && origem !== trilha[trilha.length - 1])) return 'snapback';
+    return fazerLanceQuebra(origem, destino, false) ? undefined : 'snapback';
+  }
+
+  function mostrarSolucaoQuebra() {
+    const d = desafios[desafioIndex];
+    const status = document.getElementById('status');
+    desafioConcluido = true;
+    travarDesafio(true);
+    montarQuebra();
+
+    if (usaRainhas(d)) {
+      d.solucao.forEach((casa) => jogo.put({ type: 'q', color: 'w' }, casa));
+      desenharQuebra(false);
+      status.innerText = `💡 Uma solução: ${d.solucao.join(', ')}`;
+      atualizarProximo();
+      return;
+    }
+
+    esperando = true;
+    atualizarProximo();
+    const passo = (i) => {
+      jogarQuebra(null, d.solucao[i]);
+      desenharQuebra(true);
+      status.innerText = `💡 Uma solução: ${d.solucao.slice(0, i + 1).join(', ')}`;
+      if (i + 1 < d.solucao.length) {
+        espera = setTimeout(passo, d.tipo === 'passeio' ? 500 : 900, i + 1);
+        return;
+      }
+      esperando = false;
+      atualizarProximo();
+    };
+    espera = setTimeout(passo, 500, 0);
+  }
+
   function onDrop(source, target) {
     if (!modoDesafios) return 'snapback';
     if (desafioConcluido || esperando) return 'snapback';
+    if (desafios[desafioIndex].tipo) return arrastarQuebra(source, target);
 
     let move = jogo.move({
       from: source,
@@ -1021,15 +1351,7 @@
 
     if (jogo.in_checkmate()) {
       board.position(jogo.fen());
-      desafioConcluido = true;
-      pontuacao++;
-      atualizarPontuacao();
-
-      document.getElementById('status').innerHTML =
-        '✅ Correto! Xeque-mate! +1 ponto';
-
-      document.getElementById('btnProximo').disabled = false;
-      travarDesafio(true);
+      registrarAcerto('✅ Correto! Xeque-mate! +1 ponto');
 
     } else if (lanceMantemMate(move)) {
       board.position(jogo.fen());
@@ -1153,7 +1475,7 @@
       mostrar(jogo.move(mate || acharLanceQueForca()));
       if (mate) {
         esperando = false;
-        document.getElementById('btnProximo').disabled = false;
+        atualizarProximo();
         return;
       }
       espera = setTimeout(() => {
@@ -1172,6 +1494,11 @@
 
   function mostrarSolucao() {
     if (!modoDesafios || desafioConcluido || esperando) return;
+
+    if (desafios[desafioIndex].tipo) {
+      mostrarSolucaoQuebra();
+      return;
+    }
 
     if (lancesParaMate[faseIndex] > 1) {
       mostrarSolucaoLonga();
@@ -1195,7 +1522,6 @@
         document.getElementById('status').innerHTML =
           `💡 Solução: ${solucao}`;
 
-        document.getElementById('btnProximo').disabled = false;
         travarDesafio(true);
       } else {
         document.getElementById('status').innerHTML =
@@ -1206,15 +1532,16 @@
     }
   }
 
-  function proximoDesafio() {
-    if (!modoDesafios) return;
-
-    if (!desafioConcluido || esperando) {
-      document.getElementById('status').innerHTML =
-        '⚠️ Resolva ou veja a solução antes de avançar.';
-      return;
+  function proximoDesafio(evento) {
+    if (!modoDesafios || (desafioConcluido && esperando)) return;
+    if (!desafioConcluido) {
+      // O segundo clique de um clique duplo em "Próximo" não pode pular o desafio seguinte.
+      if (evento.detail > 1) return;
+      pulados++;
     }
 
+    clearTimeout(espera);
+    esperando = false;
     desafioIndex++;
     carregarDesafio(desafioIndex);
   }
@@ -1223,16 +1550,18 @@
     modoDesafios = false;
 
     const temProximaFase = faseIndex + 1 < fases.length;
+    // Quem só passou pelos desafios, sem acertar nenhum, não gera linha na planilha.
+    const soEspiou = pulados > 0 && pontuacao === 0;
     const telaFinal = document.getElementById('telaFinal');
 
     telaFinal.innerHTML = `
       <section class="end-screen">
         <div class="end-card">
           <div class="end-icon"><i class="fas fa-chess-knight"></i></div>
-          <h1 tabindex="-1">Fase ${faseIndex + 1} concluída</h1>
+          <h1 tabindex="-1">${soEspiou ? `Fim da fase ${faseIndex + 1}` : `Fase ${faseIndex + 1} concluída`}</h1>
           <p>${temProximaFase
             ? convites[faseIndex]
-            : 'Você chegou ao fim da fase mais difícil do Xadrez Interativo.'}</p>
+            : 'Você chegou ao fim da última fase do Xadrez Interativo.'}</p>
 
           <div class="end-stats">
             <div class="end-stat">
@@ -1269,11 +1598,13 @@
       </section>
     `;
 
-    document.querySelectorAll('.fase-resultado')[faseIndex].innerText =
-      `✓ Concluída: ${pontuacao} de ${desafios.length}`;
+    if (!soEspiou) {
+      document.querySelectorAll('.fase-resultado')[faseIndex].innerText =
+        `✓ Concluída: ${pontuacao} de ${desafios.length}`;
+    }
     mostrarTela('telaFinal');
     telaFinal.querySelector('h1').focus();
-    tocarMelodia(temProximaFase ? 'conclusao' : 'conclusaoFinal');
+    if (!soEspiou) tocarMelodia(temProximaFase ? 'conclusao' : 'conclusaoFinal');
 
     const dados = {
       nome: nomeAluno,
@@ -1284,7 +1615,8 @@
     const aviso = document.getElementById('avisoEnvio');
     const reenviar = document.getElementById('btnReenviar');
     reenviar.addEventListener('click', () => registrarFase(dados, aviso, reenviar));
-    registrarFase(dados, aviso, reenviar);
+    if (soEspiou) aviso.innerText = 'Resultado não enviado, porque nenhum desafio foi resolvido.';
+    else registrarFase(dados, aviso, reenviar);
 
     document.getElementById('btnEscolherFase').addEventListener('click', escolherFase);
 
@@ -1328,6 +1660,7 @@
     modoDesafios = true;
     desafioIndex = 0;
     pontuacao = 0;
+    pulados = 0;
     atualizarPontuacao();
 
     if (board) board.destroy();
@@ -1345,7 +1678,7 @@
     mudarSom(lerSomSalvo());
     document.getElementById('btnSom').addEventListener('click', alternarSom);
     document.getElementById('nomeAluno').value = sessionStorage.getItem('nomeAluno') || '';
-    window.addEventListener('resize', () => { if (board && modoDesafios) board.resize(); });
+    window.addEventListener('resize', redimensionar);
 
     document.querySelectorAll('.fase').forEach((b, fase) => {
       b.addEventListener('click', () => {
