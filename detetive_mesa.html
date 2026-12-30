@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detetive da Mesa | Prof. Cristhiano Vasconcellos</title>
+  <meta name="description" content="Jogo sobre teste de mesa em Visualg: siga o programa linha por linha, anote os valores e descubra a linha com erro." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+  <style>
+    :root {
+      --text: #0f172a;
+      --text-soft: #475569;
+      --text-muted: #64748b;
+      --border: rgba(15, 23, 42, 0.08);
+      --primary: #22c55e;
+      --primary-hover: #16a34a;
+      --primary-active: #15803d;
+      --danger: #b91c1c;
+      --star: #f59e0b;
+      --shadow-sm: 0 8px 24px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 18px 40px rgba(15, 23, 42, 0.08);
+      --radius-lg: 28px;
+      --radius-md: 20px;
+      --container: 1120px;
+      --transition: 220ms cubic-bezier(.2,.8,.2,1);
+    }
+
+    /* Sem ligaturas: o aluno precisa ver <- como se digita, e não uma seta. */
+    * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; font-variant-ligatures: none; }
+    [hidden] { display: none !important; }
+
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at top left, rgba(34, 197, 94, 0.08), transparent 24%),
+        radial-gradient(circle at 90% 20%, rgba(14, 165, 233, 0.08), transparent 20%),
+        linear-gradient(180deg, #fcfefe 0%, #f8fafc 30%, #f4f8fb 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+      pointer-events: none;
+    }
+
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #0284c7; outline-offset: 3px; }
+    h1:focus, h2:focus { outline: none; }
+
+    .container {
+      width: min(var(--container), calc(100% - 32px));
+      margin: 0 auto;
+      padding-bottom: 40px;
+      position: relative;
+    }
+
+    /* Topo */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #fcfefe;
+    }
+    .topbar > div {
+      width: min(var(--container), calc(100% - 32px));
+      margin: 0 auto;
+      padding: 12px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .back-link {
+      margin-right: auto;
+      padding: 10px 0;
+      color: var(--text-soft);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .back-link:hover { color: var(--text); }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-soft);
+      font-weight: 700;
+    }
+    .chip b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .chip .fa-star { color: var(--star); }
+    .chip .fa-fire { color: #ea580c; }
+    button.chip:hover { border-color: rgba(34, 197, 94, .5); }
+
+    /* Título e mapa de fases */
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 14px 28px;
+      margin: 14px 0 18px;
+    }
+    h1, h2 {
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      text-wrap: balance;
+    }
+    h1 { font-size: clamp(2rem, 4vw, 2.8rem); }
+    .hero p { color: var(--text-soft); margin-top: 6px; }
+    .hero nav { flex: 0 0 auto; max-width: 100%; }
+    .mapa li { flex: none; }
+    .mapa { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+    .mapa button {
+      width: 52px;
+      height: 58px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: #fff;
+      box-shadow: var(--shadow-sm);
+      font-weight: 800;
+      line-height: 1.2;
+      transition: var(--transition);
+    }
+    .mapa button:hover { transform: translateY(-2px); }
+    .mapa small { display: block; font-size: 10px; letter-spacing: 1px; color: #cbd5e1; }
+    .mapa small i { font-style: normal; color: var(--star); }
+    .mapa .feita { background: #dcfce7; color: #14532d; }
+    .mapa .atual { border: 2px solid var(--primary-hover); }
+
+    /* Palco */
+    .jogo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .card {
+      background: rgba(255, 255, 255, .95);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 22px;
+    }
+    .palco { padding: 0; overflow: hidden; }
+    .palco svg { display: block; width: 100%; height: auto; }
+    .palco text { font-family: "Space Grotesk", "Inter", sans-serif; font-weight: 700; }
+    .controles { padding: 18px 22px 22px; }
+
+    #boca { d: path("M-13 0 Q0 6 13 0"); }
+    .certa #boca { d: path("M-15 -2 Q0 17 15 -2"); }
+    .errada #boca { d: path("M-13 5 Q0 -5 13 5"); }
+    #luz { fill: #fbbf24; }
+    #carimbo { opacity: 0; transform-box: fill-box; transform-origin: center; }
+    .certa #carimbo { opacity: 1; animation: carimbar .4s cubic-bezier(.3, 1.5, .5, 1); }
+    @keyframes carimbar { from { opacity: 0; transform: scale(2.4); } }
+    .ficha.mudou rect:first-child { stroke: #f97316; stroke-width: 4; }
+    #lampada { fill: #cbd5e1; }
+    .ligada #lampada { fill: #facc15; }
+    .certa #lampada { fill: #4ade80; }
+    .errada #lampada { fill: #f87171; }
+    .palco, .retorno { scroll-margin: 116px 0 20px; }
+    .palco .valor, .palco .etiqueta { font-family: "JetBrains Mono", monospace; }
+
+    .codigo {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 18px;
+      padding: 14px 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 1rem;
+      line-height: 1.5;
+      list-style: none;
+      overflow-x: auto;
+    }
+    .codigo li { padding: 3px 12px; border-radius: 10px; white-space: pre; border-left: 4px solid transparent; }
+    .codigo .agora { background: #14532d; border-left-color: #4ade80; color: #fff; }
+    .codigo .nada { color: #94a3b8; white-space: normal; }
+    .pedido {
+      position: relative;
+      margin-bottom: 14px;
+      padding: 12px 16px;
+      border-radius: 18px;
+      background: #fef9c3;
+      color: #422006;
+      font-weight: 600;
+    }
+    .pedido::before { content: ""; position: absolute; left: 13%; top: -11px; border: 12px solid transparent; border-top: 0; border-bottom-color: #fef9c3; }
+    .codigo .pulada { opacity: .45; text-decoration: line-through; }
+    .codigo.conta { margin-top: 10px; background: #14532d; }
+    .origem { margin-top: 10px; font-weight: 700; color: var(--text-soft); }
+    .origem + .codigo.conta { margin-top: 4px; }
+    .codigo.conta .falhou { background: #7f1d1d; border-left-color: #fca5a5; }
+    #controles .codigo li, .conta li { white-space: pre-wrap; overflow-wrap: anywhere; }
+    #controles .conta { font-size: .92rem; padding: 8px; }
+    #controles .conta li { padding: 2px 10px; }
+    #codigo { font-size: .95rem; padding: 10px 8px; }
+    #codigo li { padding: 1px 12px 1px 3.1em; text-indent: -2.3em; }
+    #codigo { counter-reset: linha; }
+    #codigo li { counter-increment: linha; }
+    #codigo li::before { content: counter(linha); display: inline-block; width: 1.6em; margin-right: .7em; color: #94a3b8; text-align: right; text-indent: 0; }
+    #codigo .foco { background: #1e3a8a; }
+    #codigo .trocada { border-left-color: #facc15; }
+
+    /* Folha do teste de mesa */
+    .mesa { margin-top: 14px; border: 1px solid #cbd5e1; border-radius: 16px; overflow: hidden; background: #fff; list-style: none; }
+    .mesa li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 5px 12px; border-top: 1px solid #e2e8f0; min-height: 46px; }
+    .mesa li:first-child { border-top: 0; }
+    .mesa .dada { background: #f8fafc; }
+    .mesa code { flex: 1 1 190px; font-family: "JetBrains Mono", monospace; font-size: .86rem; font-variant-ligatures: none; color: #0f172a; }
+    .mesa code b { display: inline-block; width: 1.5em; color: #64748b; font-weight: 500; }
+    .mesa .cels { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; }
+    .cel { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; font-weight: 600; color: var(--text-soft); }
+    .cel b, .cel input { width: 54px; min-height: 36px; border-radius: 10px; text-align: center; font: 700 1rem "JetBrains Mono", monospace; color: #0f172a; }
+    .cel b { display: inline-flex; align-items: center; justify-content: center; width: 40px; }
+    .cel input { border: 2px solid #94a3b8; background: #fff; }
+    .cel input.boa { border-color: #16a34a; background: #dcfce7; }
+    .cel input.ma { border-color: #dc2626; background: #fee2e2; }
+    .seg { min-height: 36px; padding: 4px 11px; border: 1px solid #94a3b8; border-bottom-width: 3px; border-radius: 10px; background: #fff; font-size: .84rem; font-weight: 700; }
+    .seg[aria-pressed="true"] { background: var(--primary-active); border-color: #14532d; color: #fff; }
+    .seg.ma[aria-pressed="true"] { background: #b91c1c; border-color: #7f1d1d; }
+    .segs { display: inline-flex; gap: 6px; }
+    .opcao.linha { font-family: "JetBrains Mono", monospace; font-size: .92rem; white-space: pre-wrap; }
+    @media (max-width: 480px) {
+      #controles .codigo { font-size: .92rem; }
+      .mesa code { flex-basis: 100%; }
+      .mesa li { padding: 8px 10px; }
+      .mesa .cels { justify-content: flex-start; }
+      .cel input, .seg { min-height: 44px; }
+    }
+    .mono { font-family: "JetBrains Mono", monospace; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 50px;
+      padding: 12px 22px;
+      border: 0;
+      border-radius: 999px;
+      font-weight: 800;
+      transition: var(--transition);
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #34d399); color: #052e16; box-shadow: 0 14px 28px rgba(34, 197, 94, .22); }
+    .btn-secondary { background: #fff; color: var(--text-soft); border: 1px solid #cbd5e1; }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn:disabled, .opcao:disabled { cursor: not-allowed; }
+    .btn:disabled { opacity: .55; box-shadow: none; }
+    .acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    /* Missão */
+    .tag {
+      display: inline-block;
+      background: rgba(34, 197, 94, .1);
+      color: var(--primary-active);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: .9rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    h2 { font-size: 1.6rem; margin-bottom: 8px; }
+    .missao p { color: var(--text-soft); }
+    .rotulo { font-weight: 800; margin: 18px 0 8px; }
+    .testes { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+    .testes li {
+      background: #f1f5f9;
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 500;
+    }
+    .testes .vazio { font-family: inherit; color: var(--text-muted); }
+    .opcoes { display: grid; gap: 8px; }
+    .opcao {
+      width: 100%;
+      min-height: 48px;
+      text-align: left;
+      padding: 10px 16px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      font-weight: 600;
+      transition: var(--transition);
+    }
+    .opcao:hover:not(:disabled) { border-color: var(--primary-hover); background: #f0fdf4; }
+    .opcao.nao { color: var(--text-muted); background: #f8fafc; text-decoration: line-through; }
+    .opcao.sim, .opcao.marcada { background: #dcfce7; border-color: var(--primary-hover); color: #14532d; }
+    .tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tres .opcao { text-align: center; padding: 10px 2px; font-size: .92rem; }
+    .item {
+      text-align: center;
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 1.35rem;
+      padding: 18px;
+      margin-bottom: 10px;
+      border-radius: var(--radius-md);
+      background: #f0fdf4;
+    }
+    .item small { display: block; font-family: "Inter", sans-serif; font-weight: 600; font-size: .9rem; color: var(--text-muted); }
+
+    .retorno { margin-top: 16px; padding: 14px 16px; border-radius: var(--radius-md); background: #f1f5f9; }
+    .retorno.bom { background: #dcfce7; color: #14532d; }
+    .retorno.ruim { background: #fee2e2; color: #7f1d1d; }
+    .missao .retorno p { color: inherit; }
+    .estrelas { font-size: 1.9rem; line-height: 1.2; color: #94a3b8; }
+    .estrelas i { font-style: normal; display: inline-block; color: var(--star); animation: pular .45s backwards cubic-bezier(.2, 1.6, .4, 1); }
+    .estrelas i:nth-child(2) { animation-delay: .15s; }
+    .estrelas i:nth-child(3) { animation-delay: .3s; }
+    @keyframes pular { from { transform: scale(0) rotate(-40deg); } }
+
+    /* Resultado */
+    .final { max-width: 780px; margin: 0 auto; text-align: center; padding: 32px 24px; }
+    .final > p { color: var(--text-soft); }
+    .numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+    .numeros div { background: #f0fdf4; border-radius: var(--radius-md); padding: 14px 6px; }
+    .numeros strong { display: block; font-family: "Space Grotesk", sans-serif; font-size: 1.9rem; line-height: 1.2; }
+    .lista { list-style: none; text-align: left; }
+    .lista li { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 11px 4px; border-top: 1px solid var(--border); }
+    .lista b { flex: 1 1 200px; }
+    .lista .fez { color: #b45309; }
+    .final .acoes { justify-content: center; }
+
+    dialog {
+      margin: auto;
+      width: min(430px, calc(100% - 32px));
+      border: 0;
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, .3);
+    }
+    dialog::backdrop { background: rgba(15, 23, 42, .5); }
+
+    .confete { position: fixed; z-index: 20; width: 10px; height: 14px; border-radius: 3px; pointer-events: none; }
+
+    @media (min-width: 861px) {
+      .palco { position: sticky; top: 84px; }
+
+    }
+    @media (max-width: 860px) {
+      .jogo { grid-template-columns: minmax(0, 1fr); }
+      .chip .extra { display: none; }
+    }
+    @media (max-width: 520px) {
+      .card:not(.palco) { padding: 18px; }
+      .controles { padding: 14px 16px 18px; }
+      .mapa { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; width: 100%; }
+      .mapa button { width: 100%; border-radius: 12px; }
+      .mapa small { letter-spacing: -1px; font-size: 8px; }
+      .topbar > div { gap: 6px; padding: 8px 0; }
+      .back-link { flex-basis: 100%; padding: 2px 0; }
+      .chip { padding: 6px 11px; gap: 6px; font-size: .88rem; }
+      .hero { margin-top: 8px; }
+      .hero nav { width: 100%; }
+      .hero p { font-size: .95rem; }
+      .tres { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <a class="back-link" href="objetos.html">← Voltar aos objetos</a>
+      <span class="chip" title="Pontos"><i class="fas fa-bolt" aria-hidden="true"></i><b id="pontos">0</b> pontos</span>
+      <span class="chip" title="Fases seguidas sem errar"><i class="fas fa-fire" aria-hidden="true"></i><b id="seq">0</b><span class="extra">seguidas</span></span>
+      <button class="chip" id="som" type="button"></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero">
+      <div>
+        <h1>Detetive da Mesa</h1>
+        <p>Siga o programa linha por linha e descubra o que aconteceu com cada variável.</p>
+      </div>
+      <nav aria-label="Fases do jogo"><ol class="mapa" id="mapa"></ol></nav>
+    </div>
+
+    <div class="jogo" id="jogo">
+      <section class="card palco" id="palco" aria-label="Sala do detetive">
+        <svg viewBox="0 0 640 300" role="img" id="cena">
+          <defs>
+            <linearGradient id="parede" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcefe6" /><stop offset="1" stop-color="#f3fbf6" /></linearGradient>
+            <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ade80" /><stop offset="1" stop-color="#16a34a" /></linearGradient>
+          </defs>
+          <rect width="640" height="300" fill="url(#parede)" />
+          <rect y="262" width="640" height="38" fill="#cbd5e1" /><path d="M0 262h640" stroke="#94a3b8" stroke-width="2" />
+          <rect x="208" y="12" width="420" height="168" rx="10" fill="#8a5a33" /><rect x="217" y="21" width="402" height="150" rx="5" fill="#e3bd8b" />
+          <g fill="#c99a63" opacity=".6"><circle cx="240" cy="150" r="2" /><circle cx="318" cy="36" r="2" /><circle cx="462" cy="158" r="2" /><circle cx="590" cy="60" r="2" /><circle cx="402" cy="44" r="2" /><circle cx="560" cy="150" r="2" /></g>
+          <g id="painel"></g>
+          <g id="carimbo"><g transform="translate(0 7) rotate(-3 418 140)"><rect x="300" y="119" width="236" height="42" rx="8" fill="#fff" opacity=".92" stroke="#dc2626" stroke-width="5" /><text x="418" y="149" text-anchor="middle" font-size="25" fill="#dc2626">CASO RESOLVIDO</text></g></g>
+          <rect x="196" y="222" width="456" height="16" rx="5" fill="#a16b3a" /><path d="M214 238v58M622 238v58" stroke="#7c4f28" stroke-width="13" /><rect x="430" y="238" width="150" height="30" rx="4" fill="#8a5a33" /><circle cx="505" cy="253" r="4" fill="#facc15" />
+          <path d="M264 222l14-24h92l10 24z" fill="#fff" stroke="#cbd5e1" stroke-width="2" /><path d="M284 205h76M281 212h84M304 199l-6 22M336 199l3 22" stroke="#94a3b8" stroke-width="2" /><path d="M392 218l34-12" stroke="#f97316" stroke-width="6" stroke-linecap="round" />
+          <rect x="466" y="197" width="26" height="25" rx="5" fill="#2563eb" /><path d="M492 203q13 0 11 8t-12 6" fill="none" stroke="#2563eb" stroke-width="5" /><path d="M474 191q-4-6 0-11M483 191q-4-6 0-11" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" />
+          <path d="M556 222h42M577 222v-22l-20-14" fill="none" stroke="#334155" stroke-width="6" stroke-linecap="round" /><path d="M538 194l16-18 14 12-16 14z" fill="#16a34a" /><path d="M540 199l-22 23h42l-6-18z" fill="#fef08a" opacity=".55" />
+
+          <path d="M95 84v14" stroke="#334155" stroke-width="6" /><rect x="10" y="8" width="172" height="80" rx="12" fill="#334155" /><rect x="17" y="15" width="158" height="66" rx="7" fill="#0f172a" />
+          <text x="26" y="31" font-size="12" fill="#94a3b8">TELA</text><g id="tela"></g>
+
+          <ellipse cx="95" cy="284" rx="62" ry="7" fill="#5fae7d" opacity=".5" />
+          <g id="robo" transform="translate(-223 42)">
+            <circle cx="290" cy="230" r="12" fill="#334155" /><circle cx="346" cy="230" r="12" fill="#334155" />
+            <rect x="262" y="88" width="112" height="140" rx="28" fill="url(#metal)" />
+            <path d="M370 176q22-2 24-24" fill="none" stroke="#15803d" stroke-width="10" stroke-linecap="round" />
+            <path d="M284 88q2-24 34-24t34 24z" fill="#a16207" /><path d="M283 82h70v7h-70z" fill="#713f12" /><path d="M262 90q56-13 112 0-6 9-56 9t-56-9z" fill="#854d0e" /><circle id="lampada" cx="318" cy="70" r="9" stroke="#166534" stroke-width="4" />
+
+            <path d="M396 150l8-12" stroke="#7c2d12" stroke-width="7" stroke-linecap="round" /><circle cx="413" cy="123" r="16" fill="#e0f2fe" fill-opacity=".75" stroke="#334155" stroke-width="5" /><path d="M404 119q3-7 10-7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" />
+            <path d="M274 116q2-13 18-13h42" fill="none" stroke="#bbf7d0" stroke-width="5" stroke-linecap="round" opacity=".8" />
+            <circle cx="298" cy="121" r="15" fill="#fff" /><circle cx="338" cy="121" r="15" fill="#fff" />
+            <circle cx="301" cy="123" r="7" fill="#0f172a" /><circle cx="341" cy="123" r="7" fill="#0f172a" />
+            <path id="boca" transform="translate(318 148)" d="M-13 0 Q0 6 13 0" fill="none" stroke="#052e16" stroke-width="5" stroke-linecap="round" />
+            <rect x="286" y="176" width="64" height="26" rx="8" fill="#14532d" /><circle cx="302" cy="189" r="4" fill="#4ade80" /><circle cx="318" cy="189" r="4" fill="#facc15" /><circle cx="334" cy="189" r="4" fill="#4ade80" />
+          </g>
+        </svg>
+        <div class="controles" id="controles"></div>
+      </section>
+      <section class="card missao" id="missao"></section>
+    </div>
+    <section class="card final" id="final" hidden></section>
+  </main>
+
+  <dialog id="dialogo" aria-labelledby="dialogoTitulo">
+    <h2 id="dialogoTitulo">Começar com novo jogador?</h2>
+    <p>Os pontos e as estrelas guardados neste navegador serão apagados.</p>
+    <form method="dialog" class="acoes">
+      <button class="btn btn-secondary" value="nao">Cancelar</button>
+      <button class="btn btn-primary" value="sim">Começar do zero</button>
+    </form>
+  </dialog>
+
+  <script>
+  {
+    // ---------- Fases ----------
+    // Tipos: mesa (preencher o valor de cada variável, linha por linha) e culpada (achar a linha com erro).
+    // Em mesa, "dadas" é quantas linhas já vêm preenchidas. As respostas são calculadas ao executar o código.
+    // Em culpada, "conserto" troca a linha errada, e o programa roda corrigido.
+    const FASES = [
+      {
+        tipo: "mesa", titulo: "Primeira pista", assunto: "Seguir linha por linha", dadas: 1,
+        pedido: "Quantos pontos aparecem na tela no final?",
+        texto: "Preencha quanto vale cada variável logo depois de cada linha.",
+        aviso: "Teste de mesa é fazer o papel do computador: executar uma linha de cada vez e anotar os valores.",
+        codigo: ["pontos <- 5", "bonus <- 3", "pontos <- pontos + bonus", "escreval(pontos)"],
+        dica: "Na linha 3, faça a conta com os valores da linha 2. Só pontos muda.",
+        fim: "Só muda a variável que está à esquerda da seta. O bonus foi usado na conta, mas continuou valendo 3."
+      },
+      {
+        tipo: "mesa", titulo: "O valor que sumiu", assunto: "A mesma variável de novo", dadas: 1,
+        pedido: "A variável x começa com 4. Com quanto ela termina?",
+        texto: "A mesma variável aparece dos dois lados da seta. Primeiro o computador faz a conta com o valor atual. Depois guarda o resultado.",
+        codigo: ["x <- 4", "x <- x * 2", "x <- x - 1", "escreval(x)"],
+        dica: "Na linha 3, x já não vale 4. Use o valor que você anotou na linha 2.",
+        fim: "Cada linha usa o valor mais recente. O 4 foi apagado na linha 2, e o 8 foi apagado na linha 3."
+      },
+      {
+        tipo: "culpada", titulo: "A conta da pizza", assunto: "Achar a linha errada", esperado: 10, mostrou: 27,
+        pedido: "Três amigos dividiram 30 reais. Cada um deveria pagar 10, mas apareceu 27. Qual linha tem o erro?",
+        texto: "Faça o teste de mesa de cabeça e compare com o que deveria acontecer. O valor estranho nasce em alguma linha.",
+        codigo: ["total <- 30", "pessoas <- 3", "cada <- total - pessoas", "escreval(cada)"], conserto: [2, "cada <- total / pessoas"],
+        erros: { 0: "A conta foi mesmo de 30 reais. Essa linha está certa.", 1: "Eram três amigos. Essa linha está certa.", 3: "Essa linha só mostra o valor de cada. O 27 já estava guardado antes dela." },
+        dica: "Em qual linha o número 27 aparece pela primeira vez?",
+        fim: "30 - 3 dá 27. Para dividir, o sinal certo é a barra. O erro estava na conta, não na linha que mostrou o resultado."
+      },
+      {
+        tipo: "mesa", titulo: "A troca que falhou", assunto: "Ordem das linhas", dadas: 2,
+        pedido: "Alguém tentou trocar os valores de a e b. O que aconteceu de verdade?",
+        texto: "Não adivinhe a intenção do programa. Anote o que cada linha realmente faz.",
+        codigo: ["a <- 2", "b <- 9", "a <- b", "b <- a", "escreval(b)"],
+        dica: "Depois da linha 3, quanto vale a? É esse valor que a linha 4 vai usar.",
+        fim: "O 2 se perdeu na linha 3, quando a recebeu o valor de b. No fim, as duas variáveis ficaram com 9."
+      },
+      {
+        tipo: "mesa", titulo: "A troca que deu certo", assunto: "Variável auxiliar", dadas: 2,
+        pedido: "Agora há uma terceira variável, aux. A troca funciona?",
+        texto: "A variável aux guarda uma cópia antes que o valor seja apagado. Siga as três variáveis.",
+        codigo: ["a <- 2", "b <- 9", "aux <- a", "a <- b", "b <- aux", "escreval(b)"],
+        dica: "Em cada linha, só muda a variável que está à esquerda da seta.",
+        fim: "O 2 ficou guardado em aux e voltou em b. É assim que se trocam os valores de duas variáveis."
+      },
+      {
+        tipo: "mesa", titulo: "Caminho pulado", assunto: "Teste de mesa com se", dadas: 2,
+        pedido: "A pessoa tem 20 reais e quer comprar um lanche de 15. Quanto sobra?",
+        texto: "Com se, algumas linhas não são executadas. Diga o resultado da condição e marque quais linhas o programa executa e quais ele pula.",
+        codigo: ["saldo <- 20", "preco <- 15", "se saldo >= preco entao", "   saldo <- saldo - preco", "senao", '   escreval("Falta dinheiro")', "fimse", "escreval(saldo)"],
+        dica: "Se a condição der V, o programa executa o entao e pula o senao.",
+        fim: "Linha pulada não muda nada. Por isso, no teste de mesa, a condição vem antes dos valores."
+      },
+      {
+        tipo: "culpada", titulo: "Desconto perdido", assunto: "Erro na condição", esperado: 90, mostrou: 100,
+        pedido: "A loja dá 10 reais de desconto a partir de 100 reais. A compra foi de 100, mas apareceu 100 em vez de 90. Qual linha tem o erro?",
+        texto: "O programa não trava nem avisa nada. Ele só dá a resposta errada em um caso. Encontre a linha culpada.",
+        codigo: ["compra <- 100", "se compra > 100 entao", "   compra <- compra - 10", "fimse", "escreval(compra)"], conserto: [1, "se compra >= 100 entao"],
+        erros: { 0: "A compra foi mesmo de 100 reais. Essa linha está certa.", 2: "A conta do desconto está certa. O problema é que essa linha foi pulada. Por quê?", 4: "Essa linha só mostra o valor. O desconto já deveria ter acontecido antes." },
+        dica: "“A partir de 100” inclui o 100. Teste a condição com esse valor.",
+        fim: "100 > 100 é FALSO, então o desconto foi pulado. Com >=, o 100 entra. Erros assim aparecem quando testamos o valor do limite."
+      },
+      {
+        tipo: "mesa", titulo: "O caso final", assunto: "Teste de mesa completo", dadas: 2,
+        pedido: "Quem chega a 50 pontos ganha uma vida, e quem não chega perde uma. Com quantas vidas o jogador termina?",
+        texto: "Use tudo o que você aprendeu: contas, condição e linhas puladas.",
+        codigo: ["vidas <- 3", "pontos <- 40", "pontos <- pontos + 5", "se pontos >= 50 entao", "   vidas <- vidas + 1", "   pontos <- pontos - 50", "senao", "   vidas <- vidas - 1", "fimse", "escreval(vidas)"],
+        dica: "Depois da linha 3, pontos vale 45. Isso chega a 50?",
+        fim: "Você executou o programa inteiro sem computador. Quando um programa seu der errado, faça o mesmo para achar o problema."
+      }
+    ];
+
+    // ---------- Estado ----------
+    const $ = id => document.getElementById(id);
+    const CHAVE = "trilha_detetive_mesa_v1", CHAVE_SOM = "trilha_som";
+    const semMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ler = c => { try { return localStorage.getItem(c); } catch { return null; } };
+    const gravar = (c, v) => { try { localStorage.setItem(c, v); } catch { /* segue sem guardar */ } };
+
+    const nova = () => ({ cel: {}, ver: {}, erros: 0, erradas: [], dica: false, ok: false, passos: [], msg: null, ganho: null });
+    const zerado = () => ({ fase: 0, seq: 0, melhor: 0, notas: FASES.map(() => null), rodada: FASES.map(nova) });
+    let S;
+    try { S = JSON.parse(ler(CHAVE)); } catch { S = null; }
+    if (!S || S.rodada?.length !== FASES.length || S.notas?.length !== FASES.length || !(S.fase >= 0 && S.fase <= FASES.length)) S = zerado();
+    let som = ler(CHAVE_SOM) !== "nao";
+    let ocupada = false;   // o programa está sendo executado passo a passo
+    let vez = 0;           // muda ao trocar de fase e cancela animações antigas
+
+    const salvar = () => gravar(CHAVE, JSON.stringify(S));
+    const fase = () => FASES[S.fase];
+    const R = () => S.rodada[S.fase];
+    const espera = ms => new Promise(r => setTimeout(r, semMovimento ? 0 : ms));
+    const pontos = () => S.notas.reduce((t, n) => t + (n?.pontos || 0), 0);
+    const estrelas = () => S.notas.reduce((t, n) => t + (n?.estrelas || 0), 0);
+    const desenhaEstrelas = n => "<i>★</i>".repeat(n) + "☆".repeat(3 - n);
+
+    // ---------- Som (gerado no navegador, sem arquivos) ----------
+    let audio;
+    function tocar(notas, tipo = "sine", volume = .12) {
+      if (!som) return;
+      try {
+        audio ??= new (window.AudioContext || window.webkitAudioContext)();
+        audio.resume();
+        notas.forEach(([freq, inicio, dur]) => {
+          const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + inicio;
+          o.type = tipo; o.frequency.value = freq;
+          g.gain.setValueAtTime(volume, t);
+          g.gain.exponentialRampToValueAtTime(.001, t + dur);
+          o.connect(g).connect(audio.destination);
+          o.start(t); o.stop(t + dur);
+        });
+      } catch { /* sem áudio, o jogo continua */ }
+    }
+    const SONS = {
+      certo: () => tocar([[523, 0, .16], [659, .1, .16], [784, .2, .16], [1047, .3, .35]]),
+      erro: () => tocar([[220, 0, .16], [165, .14, .26]], "triangle", .16),
+      final: () => tocar([[523, 0, .18], [659, .13, .18], [784, .26, .18], [1047, .39, .3], [784, .6, .15], [1047, .74, .6]])
+    };
+    function mostrarSom() {
+      $("som").innerHTML = `<i class="fas fa-volume-${som ? "up" : "mute"}" aria-hidden="true"></i>Som ${som ? "ligado" : "desligado"}`;
+      $("som").setAttribute("aria-pressed", som);
+    }
+    $("som").onclick = () => { som = !som; gravar(CHAVE_SOM, som ? "sim" : "nao"); mostrarSom(); };
+
+    // ---------- Programa ----------
+    const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const COMPARA = { ">": (a, b) => a > b, "<": (a, b) => a < b, ">=": (a, b) => a >= b, "<=": (a, b) => a <= b, "=": (a, b) => a === b, "<>": (a, b) => a !== b };
+
+    const VF = b => b ? "VERDADEIRO" : "FALSO";
+
+    const eSe = l => l.trim().startsWith("se ");
+    const pergunta = l => l.trim().replace(/^se (.+) entao$/, "$1");
+    // Acha o senao ou o fimse que pertence ao bloco aberto na linha i, passando por cima dos se de dentro.
+    function parDe(linhas, i, alvos) {
+      for (let j = i + 1, dentro = 0; j < linhas.length; j++) {
+        const l = linhas[j].trim();
+        if (!dentro && alvos.includes(l)) return j;
+        if (eSe(l)) dentro++; else if (l === "fimse") dentro--;
+      }
+    }
+
+    // Resolve um lado da atribuição: um número, uma variável ou uma conta com duas partes.
+    const vale = (t, mem) => /^\d+$/.test(t) ? +t : mem[t];
+    const CONTAS = { "+": (a, b) => a + b, "-": (a, b) => a - b, "*": (a, b) => a * b, "/": (a, b) => a / b };
+
+    // Executa o código e devolve um passo por ação: texto, linha, memória, linhas puladas, tela e respostas dos se.
+    function executar(linhas) {
+      const mem = {}, puladas = [], tela = [], passos = [], respostas = {};
+      const foto = (linha, texto) => passos.push({ linha, texto, mem: { ...mem }, puladas: [...puladas], tela: [...tela], respostas: { ...respostas } });
+      const pular = (de, ate) => { for (let j = de; j < ate; j++) puladas.push(j); };
+      for (let i = 0; i < linhas.length; i++) {
+        const l = linhas[i].trim();
+        let m;
+        if (m = l.match(/^(\w+) <- (\w+)(?: ([-+*/]) (\w+))?$/)) {
+          const a = vale(m[2], mem), b = m[3] && vale(m[4], mem);
+          mem[m[1]] = m[3] ? CONTAS[m[3]](a, b) : a;
+          foto(i, `Linha ${i + 1}: ${m[1]} recebe ${m[3] ? `${a} ${m[3]} ${b}, que dá ${mem[m[1]]}` : /^\d/.test(m[2]) ? a : `o valor de ${m[2]}, que é ${a}`}`);
+        }
+        else if (m = l.match(/^se (\w+) (\S+) (\w+) entao$/)) {
+          const a = vale(m[1], mem), b = vale(m[3], mem), sim = COMPARA[m[2]](a, b), fim = parDe(linhas, i, ["senao", "fimse"]);
+          respostas[i] = sim;
+          foto(i, `Linha ${i + 1}: ${m[1]} vale ${a}${/^\d/.test(m[3]) ? "" : ` e ${m[3]} vale ${b}`} → ${a} ${m[2]} ${b} é ${VF(sim)}`);
+          if (!sim) { pular(i + 1, fim); i = fim; } // continua depois da linha do senao
+        }
+        else if (l === "senao") { const fim = parDe(linhas, i, ["fimse"]); pular(i, fim); i = fim; }
+        else if (m = l.match(/^escreval\((?:"(.+)"|(\w+))\)$/)) { tela.push(m[1] ?? String(mem[m[2]])); foto(i, `Linha ${i + 1}: na tela aparece ${tela.at(-1)}`); }
+      }
+      return passos;
+    }
+
+    // ---------- Folha do teste de mesa ----------
+    const variaveis = f => [...new Set(f.codigo.map(l => l.trim().match(/^(\w+) <-/)?.[1]).filter(Boolean))];
+    const dentroDeSe = (f, i) => f.codigo[i].startsWith(" ");
+    // Monta as linhas da folha com as respostas certas. Cada campo tem uma chave: "linha.variável", "linha.se", "linha.pula" ou "linha.tela".
+    function folha(f) {
+      const passos = executar(f.codigo), vars = variaveis(f), certo = {}, linhas = [];
+      f.codigo.forEach((cod, i) => {
+        const l = cod.trim(), p = passos.find(x => x.linha === i), atribui = l.match(/^(\w+) <-/)?.[1], campos = [];
+        if (l === "senao" || l === "fimse") return;
+        if (eSe(l)) { certo[`${i}.se`] = p.respostas[i] ? "V" : "F"; campos.push("se"); }
+        else {
+          if (dentroDeSe(f, i)) certo[`${i}.pula`] = p ? "executa" : "pula";
+          if (atribui) vars.filter(v => f.codigo.findIndex(c => c.trim().startsWith(v + " <-")) <= i).forEach(v => { campos.push(v); if (p) certo[`${i}.${v}`] = String(p.mem[v]); });
+          else if (!l.includes('"')) { campos.push("tela"); if (p) certo[`${i}.tela`] = p.tela.at(-1); }
+        }
+        linhas.push({ i, l, campos, dada: i < f.dadas, opcional: dentroDeSe(f, i) });
+      });
+      return { linhas, certo };
+    }
+    // Campos que precisam de resposta agora. Os valores de uma linha marcada como pulada não contam.
+    const pedidos = (f, r) => folha(f).linhas.filter(x => !x.dada).flatMap(x => [...(x.opcional ? [`${x.i}.pula`] : []), ...(x.opcional && r.cel[`${x.i}.pula`] !== "executa" ? [] : x.campos.map(c => `${x.i}.${c}`))]);
+    const igual = (dado, certo) => /[A-Za-z]/.test(certo) ? dado === certo : dado !== "" && Number(dado.replace(",", ".")) === Number(certo);
+
+    function desenharMesa() {
+      const f = fase(), r = R(), { linhas, certo } = folha(f);
+      const cor = k => k in r.ver ? (r.ver[k] ? "boa" : "ma") : "", trava = r.ok ? 'disabled data-fixo="1"' : "";
+      const seg = (k, itens, nome) => `<span class="segs" role="group" aria-label="${nome}">${itens.map(([v, t]) => `<button type="button" class="seg ${cor(k)}" data-cel="${k}" data-v="${v}" aria-pressed="${r.cel[k] === v}" ${trava}>${t}</button>`).join("")}</span>`;
+      return `<ol class="mesa" aria-label="Folha do teste de mesa">${linhas.map(({ i, l, campos, dada, opcional }) => {
+        const mostra = dada || !opcional || r.cel[`${i}.pula`] === "executa";
+        const cels = campos.map(c => {
+          const k = `${i}.${c}`;
+          if (c === "se") return `<span class="cel">A condição dá ${seg(k, [["V", "V"], ["F", "F"]], `Linha ${i + 1}: a condição dá verdadeiro ou falso`)}</span>`;
+          if (dada) return `<span class="cel">${c} <b>${certo[k]}</b></span>`;
+          return `<label class="cel">${c === "tela" ? "Tela" : c} <input type="text" inputmode="numeric" autocomplete="off" maxlength="5" class="${cor(k)}" data-cel="${k}" value="${esc(r.cel[k] ?? "")}" aria-label="Linha ${i + 1}: ${c === "tela" ? "o que aparece na tela" : `valor de ${c}`}" ${r.ver[k] === false ? 'aria-invalid="true"' : ""} ${trava}></label>`;
+        }).join("");
+        return `<li class="${dada ? "dada" : ""}"><code><b>${i + 1}</b>${esc(l)}</code><span class="cels">${opcional ? seg(`${i}.pula`, [["executa", "Executa"], ["pula", "Pula"]], `Linha ${i + 1}: o programa executa ou pula`) : ""}${mostra ? cels : ""}</span></li>`;
+      }).join("")}</ol>${r.ok ? "" : '<div class="acoes"><button type="button" class="btn btn-primary" id="conferir"><i class="fas fa-search" aria-hidden="true"></i>Conferir</button></div>'}`;
+    }
+    // Explica o primeiro campo errado sem entregar a resposta.
+    function porque(f, chave) {
+      const [n, campo] = chave.split("."), i = +n, l = f.codigo[i].trim(), m = l.match(/^(\w+) <- (.+)$/);
+      if (campo === "se") return `Linha ${i + 1}: troque cada variável pelo valor dela e responda a pergunta.`;
+      if (campo === "pula") return `Linha ${i + 1}: olhe a resposta da condição. Essa linha está no caminho do entao ou do senao?`;
+      if (campo === "tela") return `Linha ${i + 1}: na tela aparece o valor que a variável tem nesse momento. Veja a última anotação dela.`;
+      if (m[1] !== campo) return `Linha ${i + 1}: quem muda aqui é ${m[1]}. O valor de ${campo} continua o mesmo da linha de cima.`;
+      return /^\d+$/.test(m[2]) ? `Linha ${i + 1}: ${campo} recebe o número que está depois da seta.` : `Linha ${i + 1}: ${campo} recebe ${m[2]}. Use os valores de antes dessa linha.`;
+    }
+
+    // ---------- Sala do detetive ----------
+    // As fichas do quadro já mostram os valores dados. As outras ficam com "?" até o programa rodar.
+    const inicial = f => {
+      const dado = f.dadas ? executar(f.codigo)[f.dadas - 1].mem : {};
+      return Object.fromEntries(variaveis(f).map(v => [v, dado[v] ?? "?"]));
+    };
+    const consertado = f => f.codigo.map((l, i) => i === f.conserto?.[0] ? f.conserto[1] : l);
+    function desenharCena(passo) {
+      const f = fase(), culpada = f.tipo === "culpada" && !passo;
+      const base = f.tipo === "culpada" ? Object.fromEntries(variaveis(f).map(v => [v, "?"])) : inicial(f);
+      const fichas = Object.entries(culpada ? { "deveria ser": f.esperado, "apareceu": f.mostrou } : passo ? { ...Object.fromEntries(Object.keys(base).map(v => [v, "?"])), ...passo.mem } : base);
+      const mudou = passo && f.codigo[passo.linha].trim().match(/^(\w+) <-/)?.[1], n = fichas.length, x = i => 418 + (i - (n - 1) / 2) * 130;
+      $("painel").innerHTML = (n > 1 ? `<path d="M${x(0)} 42${fichas.slice(1).map((_, i) => `Q${(x(i) + x(i + 1)) / 2} 62 ${x(i + 1)} 42`).join("")}" fill="none" stroke="#dc2626" stroke-width="2.5"/>` : "") + fichas.map(([nome, v], i) =>
+        `<g class="ficha ${nome === mudou ? "mudou" : ""}" transform="rotate(${[-2, 2, -1][i]} ${x(i)} 80)"><rect x="${x(i) - 56}" y="38" width="112" height="80" rx="5" fill="#fffdf5" stroke="#d6c7a5" stroke-width="1.5"/><text class="valor" x="${x(i)}" y="66" text-anchor="middle" font-size="15" fill="#475569">${nome}</text><text class="valor" x="${x(i)}" y="102" text-anchor="middle" font-size="31" fill="${v === "?" ? "#94a3b8" : nome === "apareceu" ? "#dc2626" : "#0f172a"}">${v}</text><circle cx="${x(i)}" cy="42" r="6" fill="#dc2626"/></g>`).join("");
+      const tela = passo?.tela || (culpada ? [String(f.mostrou)] : []);
+      $("tela").innerHTML = tela.map(t => `<text class="valor" x="26" y="62" font-size="${t.length > 8 ? 17 : 30}" fill="#4ade80">${t}</text>`).join("");
+      $("cena").setAttribute("aria-label", `Sala do detetive: robô com lupa e um quadro de pistas. ${fichas.map(([a, v]) => `${a}: ${v === "?" ? "sem valor" : v}`).join(", ")}. Tela: ${tela.join(", ") || "vazia"}`);
+    }
+    const humor = h => { $("palco").classList.remove("certa", "errada"); if (h) $("palco").classList.add(h); };
+
+    function desenharPrograma(quantos) {
+      const f = fase(), r = R(), passos = r.passos.slice(0, quantos), passo = passos.at(-1);
+      // Quando a linha culpada é encontrada, o programa aparece e roda já corrigido.
+      const linhas = f.conserto && r.passos.length ? consertado(f) : f.codigo;
+      $("codigo").innerHTML = linhas.map((l, i) => `<li class="${passo?.linha === i ? "agora" : ""} ${passo?.puladas.includes(i) ? "pulada" : ""} ${l !== f.codigo[i] ? "trocada" : ""}">${esc(l)}</li>`).join("");
+      $("conta").hidden = !passos.length;
+      $("conta").innerHTML = passos.map(x => `<li class="${x === passo ? "agora" : ""}">${esc(x.texto)}</li>`).join("");
+      desenharCena(passo);
+    }
+    // Mostra a execução, um passo por vez. Devolve false se a fase mudou no caminho.
+    async function rodar(passos) {
+      const minha = vez, r = R();
+      r.passos = passos;
+      ocupada = true; travar(true); humor();
+      $("palco").classList.add("ligada");
+      $("palco").scrollIntoView({ block: "nearest" });
+      for (let i = 1; i <= passos.length; i++) {
+        desenharPrograma(i);
+        await espera(1200);
+        if (minha !== vez) { r.passos = []; return false; }
+      }
+      $("palco").classList.remove("ligada");
+      ocupada = false; travar(false);
+      return true;
+    }
+    function travar(t) { document.querySelectorAll("#controles button, #controles input, #missao .opcao, #missao .seg, #missao input, #conferir").forEach(e => { if (!e.dataset.fixo) e.disabled = t; }); }
+
+    function confete(qtd) {
+      if (semMovimento) return;
+      const cores = ["#22c55e", "#86efac", "#38bdf8", "#facc15", "#fb7185"];
+      for (let i = 0; i < qtd; i++) {
+        const e = document.createElement("span");
+        e.className = "confete";
+        e.style.cssText = `left:${Math.random() * 100}vw;top:-20px;background:${cores[i % 5]}`;
+        document.body.append(e);
+        const ms = 1300 + Math.random() * 1300;
+        e.animate([{ transform: "none" }, { transform: `translate(${Math.random() * 160 - 80}px, 105vh) rotate(${Math.random() * 900}deg)` }], { duration: ms, easing: "ease-in", fill: "forwards" });
+        setTimeout(() => e.remove(), ms);
+      }
+    }
+
+    // ---------- Pontuação ----------
+    function errou(msg) {
+      const r = R();
+      r.erros++; S.seq = 0;
+      r.msg = { tipo: "ruim", texto: msg };
+      SONS.erro(); desenhar(); humor("errada"); verRetorno();
+    }
+    const verRetorno = () => document.querySelector("#missao [aria-live] .retorno")?.scrollIntoView({ block: "nearest" });
+    function venceu() {
+      const r = R(), base = [100, 60, 30][r.erros] ?? 10;
+      const est = Math.max(1, 3 - r.erros - (r.dica ? 1 : 0));
+      const ganho = [["Resposta", base]];
+      if (r.dica) ganho.push(["Usou a dica", -10]);
+      S.seq = r.erros === 0 ? S.seq + 1 : 0;
+      S.melhor = Math.max(S.melhor, S.seq);
+      if (S.seq >= 2) ganho.push([`Sequência de ${S.seq}`, Math.min(30, (S.seq - 1) * 10)]);
+      const total = ganho.reduce((t, g) => t + g[1], 0), antes = S.notas[S.fase];
+      r.ok = true; r.msg = null; r.ganho = { itens: ganho, total, est };
+      // Ao repetir a fase, vale o melhor resultado.
+      S.notas[S.fase] = { pontos: Math.max(total, antes?.pontos || 0), estrelas: Math.max(est, antes?.estrelas || 0) };
+      SONS.certo(); desenhar(); humor("certa"); confete(45);
+      $("proxima")?.focus();
+    }
+
+    // ---------- Desenho da tela ----------
+    function desenhar() {
+      salvar();
+      $("pontos").textContent = pontos();
+      $("seq").textContent = S.seq;
+      $("mapa").innerHTML = FASES.map((f, i) => {
+        const n = S.notas[i]?.estrelas || 0;
+        return `<li><button type="button" data-fase="${i}" class="${S.notas[i] ? "feita" : ""} ${i === S.fase ? "atual" : ""}" ${i === S.fase ? 'aria-current="step"' : ""}
+          aria-label="Fase ${i + 1}: ${f.titulo}. ${S.notas[i] ? n + " de 3 estrelas" : "não concluída"}">${i + 1}<small>${"<i>★</i>".repeat(n)}${"★".repeat(3 - n)}</small></button></li>`;
+      }).join("");
+      const fim = S.fase === FASES.length;
+      $("jogo").hidden = fim; $("final").hidden = !fim;
+      if (fim) { $("missao").innerHTML = ""; return desenharFinal(); }
+      desenharControles(); desenharMissao();
+    }
+
+    function desenharControles() {
+      $("controles").innerHTML = `<p class="pedido">${esc(fase().pedido)}</p>
+        <ol class="codigo" id="codigo" aria-label="Código em Visualg" tabindex="0"></ol>
+        <ol class="codigo conta" id="conta" aria-label="Execução passo a passo" hidden></ol>`;
+    }
+
+    function desenharMissao() {
+      const f = fase(), r = R();
+      let h = `<span class="tag">Fase ${S.fase + 1} de ${FASES.length} · ${esc(f.assunto)}</span><h2 tabindex="-1" id="titulo">${f.titulo}</h2><p>${esc(f.texto)}</p>${f.aviso ? `<div class="retorno" id="aviso"><p>${esc(f.aviso)}</p></div>` : ""}`;
+      if (f.tipo === "mesa") h += desenharMesa();
+      else h += `<p class="rotulo">Qual é a linha culpada?</p><div class="opcoes">${f.codigo.map((l, i) => {
+        if (l.trim() === "fimse") return "";
+        const nao = r.erradas.includes(i), sim = r.ok && i === f.conserto[0];
+        return `<button type="button" class="opcao linha ${nao ? "nao" : ""} ${sim ? "sim" : ""}" data-op="${i}" ${nao || r.ok ? 'disabled data-fixo="1"' : ""}>${sim ? "✓ " : ""}${i + 1}  ${esc(l)}</button>`;
+      }).join("")}</div>`;
+
+      h += '<div aria-live="polite">';
+      if (r.msg) h += `<div class="retorno ${r.msg.tipo}"><p>${esc(r.msg.texto)}</p></div>`;
+      if (r.dica && !r.ok) h += `<div class="retorno"><p><strong>Dica:</strong> ${esc(f.dica)}</p></div>`;
+      if (r.ok) h += `<div class="retorno bom"><div class="estrelas" role="img" aria-label="${r.ganho.est} de 3 estrelas">${desenhaEstrelas(r.ganho.est)}</div>
+        <p><strong>Fase concluída: ${r.ganho.total} pontos</strong></p><p>${esc(f.fim)}</p>
+        <p style="margin-top:8px;font-size:.9rem">${r.ganho.itens.map(([n, p]) => `${n}: ${p > 0 ? "+" : "−"}${Math.abs(p)}`).join(" · ")}</p></div>`;
+      h += "</div><div class='acoes'>";
+      const ultima = S.fase === FASES.length - 1;
+      if (r.ok) h += `<button type="button" class="btn btn-primary" id="proxima">${ultima ? "Ver resultado" : "Próxima fase"}</button><button type="button" class="btn btn-secondary" id="refazer">Jogar de novo</button>`;
+      else h += `${r.dica ? "" : '<button type="button" class="btn btn-secondary" id="dica"><i class="fas fa-lightbulb" aria-hidden="true"></i>Dica (−10)</button>'}<button type="button" class="btn btn-secondary" id="proxima">${ultima ? "Ver resultado" : "Pular fase"}</button>`;
+      $("missao").innerHTML = h + "</div>";
+      desenharPrograma(r.passos.length);
+    }
+
+    function desenharFinal() {
+      const e = estrelas(), feitas = S.notas.filter(Boolean).length;
+      const nivel = e >= 22 ? "Mestre da Investigação" : e >= 16 ? "Craque da Investigação" : e >= 8 ? "Ajudante de Detetive" : "Aprendiz de Detetive";
+      $("final").innerHTML = `<span class="tag">Resultado</span><h2 tabindex="-1" id="titulo" style="font-size:2.2rem">${nivel}</h2>
+        <p>${feitas === FASES.length ? "Você concluiu todas as fases do Detetive da Mesa." : `Você concluiu ${feitas} de ${FASES.length} fases. Dá para voltar às que faltam quando quiser.`}</p>
+        <div class="numeros"><div><strong>${pontos()}</strong>pontos</div><div><strong>${e}/${FASES.length * 3}</strong>estrelas</div><div><strong>${S.melhor}</strong>melhor sequência</div></div>
+        <ul class="lista">${FASES.map((f, i) => { const n = S.notas[i]; return `<li><b>${i + 1}. ${esc(f.assunto)}</b><span class="${n ? "fez" : ""}">${n ? "★".repeat(n.estrelas) + "☆".repeat(3 - n.estrelas) : "Não respondida"}</span>${n?.estrelas === 1 ? "<span>Vale revisar</span>" : ""}</li>`; }).join("")}</ul>
+        <div class="acoes">${feitas < FASES.length ? '<button type="button" class="btn btn-primary" id="faltam">Jogar as que faltam</button>' : '<a class="btn btn-primary" style="text-decoration:none" href="objetos.html">Voltar aos objetos</a>'}
+        <button type="button" class="btn btn-secondary" id="novo">Novo jogador</button></div>`;
+    }
+
+    // ---------- Ações ----------
+    function ir(i) {
+      vez++; ocupada = false;
+      S.fase = i;
+      $("palco").classList.remove("ligada"); humor();
+      desenhar();
+      if (i < FASES.length && R().ok) humor("certa");
+      $("titulo").focus({ preventScroll: true });
+      scrollTo(0, 0);
+      if (i === FASES.length && S.notas.every(Boolean)) { SONS.final(); confete(120); }
+    }
+
+    async function acusar(i) {
+      const f = fase(), r = R();
+      if (i === f.conserto[0]) { r.msg = null; if (await rodar(executar(consertado(f)))) venceu(); return; }
+      r.erradas.push(i);
+      errou(f.erros[i]);
+    }
+
+    async function conferir() {
+      const f = fase(), r = R(), { certo } = folha(f), chaves = pedidos(f, r), vazias = chaves.filter(k => !(r.cel[k] ?? "").trim());
+      if (vazias.length) {
+        // Folha incompleta não tira pontos: é só um aviso.
+        r.msg = { tipo: "", texto: vazias.length === 1 ? "Falta preencher 1 campo." : `Faltam ${vazias.length} campos para preencher.` };
+        desenharMissao(); document.querySelector(`[data-cel="${vazias[0]}"]`).focus({ preventScroll: true }); return verRetorno();
+      }
+      // Se a linha foi marcada como executada, mas é pulada, os valores dela não são corrigidos.
+      r.ver = {};
+      chaves.filter(k => k in certo).forEach(k => { r.ver[k] = igual(r.cel[k].trim(), certo[k]); });
+      const ruim = chaves.find(k => r.ver[k] === false);
+      if (ruim) return errou(porque(f, ruim));
+      r.msg = null; desenharMissao();
+      if (await rodar(executar(f.codigo))) venceu();
+    }
+
+    const campos = () => [...document.querySelectorAll("#missao input[data-cel]")];
+    document.addEventListener("input", ev => {
+      const k = ev.target.dataset?.cel;
+      if (!k) return;
+      const r = R();
+      r.cel[k] = ev.target.value; delete r.ver[k];
+      ev.target.className = ""; ev.target.removeAttribute("aria-invalid");
+      salvar();
+    });
+    // Enter vai para o próximo campo e, no último, confere a folha.
+    document.addEventListener("keydown", ev => {
+      if (ev.key !== "Enter" || !ev.target.matches?.("#missao input[data-cel]")) return;
+      const todos = campos(), prox = todos[todos.indexOf(ev.target) + 1];
+      if (prox) prox.focus(); else if (!ocupada) conferir();
+    });
+    // A linha do campo em uso fica marcada no código.
+    document.addEventListener("focusin", ev => {
+      const k = ev.target.dataset?.cel;
+      document.querySelectorAll("#codigo li").forEach((li, i) => li.classList.toggle("foco", !!k && i === parseInt(k)));
+    });
+
+    document.addEventListener("click", ev => {
+      const b = ev.target.closest("button");
+      if (!b || b.disabled) return;
+      const d = b.dataset;
+      if (d.fase) return ir(+d.fase);
+      if (b.id === "proxima") return ir(S.fase + 1);
+      if (b.id === "faltam") return ir(S.notas.findIndex(n => !n));
+      if (b.id === "novo") return $("dialogo").showModal();
+      if (b.id === "refazer") { S.rodada[S.fase] = nova(); return ir(S.fase); }
+      if (ocupada) return;
+      if (b.id === "dica") { R().dica = true; salvar(); return desenharMissao(); }
+      if (b.id === "conferir") return conferir();
+      if (d.op) return acusar(+d.op);
+      if (d.cel) {
+        const r = R();
+        r.cel[d.cel] = d.v; delete r.ver[d.cel]; r.msg = null;
+        humor(); salvar(); desenharMissao();
+        document.querySelector(`[data-cel="${d.cel}"][data-v="${d.v}"]`).focus({ preventScroll: true });
+      }
+    });
+
+    $("dialogo").addEventListener("close", () => {
+      if ($("dialogo").returnValue === "sim") { S = zerado(); ir(0); }
+      $("dialogo").returnValue = "";
+    });
+
+    mostrarSom();
+    desenhar();
+    if (S.fase < FASES.length && R().ok) humor("certa");
+  }
+  </script>
+</body>
+</html>
