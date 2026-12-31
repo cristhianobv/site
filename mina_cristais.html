@@ -85,10 +85,10 @@
     /* Tabuleiro */
     .jogo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
     .card { background: rgba(255, 255, 255, .95); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); padding: 22px; }
-    .palco { padding: 0; overflow: hidden; scroll-margin-top: 80px; }
+    .palco { padding: 0; overflow: hidden; scroll-margin-top: 84px; }
     .sala { background: #3b2a20; padding: 10px; }
     .sala svg { display: block; width: 100%; height: clamp(270px, calc(100vh - 380px), 470px); touch-action: manipulation; }
-    .movel { transition: transform .11s linear; }
+    .movel { transition: transform var(--passo, .11s) linear; }
     .sem-animar .movel { transition: none; }
     .gema { fill: #2b8fb3; stroke: #0c3547; }
     .faceta { fill: none; stroke: #0c3547; }
@@ -129,6 +129,16 @@
     .setas button:nth-child(2) { grid-column: 1; }
     .setas button:hover { background: #f0fdf4; }
     .setas button:active { transform: translateY(2px); }
+
+    /* Repetição da jogada e solução */
+    .filme { flex: 0 0 100%; display: grid; gap: 12px; }
+    .filme input { width: 100%; height: 24px; accent-color: var(--primary-active); cursor: pointer; }
+    .filme > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .filme .btn { padding: 10px 16px; }
+    .filme .fechar { margin-left: auto; }
+    .velocidade button { flex: 1 1 auto; min-height: 44px; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; color: var(--text-soft); font-weight: 700; font-size: .92rem; }
+    .velocidade button[aria-pressed="true"] { background: #dcfce7; border: 2px solid var(--primary-active); color: #14532d; }
+    .missao .nota { font-size: .92rem; margin-top: 14px; }
 
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 10px 20px; border: 0; border-radius: 999px; font-weight: 800; transition: var(--transition); }
     .btn-primary { background: linear-gradient(135deg, var(--primary), #34d399); color: #052e16; box-shadow: 0 14px 28px rgba(34, 197, 94, .22); }
@@ -179,6 +189,10 @@
       .lado { flex-direction: column; flex: 1 1 120px; }
       .lado .btn { padding: 8px 10px; gap: 8px; font-size: .92rem; }
       .setas { grid-template-columns: repeat(3, 48px); }
+      .palco { scroll-margin-top: 104px; }
+      .filme .fechar { margin-left: 0; flex: 1 1 100%; }
+      .filme #tocar { flex: 1; }
+      .filme .velocidade { display: grid; grid-template-columns: 1fr 1fr; }
       .topbar > div { gap: 6px; padding: 8px 0; }
       .back-link { flex-basis: 100%; padding: 2px 0; }
       .chip { padding: 6px 10px; gap: 5px; font-size: .82rem; }
@@ -215,11 +229,21 @@
         <div class="sala"><svg role="img" id="cena"></svg></div>
         <div class="controles">
           <div class="placar"><span>Movimentos: <b id="mov">0</b></span><span>Cristais acesos: <b id="postas">0</b></span></div>
-          <div class="lado">
+          <div class="filme" id="filme" hidden>
+            <input type="range" id="ponto" min="0" step="1" aria-label="Movimento mostrado" />
+            <div>
+              <button class="btn btn-secondary" id="anterior" type="button" aria-label="Voltar um movimento"><i class="fas fa-step-backward" aria-hidden="true"></i></button>
+              <button class="btn btn-primary" id="tocar" type="button"></button>
+              <button class="btn btn-secondary" id="seguinte" type="button" aria-label="Avançar um movimento"><i class="fas fa-step-forward" aria-hidden="true"></i></button>
+              <button class="btn btn-secondary fechar" id="fechar" type="button"></button>
+            </div>
+            <div class="velocidade" id="velocidade" role="group" aria-label="Velocidade"></div>
+          </div>
+          <div class="lado" id="lado">
             <button class="btn btn-secondary" id="desfazer" type="button"><i class="fas fa-undo" aria-hidden="true"></i>Desfazer</button>
             <button class="btn btn-secondary" id="recomecar" type="button"><i class="fas fa-redo" aria-hidden="true"></i>Recomeçar</button>
           </div>
-          <div class="setas" role="group" aria-label="Andar">
+          <div class="setas" id="setas" role="group" aria-label="Andar">
             <button type="button" data-mover="C" aria-label="Cima"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
             <button type="button" data-mover="E" aria-label="Esquerda"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
             <button type="button" data-mover="B" aria-label="Baixo"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
@@ -239,6 +263,15 @@
     <form method="dialog" class="acoes">
       <button class="btn btn-secondary" value="nao">Cancelar</button>
       <button class="btn btn-primary" value="sim">Começar do zero</button>
+    </form>
+  </dialog>
+
+  <dialog id="dialogoSolucao" aria-labelledby="solucaoTitulo">
+    <h2 id="solucaoTitulo">Ver a solução?</h2>
+    <p id="solucaoTexto"></p>
+    <form method="dialog" class="acoes">
+      <button class="btn btn-secondary" value="nao">Cancelar</button>
+      <button class="btn btn-primary" value="sim">Ver a solução</button>
     </form>
   </dialog>
 
@@ -330,6 +363,41 @@
       const livres = [...bases], alvo = cores.map(c => livres.splice(livres.findIndex(b => corBase[b] === c), 1)[0]);
       return { L, A: mapa.length, chao, bases, corBase, cristais, cores, alvo, eu };
     });
+    // Uma solução de tamanho mínimo para cada fase. Cada letra guarda três movimentos.
+    const SOLUCOES = [
+      "wP",
+      "o8zF",
+      "I_JaNI_",
+      "CXga9twdoN",
+      "ZWDI_dpDaWDIP",
+      "_l1jAfiVTpCw_JW5ni",
+      "i2l9MIW8lp8zjKW8lpM8flkKP",
+      "V1DI8n6_lcl4MoilVPIW89woihVPCfi1J",
+      "8AoWvCfXXCIo1z1lo0DCXBoWXvCz1ho13IAfiVLa9D",
+      "9PXdKDqa9kC_zVWKQ1jznmCK8PXoq1T1DnmgC_zFqa9kC_zpWlCA",
+      "VPzDoF8VpmC8dPAa1Nkia1zAYXZKw3fiCna1DlC895jKcqVP8ppAPnN",
+      "PMjKa_XWqwk1PMYFgodtW_vCDWha9vAIW8VpCvwXha9D8jqYxXlK8CfF",
+      "o58ZZKMzppMfi9PaaZ3DTWKAPfqpMfi9PaaWfPQmKc2LwznVJKA_pYl92",
+      "_cXJUpcq89wgqpWvC_g9_lMqm-g9fVqiCU99cDMqm-g9fVqiC1_3AjqpPYn",
+      "DoWZNAyfX6DPoFqVWDg83fp6_AoZvwXKqVWDg83PoZvoW9Tq1TKA8dpXKAyfD",
+      "Xl6gpcfPAqW2WzvqAz_XVCgoWZ_rCwffVCpgZ_iKcB83j6flwofVJKq9_AjV1AA",
+      "qaZ3jJQ93jDCoq1fildPmAzzXyIqa9nWfPqJQ9_gAqadPzXyIq-fpp8zo-lp1_DkA",
+      "A_9AiaoN_3VKqcfPgoWwfXpgVmAf_Aia9ZfDUqpwjg28fLq1n9NwYlaKQPHKoNX233QqwZP",
+      "op-8naWPTmCD_ZZ9oODoNXBamWP03j6MopZ9gwPXZ9oODamWPoCfy_cl1j6Mopo11DiFwfKW",
+      "V_Dzgmi9zXpK9lqAzmV_DK9zgWnlqAfviwtmV_D8gWflCb9ApKC3XKa1_kqAz1zXpAwXaKs1zDaa91DQVKsK8hWfp-_AazF",
+      "PfJjg2cdJSPi-lMoNX2c",
+      "XWKs1Dqw1PYn6XKyg1b9wgVo1D",
+      "cf_VKMoNHqodZNfDIi2l93PgKiV2Af_VKUPIoN3VKgIWZNfDDqodBfXqJ_DjKWB_Vq",
+      "1pCzpp1I3_gdqPop1I33MoG_lMWKa_NA",
+      "D_NqKc2_9lKMePOYdlKwZ9DSii2_9lKMePOYdlKwZ9D6oi2_9lKMq1C_9o6_Vqw4PYnC",
+      "8znaWDKc288pm1ICXdC8fJjaWDKc2cBznC",
+      "oYFol1gw_fppPPoqWTWDC_1pzPoYq1IXWDwXnO_gipl1gwfd68MKmaNZNI8XnOPImaNZNI8v1pDoWjcZNA",
+      "w3DaNqCn9jXPo1oKc2Pe9g2qCn9j_FmoCn9PqJ",
+      "WBaXDVPmo98D2pm8nowhCfpc13o28D2pm8nowZfjaDowVXK38D2pm8nowhCfJVfjazPYnayfiCnNAWd3MYB",
+      "91Dqi21lwP8lq1InK3zgi2ldP4Dfpgi2_llCU9gPood18giF_1Dapp8PoY11IaPC_lmQ_wXKoo9_WaC9_gqoddNiw_WaC9DKa_D"
+    ];
+    const LETRAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const solucao = i => [...SOLUCOES[i]].map(l => { const n = LETRAS.indexOf(l); return "CBED"[n % 4] + "CBED"[(n >> 2) % 4] + "CBED"[n >> 4]; }).join("").slice(0, FASES[i].menor);
     const passo = (s, casa, r) => casa + RUMOS[r][0] + RUMOS[r][1] * s.L;
 
     // ---------- Estado ----------
@@ -340,15 +408,19 @@
     const ler = c => { try { return localStorage.getItem(c); } catch { return null; } };
     const gravar = (c, v) => { try { localStorage.setItem(c, v); } catch { /* segue sem guardar */ } };
     const nova = () => ({ feitos: "", dicas: 0, msg: null });
-    const zerado = () => ({ fase: 0, notas: FASES.map(() => null), rodada: FASES.map(nova) });
+    const zerado = () => ({ fase: 0, notas: FASES.map(() => null), rodada: FASES.map(nova), vistas: [] });
     let S;
     try { S = JSON.parse(ler(CHAVE)); } catch { S = null; }
     // Quem jogou quando havia menos fases mantém o que já fez.
     while (S?.rodada?.length < FASES.length) S.rodada.push(nova());
     while (S?.notas?.length < FASES.length) S.notas.push(null);
     if (!S || S.rodada?.length !== FASES.length || S.notas?.length !== FASES.length || !(S.fase >= 0 && S.fase <= FASES.length)) S = zerado();
+    if (!Array.isArray(S.vistas)) S.vistas = [];   // fases em que a solução já foi vista
     let som = ler(CHAVE_SOM) !== "nao";
     let seta = null;   // empurrão mostrado pela dica: [cristal, rumo]
+
+    let filme = null;  // repetição na tela: { solucao, passos, pos, relogio }
+    let ritmo = 1;     // posição em VELOCIDADES
 
     const salvar = () => gravar(CHAVE, JSON.stringify(S));
     const R = () => S.rodada[S.fase];
@@ -417,6 +489,71 @@
         r.msg = { tipo: "", texto: `Empurre o cristal marcado ${RUMOS[seta[1]][2]}.` };
       } else r.msg = { tipo: "", texto: "Ainda dá para abrir o portão daqui. Continue!" };
       salvar(); desenhar(); verRetorno();
+    }
+
+    // ---------- Repetição da jogada e solução ----------
+    const VELOCIDADES = [["Lenta", 600], ["Normal", 280], ["Rápida", 120], ["Muito rápida", 45]];   // milissegundos por movimento
+    const viu = () => S.vistas.includes(S.fase);
+    const liberada = () => R().dicas >= MAX_DICAS || !!S.notas[S.fase] || viu();
+    const ganhou = () => venceu(SALAS[S.fase], repetir(SALAS[S.fase], R().feitos));
+    const plural = n => `${n} estrela${n > 1 ? "s" : ""}`;
+
+    function abrirFilme(solucaoPronta) {
+      filme = { solucao: solucaoPronta, passos: solucaoPronta ? solucao(S.fase) : R().feitos, pos: 0, relogio: 0 };
+      seta = null;
+      desenhar();
+      $("palco").scrollIntoView({ block: "start" });
+      $("tocar").focus({ preventScroll: true });
+      tocarFilme();
+    }
+    function pedirSolucao() {
+      const n = S.notas[S.fase]?.estrelas || 0, avisos = [];
+      if (!viu() && n < 3) avisos.push(n ? `Você mantém ${plural(n)} nesta fase, mas não poderá aumentar.` : "Depois de ver, esta fase vale no máximo 1 estrela.");
+      if (R().feitos && !ganhou()) avisos.push("Sua tentativa atual será apagada, e a sala volta ao início.");
+      if (!avisos.length) return mostrarSolucao();
+      $("solucaoTexto").textContent = avisos.join(" ");
+      $("dialogoSolucao").showModal();
+    }
+    function mostrarSolucao() {
+      if (!viu()) S.vistas.push(S.fase);
+      if (!ganhou()) { R().feitos = ""; R().msg = null; }
+      salvar();
+      abrirFilme(true);
+    }
+    const parar = () => { clearTimeout(filme.relogio); filme.relogio = 0; };
+    function tocarFilme() {
+      if (filme.pos === filme.passos.length) filme.pos = 0;
+      const seguir = () => {
+        filme.relogio = setTimeout(() => {
+          filme.pos++;
+          if (filme.pos < filme.passos.length) seguir(); else { filme.relogio = 0; $("aviso").textContent = "Fim da repetição."; }
+          mostrarFilme();
+        }, VELOCIDADES[ritmo][1]);
+      };
+      parar(); seguir(); mostrarFilme();
+    }
+    function irAoPonto(n) {
+      parar();
+      filme.pos = Math.max(0, Math.min(filme.passos.length, n));
+      mostrarFilme();
+    }
+    function mostrarFilme() {
+      const fim = filme.pos === filme.passos.length;
+      desenharSala();
+      $("ponto").max = filme.passos.length;
+      $("ponto").value = filme.pos;
+      $("tocar").innerHTML = filme.relogio ? '<i class="fas fa-pause" aria-hidden="true"></i>Pausar' : `<i class="fas fa-${fim ? "redo" : "play"}" aria-hidden="true"></i>${fim ? "Ver de novo" : "Continuar"}`;
+      $("anterior").disabled = !filme.pos;
+      $("seguinte").disabled = fim;
+    }
+    function fecharFilme() {
+      parar(); filme = null;
+      desenhar();
+      $("titulo").focus({ preventScroll: true });
+      if ($("retorno")) verRetorno(); else $("palco").scrollIntoView({ block: "nearest" });
+    }
+    function mostrarVelocidade() {
+      $("velocidade").innerHTML = VELOCIDADES.map(([n], i) => `<button type="button" data-ritmo="${i}" aria-pressed="${i === ritmo}">${n}</button>`).join("");
     }
 
     // ---------- Som (gerado no navegador, sem arquivos) ----------
@@ -488,16 +625,17 @@
       montada = S.fase;
     }
     function desenharSala() {
-      const s = SALAS[S.fase], e = repetir(s, R().feitos), trocou = montada !== S.fase;
+      const s = SALAS[S.fase], feitos = filme ? filme.passos.slice(0, filme.pos) : R().feitos, e = repetir(s, feitos), trocou = montada !== S.fase;
       if (trocou) montarSala();
       $("cena").classList.toggle("sem-animar", trocou);
+      $("cena").style.setProperty("--passo", `${filme ? Math.min(220, VELOCIDADES[ritmo][1] * .9) : 110}ms`);
       document.querySelectorAll(".cristal").forEach((g, i) => { g.style.transform = lugar(s, e.cristais[i]); g.classList.toggle("na-base", aceso(s, e.cristais[i], i)); });
       $("eu").style.transform = lugar(s, e.eu);
       $("palco").classList.toggle("aberta", venceu(s, e));
       $("seta").innerHTML = seta ? `<g transform="translate(${seta[0] % s.L * T + 20} ${Math.floor(seta[0] / s.L) * T + 20}) rotate(${RUMOS[seta[1]][3]})"><circle r="18.5" fill="none" stroke="#fff" stroke-width="3"/><path d="M-12-4H2v-7l12 11L2 11V4h-14z" fill="#0f172a" stroke="#fff" stroke-width="2"/></g>` : "";
-      $("mov").textContent = R().feitos.length;
+      $("mov").textContent = filme ? `${filme.pos} de ${filme.passos.length}` : feitos.length;
       $("postas").textContent = `${postas(s, e)} de ${s.bases.length}`;
-      $("desfazer").disabled = $("recomecar").disabled = !R().feitos || venceu(s, e);
+      $("desfazer").disabled = $("recomecar").disabled = !feitos || venceu(s, e);
       const onde = c => `linha ${Math.floor(c / s.L)}, coluna ${c % s.L}`;
       $("cena").setAttribute("aria-label", `Sala com ${s.A - 2} linhas e ${s.L - 2} colunas. Você: ${onde(e.eu)}. Cristais: ${e.cristais.map((c, i) => `${NOMES[s.cores[i]]} ${onde(c)}`.trim()).join("; ")}. Bases: ${s.bases.map(c => `${NOMES[s.corBase[c]]} ${onde(c)}`.trim()).join("; ")}.`);
       return venceu(s, e);
@@ -514,15 +652,29 @@
       const fim = S.fase === FASES.length;
       $("jogo").hidden = fim; $("final").hidden = !fim;
       if (fim) return desenharFinal();
-      const f = FASES[S.fase], r = R(), ok = desenharSala(), restam = MAX_DICAS - r.dicas;
+      $("filme").hidden = !filme; $("lado").hidden = $("setas").hidden = !!filme;
+      if (filme) return desenharFilme();
+      const f = FASES[S.fase], r = R(), ok = desenharSala(), restam = MAX_DICAS - r.dicas, estrelas = S.notas[S.fase]?.estrelas || 0;
+      const verSolucao = liberada() ? '<button class="btn btn-secondary" id="solucao" type="button"><i class="fas fa-route" aria-hidden="true"></i>Ver a solução</button>' : "";
       $("missao").innerHTML = `<span class="tag">Fase ${S.fase + 1} de ${FASES.length}</span><h2 tabindex="-1" id="titulo">${f.titulo}</h2><p>${f.texto}</p>
         ${S.fase ? "" : "<p>Você empurra um cristal por vez e nunca puxa. Cristal num canto fica preso.</p>"}
         <p>Use as setas do teclado ou os botões.</p>
-        <ul class="metas"><li><span aria-label="3 estrelas">${desenhaEstrelas(3)}</span>até ${limite(f, 3)} movimentos, sem dica</li><li><span aria-label="2 estrelas">${desenhaEstrelas(2)}</span>até ${limite(f, 2)} movimentos</li><li><span aria-label="1 estrela">${desenhaEstrelas(1)}</span>abrir o portão</li></ul>
+        ${viu() ? `<p>Você já viu a solução. ${estrelas > 1 ? `Suas ${plural(estrelas)} continuam guardadas.` : "Agora esta fase vale até 1 estrela."}</p>` : ""}
+        <ul class="metas">${viu() ? "" : `<li><span aria-label="3 estrelas">${desenhaEstrelas(3)}</span>até ${limite(f, 3)} movimentos, sem dica</li><li><span aria-label="2 estrelas">${desenhaEstrelas(2)}</span>até ${limite(f, 2)} movimentos</li>`}<li><span aria-label="1 estrela">${desenhaEstrelas(1)}</span>abrir o portão</li></ul>
         ${r.msg ? `<div class="retorno ${r.msg.tipo}" id="retorno" role="status">${ok ? `<div class="estrelas" role="img" aria-label="${r.msg.estrelas} de 3 estrelas">${desenhaEstrelas(r.msg.estrelas)}</div>` : ""}<p>${r.msg.texto}</p></div>` : ""}
         <div class="acoes">${ok
-          ? `<button class="btn btn-primary" id="proxima" type="button">${S.fase === FASES.length - 1 ? "Ver resultado" : "Próxima fase"}</button><button class="btn btn-secondary" id="refazer" type="button">Jogar de novo</button>`
-          : `${r.msg?.volta ? `<button class="btn btn-primary" id="destravar" type="button">Voltar ${r.msg.volta} movimento${r.msg.volta > 1 ? "s" : ""}</button>` : ""}<button class="btn btn-secondary" id="dica" type="button"><i class="fas fa-lightbulb" aria-hidden="true"></i>${restam ? `Dica (${restam})` : "Ver se travou"}</button><button class="btn btn-secondary" id="pular" type="button">Pular fase</button>`}</div>`;
+          ? `<button class="btn btn-primary" id="proxima" type="button">${S.fase === FASES.length - 1 ? "Ver resultado" : "Próxima fase"}</button><button class="btn btn-secondary" id="refazer" type="button">Jogar de novo</button><button class="btn btn-secondary" id="rever" type="button"><i class="fas fa-film" aria-hidden="true"></i>Rever minha jogada</button>${verSolucao}`
+          : `${r.msg?.volta ? `<button class="btn btn-primary" id="destravar" type="button">Voltar ${r.msg.volta} movimento${r.msg.volta > 1 ? "s" : ""}</button>` : ""}<button class="btn btn-secondary" id="dica" type="button"><i class="fas fa-lightbulb" aria-hidden="true"></i>${restam ? `Dica (${restam})` : "Ver se travou"}</button><button class="btn btn-secondary" id="pular" type="button">Pular fase</button>${verSolucao}`}</div>
+        ${verSolucao ? "" : `<p class="nota">A solução é liberada depois de ${MAX_DICAS} dicas ou quando você abrir o portão.</p>`}`;
+    }
+    function desenharFilme() {
+      const n = filme.passos.length, menor = FASES[S.fase].menor;
+      $("fechar").textContent = ganhou() ? "Voltar ao resultado" : "Agora é minha vez";
+      $("missao").innerHTML = `<span class="tag">Fase ${S.fase + 1} de ${FASES.length}</span><h2 tabindex="-1" id="titulo">${filme.solucao ? "Uma solução" : "Sua jogada"}</h2>
+        ${filme.solucao ? `<p>Este é um dos caminhos mais curtos: ${n} movimentos. Pode haver outros.</p><p>Repare na ordem dos cristais e no lado de cada empurrão.</p>`
+          : `<p>Este é o caminho que abriu o portão, em ${n} movimentos. O que você desfez não aparece.</p><p>${n === menor ? "É o menor número possível!" : `O menor número possível é ${menor}. Procure onde dava para andar menos.`}</p>`}
+        <p>Pause quando quiser e avance ou volte um movimento por vez.</p>`;
+      mostrarFilme();
     }
     function desenharFinal() {
       const falta = S.notas.filter(n => !n).length;
@@ -534,6 +686,7 @@
     const verRetorno = () => $("retorno")?.scrollIntoView({ block: "nearest" });
 
     function ir(i) {
+      if (filme) { parar(); filme = null; }
       S.fase = i; seta = null;
       if (i < FASES.length) { montada = -1; if (!venceu(SALAS[i], repetir(SALAS[i], R().feitos))) R().msg = null; }
       salvar(); desenhar();
@@ -543,7 +696,7 @@
     }
     function andar(rumo) {
       const s = SALAS[S.fase], r = R(), antes = repetir(s, r.feitos);
-      if (venceu(s, antes)) return;
+      if (filme || venceu(s, antes)) return;
       const e = mover(s, antes, rumo);
       if (!e) return;
       r.feitos += rumo;
@@ -558,9 +711,9 @@
     }
     function concluir() {
       const f = FASES[S.fase], r = R(), mov = r.feitos.length, antiga = S.notas[S.fase];
-      const estrelas = mov <= limite(f, 3) && !r.dicas ? 3 : mov <= limite(f, 2) ? 2 : 1;
+      const estrelas = viu() ? 1 : mov <= limite(f, 3) && !r.dicas ? 3 : mov <= limite(f, 2) ? 2 : 1;
       if (!antiga || estrelas > antiga.estrelas || estrelas === antiga.estrelas && mov < antiga.mov) S.notas[S.fase] = { estrelas, pontos: PONTOS[estrelas], mov };
-      r.msg = { tipo: "bom", estrelas, texto: `O portão abriu em ${mov} movimentos.${mov === f.menor ? " É o menor número possível!" : ""}` };
+      r.msg = { tipo: "bom", estrelas, texto: `O portão abriu em ${mov} movimentos.${mov === f.menor ? " É o menor número possível!" : ""}${viu() ? " Como você já viu a solução, esta jogada vale 1 estrela." : ""}` };
       salvar(); desenhar(); verRetorno();
       SONS.certo(); confete(40);
     }
@@ -577,12 +730,23 @@
       if (!b || b.disabled) return;
       if (b.dataset.mover) return andar(b.dataset.mover);
       if (b.dataset.fase) return ir(+b.dataset.fase);
+      if (b.dataset.ritmo) {
+        ritmo = +b.dataset.ritmo;
+        document.querySelectorAll("[data-ritmo]").forEach((x, i) => x.setAttribute("aria-pressed", i === ritmo));
+        return filme.relogio ? tocarFilme() : undefined;
+      }
       ({
         som() { som = !som; gravar(CHAVE_SOM, som ? "sim" : "nao"); mostrarSom(); },
         desfazer() { voltar(1); },
         recomecar() { voltar(R().feitos.length); },
         destravar() { voltar(R().msg.volta); },
         dica: pedirDica,
+        solucao: pedirSolucao,
+        rever() { abrirFilme(false); },
+        tocar() { if (filme.relogio) irAoPonto(filme.pos); else tocarFilme(); },
+        anterior() { irAoPonto(filme.pos - 1); },
+        seguinte() { irAoPonto(filme.pos + 1); },
+        fechar: fecharFilme,
         proxima() { ir(S.fase + 1); },
         pular() { ir(S.fase + 1); },
         refazer() { S.rodada[S.fase] = nova(); ir(S.fase); },
@@ -593,8 +757,9 @@
     const TECLAS = { ArrowUp: "C", ArrowDown: "B", ArrowLeft: "E", ArrowRight: "D" };
     document.addEventListener("keydown", ev => {
       const rumo = TECLAS[ev.key];
-      if (!rumo || ev.ctrlKey || ev.altKey || ev.metaKey || $("dialogo").open || S.fase === FASES.length) return;
+      if (!rumo || ev.ctrlKey || ev.altKey || ev.metaKey || document.querySelector("dialog[open]") || S.fase === FASES.length) return;
       ev.preventDefault();
+      if (filme) { if ("ED".includes(rumo)) irAoPonto(filme.pos + (rumo === "D" ? 1 : -1)); return; }
       andar(rumo);
     });
     $("dialogo").addEventListener("close", () => {
@@ -602,7 +767,14 @@
       $("dialogo").returnValue = "";
     });
 
+    $("dialogoSolucao").addEventListener("close", () => {
+      if ($("dialogoSolucao").returnValue === "sim") mostrarSolucao();
+      $("dialogoSolucao").returnValue = "";
+    });
+    $("ponto").addEventListener("input", () => irAoPonto(+$("ponto").value));
+
     mostrarSom();
+    mostrarVelocidade();
     desenhar();
   }
   </script>
