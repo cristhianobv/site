@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Capivaras Dormindo | Prof. Cristhiano Vasconcellos</title>
+  <meta name="description" content="Jogo de raciocínio: use as pistas para abrir o campo sem acordar nenhuma capivara." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <style>
+    :root { --text: #0f172a; --soft: #475569; --border: rgba(15,23,42,.08); --verde: #22c55e; --verde-escuro: #15803d; --star: #f59e0b; --sombra: 0 18px 40px rgba(15,23,42,.08); }
+    * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+    [hidden] { display: none !important; }
+    body { font-family: "Inter", system-ui, sans-serif; color: var(--text); line-height: 1.55; min-height: 100vh; overflow-x: hidden; background: linear-gradient(180deg, #fcfefe 0%, #f8fafc 30%, #f0f9f2 100%); }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    :focus-visible { outline: 3px solid #0284c7; outline-offset: 3px; }
+    .container, .topbar > div { width: min(1200px, calc(100% - 32px)); margin: 0 auto; }
+    .container { padding-bottom: 36px; }
+    .topbar { position: sticky; top: 0; z-index: 5; background: #fcfefe; }
+    .topbar > div { padding: 10px 0; display: flex; align-items: center; gap: 10px; }
+    .back-link { margin-right: auto; padding: 10px 0; color: var(--soft); font-weight: 600; text-decoration: none; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border-radius: 999px; background: #fff; border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(15,23,42,.05); color: var(--soft); font-weight: 700; }
+    h1, h2 { font-family: "Space Grotesk", "Inter", sans-serif; letter-spacing: -.04em; line-height: 1.08; text-wrap: balance; }
+    h1 { font-size: clamp(1.9rem, 3.6vw, 2.5rem); }
+    h2 { font-size: 1.5rem; margin-bottom: 6px; }
+    .chip .largo { margin-left: -4px; }
+    .hero { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin: 4px 0 12px; }
+    .mapa { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+    .mapa button { width: 44px; height: 44px; border: 1px solid #cbd5e1; border-radius: 13px; background: #fff; font-weight: 800; line-height: 1.1; color: var(--soft); }
+    .mapa small { display: block; font-size: .6rem; letter-spacing: -.02em; color: #b45309; } .mapa button:disabled { background: #eef2f0; color: #64748b; cursor: not-allowed; }
+    .mapa .feita { background: #dcfce7; border-color: #86efac; color: #14532d; } .mapa .atual { outline: 3px solid var(--verde-escuro); outline-offset: 1px; }
+    .jogo { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 26px; box-shadow: var(--sombra); overflow: hidden; }
+    .missao { padding: 18px 20px; } .missao p { color: var(--soft); }
+    .tag { display: inline-block; background: rgba(34,197,94,.1); color: var(--verde-escuro); border-radius: 999px; padding: 5px 13px; font-size: .88rem; font-weight: 700; margin-bottom: 8px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 9px 18px; border-radius: 999px; font-weight: 800; border: 1px solid #cbd5e1; background: #fff; color: var(--soft); transition: transform .2s; }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); } .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn.forte { border: 0; background: linear-gradient(135deg, var(--verde), #34d399); color: #052e16; box-shadow: 0 12px 24px rgba(34,197,94,.22); }
+    .barra { min-height: 76px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 18px; }
+    .modos { display: flex; padding: 4px; border-radius: 999px; background: #e7efe9; }
+    .modos button { min-height: 44px; padding: 6px 17px; border: 0; border-radius: 999px; background: none; font-weight: 800; color: var(--soft); }
+    .modos [aria-pressed="true"] { background: var(--verde-escuro); color: #fff; }
+    .barra p { margin-left: auto; font-weight: 600; color: var(--soft); } .barra b { color: var(--text); }
+
+    /* Cena */
+    .campo { position: relative; background: linear-gradient(#bfe8fb 0 62px, #8fd67f 62px 120px, #7fca6f); padding: 0 16px 20px; }
+    .fundo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .vigia { position: relative; display: flex; align-items: center; gap: 4px; min-height: 100px; max-width: 520px; margin: 0 auto; }
+    .vigia > svg { flex: 0 0 96px; height: 92px; }
+    .balao { position: relative; flex: 1; padding: 9px 15px; border-radius: 18px; background: #fff; box-shadow: 0 8px 20px rgba(15,23,42,.14); font-weight: 600; font-size: .95rem; line-height: 1.4; }
+    .balao::before { content: ""; position: absolute; left: -9px; top: 50%; margin-top: -8px; border: 8px solid transparent; border-right-color: #fff; border-left: 0; }
+    .balao .estrelas { display: block; font-size: 1.5rem; line-height: 1.1; color: var(--star); }
+    .grade { position: relative; display: grid; grid-template-columns: repeat(var(--col), 1fr); width: min(100%, calc(var(--col) * 88px), calc((100vh - 326px) * var(--col) / var(--lin))); min-width: min(100%, 400px, calc(var(--col) * 74px)); margin: 0 auto; border: 5px solid #7c4a21; border-radius: 18px; background: #7c4a21; box-shadow: 0 12px 26px rgba(15,23,42,.2); overflow: hidden; }
+    .casa { position: relative; aspect-ratio: 1; border: 0; background: #f3dcae; font: 800 clamp(1.15rem, 3vw, 1.6rem) "Space Grotesk", sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .casa.par { background: #ecd09a; }
+    .casa:focus-visible { outline: 4px solid #0369a1; outline-offset: -4px; z-index: 3; }
+    .casa > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .n1 { color: #1d4ed8; } .n2 { color: #166534; } .n3 { color: #b91c1c; } .n4 { color: #6b21a8; } .n5, .n6, .n7, .n8 { color: #7c2d12; }
+    .mato { transform-origin: 50% 100%; transition: transform .38s ease-in, opacity .38s ease-in; transition-delay: var(--onda, 0ms); }
+    .casa.aberta .mato { transform: translateY(-34%) rotate(24deg) scale(.5); opacity: 0; }
+    .casa .num { position: relative; opacity: 0; transition: opacity .25s; transition-delay: calc(var(--onda, 0ms) + 200ms); } .casa.aberta .num { opacity: 1; }
+    .tufo { transform-box: fill-box; transform-origin: 50% 100%; animation: vento 2.6s infinite alternate ease-in-out; }
+    .casa:hover .tufo { animation-duration: .5s; }
+    .casa.olha::after, .casa.pista::after, .casa.alvo::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+    .casa.olha::after { background: rgba(255,255,255,.32); } .casa.pista::after { box-shadow: inset 0 0 0 4px #ea580c; } .casa.pista.dois::after { box-shadow: inset 0 0 0 4px #7e22ce; } .casa.alvo::after { box-shadow: inset 0 0 0 4px #0369a1; background: rgba(125,211,252,.35); animation: pisca-alvo .7s 6 alternate; }
+    .casa.conta::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 4px #fff; background: rgba(255,255,255,.18); }
+    .grade.espia .mato { opacity: .4; } .grade.espia .dorme .mato { opacity: .12; }
+    .modos.chama [data-modo="marcar"], #marcadas.chama { box-shadow: 0 0 0 4px #ea580c; border-radius: 999px; } #marcadas.chama { padding: 2px 10px; }
+    .placa { transform-box: fill-box; transform-origin: 50% 100%; animation: finca .35s cubic-bezier(.2,1.6,.4,1); }
+    .casa.acordou { background: #fecaca; } .casa.acordou .bicho { animation: susto .32s 4 alternate ease-out; }
+    .casa.dorme { background: #cdeac0; } .casa.dorme .bicho { transform-origin: 50% 90%; animation: ronca 1.7s infinite alternate ease-in-out; }
+    .deitada .perna, .deitada .agua, .acordou .agua, .vigia .agua { display: none; } .deitada .olho { transform-box: fill-box; transform-origin: 50% 50%; transform: scaleY(.12); }
+    .zz { animation: sobe 2.2s infinite ease-out; }
+    .vigia .corpo { animation: ronca 1.6s infinite alternate ease-in-out; transform-origin: 0 0; } .vigia .olho { transform-box: fill-box; transform-origin: 50% 50%; animation: pisca 4s infinite; }
+    .vigia.susto .corpo, .vigia.festa .corpo { animation: pulo .3s 6 alternate ease-out; }
+    .nuvem { animation: nuvem 40s infinite alternate linear; } .borboleta { animation: voo 11s infinite alternate ease-in-out; } .asa { transform-box: fill-box; transform-origin: 50% 50%; animation: asa .22s infinite alternate; }
+    @keyframes vento { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
+    @keyframes ronca { to { transform: scaleY(1.05); } }
+    @keyframes susto { to { transform: translateY(-14%) scale(1.08); } }
+    @keyframes pulo { to { transform: translateY(-9px); } }
+    @keyframes pisca { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+    @keyframes pisca-alvo { from { opacity: 1; } to { opacity: .45; } }
+    @keyframes finca { from { transform: translateY(-40%) scale(.4); } }
+    @keyframes sobe { from { transform: translateY(5px); opacity: 1; } to { transform: translateY(-9px); opacity: 0; } }
+    @keyframes nuvem { to { transform: translateX(140px); } }
+    @keyframes voo { 50% { transform: translate(60px, 150px); } to { transform: translate(-20px, 280px); } }
+    @keyframes asa { to { transform: scaleX(.35); } }
+
+    .como { list-style: none; margin-top: 12px; } .como li { padding: 7px 0; border-top: 1px solid var(--border); color: var(--soft); } .como b { color: var(--text); }
+    .passos { display: flex; gap: 7px; margin: 14px 0 4px; } .passos span { flex: 1; height: 8px; border-radius: 9px; background: #dbe5de; } .passos .ok { background: var(--verde); }
+    .final { padding: 24px; } .final h2:focus, .missao h2:focus { outline: none; } .lista { list-style: none; columns: 2; margin: 14px 0; } .lista li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--border); break-inside: avoid; } .lista span { color: #b45309; }
+    dialog { margin: auto; padding: 24px; border: 0; border-radius: 22px; width: min(420px, calc(100% - 32px)); } dialog::backdrop { background: rgba(15,23,42,.45); }
+    .acoes { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+    .confete { position: fixed; z-index: 20; width: 10px; height: 14px; border-radius: 3px; pointer-events: none; }
+    @media (max-width: 900px) { .jogo { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 700px) { .mapa { margin: 0; display: grid; grid-template-columns: repeat(6, 1fr); width: 100%; } .mapa button { width: 100%; } .lista { columns: 1; } }
+    @media (max-width: 520px) { .largo { display: none; } .campo { padding: 0 6px 12px; } .grade { border-width: 3px; width: min(100%, calc(var(--col) * 74px)); } .vigia > svg { flex-basis: 74px; } .vigia { min-height: 112px; } .barra { padding: 10px 12px; } .barra p { margin: 0; } .missao { padding: 16px; } .container, .topbar > div { width: calc(100% - 20px); } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar"><div>
+    <a class="back-link" href="objetos.html">← Voltar aos objetos</a>
+    <button class="chip" data-zerar type="button" aria-label="Novo jogador"><i class="fas fa-user-plus" aria-hidden="true"></i><span class="largo">Novo jogador</span></button>
+    <button class="chip" id="som" type="button"></button>
+  </div></header>
+  <main class="container">
+    <div class="hero"><h1>Capivaras Dormindo</h1><ol class="mapa" id="mapa" aria-label="Fases"></ol></div>
+    <div class="jogo" id="jogo">
+      <section class="card" aria-label="Campo das capivaras">
+        <div class="campo">
+          <svg class="fundo" viewBox="0 0 760 560" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+            <circle cx="700" cy="40" r="24" fill="#fde047"/><circle cx="700" cy="40" r="34" fill="#fde047" opacity=".3"/>
+            <g class="nuvem" fill="#fff"><path d="M40 46a13 13 0 0 1 24-8 17 17 0 0 1 30 5 11 11 0 0 1 0 21H46a10 10 0 0 1-6-18z"/><path d="M500 30a11 11 0 0 1 20-7 14 14 0 0 1 25 4 9 9 0 0 1 0 18h-40a8 8 0 0 1-5-15z" opacity=".85"/></g>
+            <path d="M0 84q120-46 250-14t260-10 250 10v120H0z" fill="#8ed3a0"/><path d="M0 108q190-34 380-8t380-8v468H0z" fill="#86d077"/><path d="M0 330q200-30 420 0t340-8v240H0z" fill="#78c368"/>
+            <g id="enfeites"></g>
+          </svg>
+          <div class="vigia" id="vigia"><svg viewBox="-42 -72 90 78" aria-hidden="true" id="tina"></svg><div class="balao" id="balao" role="status"></div></div>
+          <div class="grade" id="grade" role="group"></div>
+          <svg class="fundo" viewBox="0 0 760 560" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><g class="borboleta"><g transform="translate(60 200)"><path class="asa" d="M0 0q-12-14-14-2t14 4q-9 10-3 11t3-11q0 12 4 11t-4-11q14 7 14-4T0 0z" fill="#f472b6"/><path d="M0-1v9" stroke="#831843" stroke-width="2"/></g></g></svg>
+        </div>
+        <div class="barra">
+          <div class="modos" id="modos" role="group" aria-label="O que o toque faz"><button type="button" data-modo="abrir"><i class="fas fa-seedling" aria-hidden="true"></i> Abrir</button><button type="button" data-modo="marcar"><i class="fas fa-bed" aria-hidden="true"></i> Marcar</button></div>
+          <button class="btn forte" id="seguir" type="button"></button>
+          <p id="conta">Capivaras marcadas: <b id="marcadas"></b></p>
+        </div>
+      </section>
+      <section class="card missao">
+        <span class="tag" id="qual"></span>
+        <h2 id="titulo" tabindex="-1"></h2>
+        <p id="texto"></p>
+        <div class="passos" id="passos" aria-hidden="true"></div>
+        <ul class="como" id="comandos"></ul>
+        <div class="acoes" id="acoes"></div>
+      </section>
+    </div>
+    <section class="card final" id="final" hidden></section>
+  </main>
+  <dialog id="dialogo" aria-labelledby="d-titulo"><form method="dialog"><h2 id="d-titulo">Começar com outro jogador?</h2><p>As estrelas e as fases liberadas neste aparelho serão apagadas.</p><div class="acoes"><button class="btn forte" value="sim">Começar do zero</button><button class="btn" value="nao">Cancelar</button></div></form></dialog>
+
+  <script>
+  {
+    // ---------- Fases ----------
+    // C = capivara, * = onde o campo já começa aberto. Todos se resolvem só por dedução, sem chute.
+    const FASES = [
+      { titulo: "Primeiro cochilo", texto: "Procure um número que encosta em uma só casa fechada. É ali que a capivara dorme.", mapa: ["....", "C...", ".*.C", ".*.*"] },
+      { titulo: "Mato seguro", texto: "Se um número já tem a capivara dele, as outras casas em volta estão livres.", mapa: [".....", "C*...", "...C.", "*...."] },
+      { titulo: "Uma puxa a outra", texto: "Marque uma capivara e abra as casas livres. Os números novos mostram a próxima.", mapa: ["...*.", "C....", "....C", ".C...", "....."] },
+      { titulo: "Soneca em grupo", texto: "O 2 e o 3 pedem mais atenção. Conte as casas fechadas em volta deles.", mapa: ["*.....", "..C...", "....C.", "..C...", "..C..."] },
+      { titulo: "Na beirada", texto: "Nos cantos e nas bordas, o número encosta em menos casas.", mapa: ["..C...", "......", "C....C", "..C...", "......", "..*.C."] },
+      { titulo: "Tudo junto", texto: "Use o que você já aprendeu para abrir este campo.", mapa: ["*......", "...C...", "......C", ".......", "..C.C.C", ".C....."] },
+      { titulo: "Dois caminhos", texto: "Já abri dois pedaços do campo. Escolha por onde começar.", mapa: ["*.C.C..", ".......", ".C...C.", ".C.*...", ".C.....", "....C.C", "......."] },
+      { titulo: "Um ajuda o outro", texto: "Quando um número sozinho não resolver, compare com o número ao lado.", aula: "comparar", mapa: ["....C...", ".......C", "..C.....", "....C..C", "........", "..CC..C.", "*.....C."] },
+      { titulo: "Começo difícil", texto: "Aqui a comparação de dois números já aparece na primeira jogada.", aula: "comparar", mapa: ["........", ".C..C...", ".......C", "CC......", "..C.C.C.", "C.......", "..C...*."] },
+      { titulo: "Olhar atento", texto: "Você vai precisar comparar números várias vezes.", aula: "comparar", mapa: ["C.......", "C...C...", "..*...C.", "......C.", "C.C.....", "...C..C.", ".C....C.", "........"] },
+      { titulo: "Quantas faltam?", texto: "No final, olhe também o total de capivaras marcadas.", aula: "total", mapa: ["......C.", "*..C..CC", "..C.....", "......C.", "........", "..C..C..", "........", "C..CC.C."] },
+      { titulo: "A grande soneca", texto: "O maior campo de todos. Use os números, as comparações e o total.", aula: "total", mapa: ["........", "..C.....", "*...C.C.", "........", ".C...CCC", "........", "....CC..", "..C.C.C.", ".C.C...."] }
+    ];
+
+    // ---------- Campo ----------
+    let LIN, COL, TOTAL, CAPIVARAS, VIZ, NUM, texto, casas = [];
+    const tem = i => texto[i] === "C";
+    function carregar(mapa) {
+      LIN = mapa.length; COL = mapa[0].length; TOTAL = LIN * COL; texto = mapa.join("");
+      CAPIVARAS = [...texto].filter(x => x === "C").length;
+      VIZ = Array.from({ length: TOTAL }, (_, i) => {
+        const x = i % COL, y = Math.floor(i / COL), v = [];
+        for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if ((a || b) && x + a >= 0 && x + a < COL && y + b >= 0 && y + b < LIN) v.push((y + b) * COL + x + a);
+        return v;
+      });
+      NUM = VIZ.map(v => v.filter(tem).length); foco = 0;
+      const g = $("grade");
+      g.style.setProperty("--col", COL); g.style.setProperty("--lin", LIN); g.className = "grade";
+      g.setAttribute("aria-label", `Campo com ${LIN} linhas e ${COL} colunas`);
+      g.innerHTML = Array.from({ length: TOTAL }, (_, i) => `<button type="button" class="casa ${(i + Math.floor(i / COL)) % 2 ? "par" : ""}" data-i="${i}"></button>`).join("");
+      casas = [...g.children];
+    }
+
+    // ---------- Estado ----------
+    const $ = id => document.getElementById(id);
+    const semMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches, noToque = matchMedia("(pointer: coarse)").matches;
+    const ler = c => { try { return localStorage.getItem(c); } catch { return null; } };
+    const gravar = (c, v) => { try { localStorage.setItem(c, v); } catch { /* segue sem guardar */ } };
+    let som = ler("trilha_som") !== "nao", modo = "abrir";
+    let abertas = new Set(), marcas = new Set(), acordadas = new Set(), sustos = 0, dicas = 0, fim = false, foco = 0;
+    // aula: a explicação em andamento. Fora dela, vale a fase S.fase.
+    let aula = null;
+    const zerado = () => ({ fase: 0, livre: 0, notas: FASES.map(() => 0), rodada: FASES.map(() => null), vistas: [] });
+    let S;
+    try { S = JSON.parse(ler("capivaras_dormindo")); } catch { /* começa do zero */ }
+    if (!S || S.notas?.length !== FASES.length || S.rodada?.length !== FASES.length || !Array.isArray(S.vistas) || !(S.livre >= 0 && S.livre < FASES.length) || !(S.fase >= 0 && S.fase <= FASES.length)) S = zerado();
+    const guardar = () => gravar("capivaras_dormindo", JSON.stringify(S));
+    function salvar() {
+      if (!aula && S.fase < FASES.length) S.rodada[S.fase] = { abertas: [...abertas], marcas: [...marcas], acordadas: [...acordadas], sustos, dicas, fim };
+      guardar();
+    }
+
+    // ---------- Som (gerado no navegador, só no resultado) ----------
+    let audio;
+    function tocar(notas, tipo = "sine") {
+      if (!som) return;
+      try {
+        audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume();
+        notas.forEach(([freq, inicio, dur]) => {
+          const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + inicio;
+          o.type = tipo; o.frequency.value = freq; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+          o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
+        });
+      } catch { /* sem áudio, o jogo continua */ }
+    }
+    function mostrarSom() {
+      $("som").innerHTML = `<i class="fas fa-volume-${som ? "up" : "mute"}" aria-hidden="true"></i>Som<span class="largo"> ${som ? "ligado" : "desligado"}</span>`;
+      $("som").setAttribute("aria-label", "Som");
+      $("som").setAttribute("aria-pressed", som);
+    }
+    function confete() {
+      if (semMovimento) return;
+      for (let i = 0; i < 60; i++) {
+        const e = document.createElement("span"), ms = 1300 + Math.random() * 1300;
+        e.className = "confete"; e.style.cssText = `left:${Math.random() * 100}vw;top:-20px;background:${["#22c55e", "#86efac", "#38bdf8", "#facc15", "#fb7185"][i % 5]}`;
+        document.body.append(e);
+        e.animate([{ transform: "none" }, { transform: `translate(${Math.random() * 160 - 80}px, 105vh) rotate(${Math.random() * 900}deg)` }], { duration: ms, easing: "ease-in", fill: "forwards" });
+        setTimeout(() => e.remove(), ms);
+      }
+    }
+
+    // ---------- Desenhos ----------
+    const CHAPEU = `<path d="M7-49q0-15 11-15t11 15z" fill="#fbbf24" stroke="#92400e" stroke-width="1.500"/><path d="M7-51q11 4 22 0v-5q-11 4-22 0z" fill="#dc2626"/><ellipse cx="18" cy="-48" rx="18" ry="4.500" fill="#fcd34d" stroke="#92400e" stroke-width="1.500"/>`;
+    const MOCHILA = `<rect x="-27" y="-58" width="25" height="25" rx="8" fill="#0d9488" stroke="#134e4a" stroke-width="1.800"/><rect x="-22" y="-46" width="15" height="10" rx="3" fill="#5eead4" stroke="#134e4a" stroke-width="1.300"/><path d="M-20-58q5-7 11 0" fill="none" stroke="#134e4a" stroke-width="2.500"/><path d="M-4-52q8 10 2 26" fill="none" stroke="#134e4a" stroke-width="3.500" stroke-linecap="round"/>`;
+    const capivara = c => `<g><rect class="perna p1" x="-23" y="-13" width="8" height="13" rx="3.500" fill="#6b4226"/><rect class="perna p2" x="9" y="-13" width="8" height="13" rx="3.500" fill="#6b4226"/></g>
+      <g class="corpo"><path d="M-32-20q0-21 23-21h24q10 0 10 14 0 19-16 19h-24q-17 0-17-12z" fill="#b07a45" stroke="#6b4226" stroke-width="1.800"/><path d="M-22-11q16 5 32 0" fill="none" stroke="#d6a56f" stroke-width="4" stroke-linecap="round"/>
+        ${c.lama !== undefined ? `<g class="lama" fill="#4a2c12" opacity=".85"><circle cx="-18" cy="-28" r="6"/><circle cx="-8" cy="-21" r="4.500"/><circle cx="2" cy="-30" r="5.500"/><circle cx="-24" cy="-19" r="3.500"/><circle cx="14" cy="-26" r="4"/></g>` : ""}${c.mochila ? MOCHILA : ""}
+        <ellipse cx="9" cy="-47" rx="4.500" ry="5" fill="#8a5a33" stroke="#6b4226" stroke-width="1.500"/>
+        <path d="M5-34q0-14 13-14h9q14 2 14 13 0 12-12 12h-14q-10 0-10-11z" fill="#b98350" stroke="#6b4226" stroke-width="1.800"/><path d="M29-46q12 1 12 11 0 12-12 12-4-11 0-23z" fill="#9a6537"/>
+        <circle cx="37" cy="-38" r="1.700" fill="#3b2314"/><path d="M31-28q4 2.500 8-.5" fill="none" stroke="#3b2314" stroke-width="1.700" stroke-linecap="round"/><circle cx="21" cy="-31" r="3.200" fill="#f0a07c" opacity=".75"/>
+        <g class="olho"><circle cx="22" cy="-39" r="2.700" fill="#1c1917"/><circle cx="23" cy="-40" r=".9" fill="#fff"/></g>${c.chapeu ? CHAPEU : ""}</g>
+      <g><rect class="perna p2" x="-14" y="-12" width="8" height="13" rx="3.500" fill="#8a5a33"/><rect class="perna p1" x="17" y="-12" width="8" height="13" rx="3.500" fill="#8a5a33"/></g>
+      <g class="agua"><path d="M-40-9q8-6 16 0t16 0 16 0 16 0 16 0v10q-40 12-80 0z" fill="#7dd3fc"/><path d="M-40-9q8-6 16 0t16 0 16 0 16 0 16 0" fill="none" stroke="#fff" stroke-width="2.500"/></g>`;
+    const MATO = i => {
+      const claro = (i + Math.floor(i / COL)) % 2, d = (i * 7) % 9 - 4, atraso = -(i * 37 % 26) / 10;
+      const flor = i % 11 === 3 ? '<circle cx="45" cy="19" r="4.500" fill="#fda4af"/><circle cx="45" cy="19" r="1.800" fill="#f59e0b"/>' : i % 13 === 5 ? '<circle cx="15" cy="21" r="4.500" fill="#fff"/><circle cx="15" cy="21" r="1.800" fill="#f59e0b"/>' : "";
+      return `<svg class="mato" viewBox="0 0 60 60" aria-hidden="true"><rect width="60" height="60" fill="${claro ? "#58b24d" : "#64be57"}"/><path d="M0 60V50q8-9 15 0 8-10 15 0 7-10 15 0 8-9 15 0v10z" fill="${claro ? "#489f41" : "#53ad49"}"/>
+        <g class="tufo" style="animation-delay:${atraso}s" fill="none" stroke="#2f7d32" stroke-width="3" stroke-linecap="round"><path d="M${30 + d} 46q-3-13-12-19m12 19q-1-16 1-26m-1 26q3-13 12-18"/></g>${flor}</svg>`;
+    };
+    const PLACA = `<svg viewBox="0 0 60 60" aria-hidden="true"><g class="placa"><path d="M30 34v20" stroke="#7c4a21" stroke-width="5" stroke-linecap="round"/><rect x="8" y="10" width="44" height="27" rx="7" fill="#fdf0d0" stroke="#7c4a21" stroke-width="3"/><text x="30" y="30" text-anchor="middle" font-size="19" font-weight="700" font-family="Space Grotesk, sans-serif" fill="#581c87">Zzz</text></g></svg>`;
+    const bicho = (i, dorme) => `<svg viewBox="-41 -71 84 84" aria-hidden="true"><g class="bicho ${dorme ? "deitada" : ""}">${capivara({ chapeu: i % 3 === 0, mochila: i % 5 === 1 })}</g>${dorme ? '<text class="zz" x="-37" y="-47" font-size="20" font-weight="700" fill="#581c87">zz</text>' : '<text x="-36" y="-40" font-size="34" font-weight="800" fill="#b91c1c">!</text>'}</svg>`;
+
+    $("tina").innerHTML = capivara({ chapeu: true });
+    $("enfeites").innerHTML = [[40, 300], [84, 420], [30, 500], [712, 330], [676, 450], [728, 520], [60, 190], [700, 210]].map(([x, y], i) => i % 2
+      ? `<g transform="translate(${x} ${y})"><ellipse cy="2" rx="30" ry="8" fill="#4b8f43" opacity=".4"/><circle cx="-14" cy="-10" r="15" fill="#2f9e44"/><circle cx="12" cy="-12" r="17" fill="#37b24d"/><circle cx="0" cy="-22" r="15" fill="#40c057"/><circle cx="-6" cy="-16" r="3" fill="#ef4444"/><circle cx="10" cy="-20" r="3" fill="#ef4444"/></g>`
+      : `<g transform="translate(${x} ${y})"><path d="M0 0v-15" stroke="#2f855a" stroke-width="3"/><g fill="${i % 4 ? "#fda4af" : "#fff"}"><circle cx="-5" cy="-18" r="5"/><circle cx="5" cy="-18" r="5"/><circle cy="-23" r="5"/><circle cy="-13" r="5"/></g><circle cy="-18" r="3.500" fill="#f59e0b"/></g>`).join("");
+    function pintar(i) {
+      const c = casas[i], nome = `Linha ${Math.floor(i / COL) + 1}, coluna ${i % COL + 1}`, dorme = (fim || espiando()) && tem(i) && !acordadas.has(i);
+      const estado = acordadas.has(i) ? "acordou" : dorme ? "dorme" : abertas.has(i) ? "aberta" : marcas.has(i) ? "marcada" : "fechada";
+      c.tabIndex = i === foco ? 0 : -1;
+      if (c.dataset.estado === estado) return;
+      c.dataset.estado = estado;
+      c.className = `casa ${(i + Math.floor(i / COL)) % 2 ? "par" : ""} ${estado === "marcada" || estado === "fechada" ? "" : estado}`;
+      if (estado === "aberta") {
+        // O mato já desenhado sai de cena, e o número aparece por baixo.
+        c.querySelectorAll("svg:not(.mato)").forEach(x => x.remove());
+        c.insertAdjacentHTML("afterbegin", `<span class="num n${NUM[i]}">${NUM[i] || ""}</span>`);
+      } else c.innerHTML = estado === "acordou" || estado === "dorme" ? bicho(i, dorme) + (dorme && !fim ? MATO(i) : "") : MATO(i) + (estado === "marcada" ? PLACA : "");
+      c.setAttribute("aria-label", `${nome}: ${estado === "aberta" ? NUM[i] ? `${NUM[i]} em volta` : "livre, nenhuma em volta" : { acordou: "capivara acordada", dorme: "capivara dormindo", marcada: "marcada", fechada: "fechada" }[estado]}`);
+    }
+    const espiando = () => !!aula?.espiando;
+    function desenhar() {
+      casas.forEach((_, i) => pintar(i));
+      const p = aula?.passos[aula.n], solto = !aula || p.treino;
+      $("grade").classList.toggle("espia", espiando());
+      $("marcadas").textContent = `${fim ? CAPIVARAS : marcas.size + acordadas.size} de ${CAPIVARAS}`;
+      document.querySelectorAll("[data-modo]").forEach(b => b.setAttribute("aria-pressed", b.dataset.modo === modo));
+      $("modos").hidden = fim || !!aula && (aula.feito || !(solto || p.modos));
+      $("modos").classList.toggle("chama", !!p?.marca && !aula.feito && modo === "abrir");
+      $("conta").hidden = !(solto || p.total);
+      $("marcadas").classList.toggle("chama", !!p?.total);
+      $("seguir").hidden = aula ? !aula.feito : !fim;
+      $("seguir").textContent = aula ? aula.n < aula.passos.length - 1 ? "Continuar" : `Jogar a fase ${Math.min(S.fase, FASES.length - 1) + 1}` : S.fase === FASES.length - 1 ? "Ver resultado" : "Próxima fase";
+      const botao = (id, nome, icone = "", mais = "") => `<button class="btn ${mais}" id="${id}" type="button">${icone && `<i class="fas fa-${icone}" aria-hidden="true"></i>`}${nome}</button>`;
+      $("acoes").innerHTML = aula
+        ? (p.treino && !fim ? botao("dica", "Dica", "lightbulb") : "") + (fim ? "" : botao("sair", aula.nome === "inicio" ? "Pular explicação" : "Pular exemplo"))
+        : (fim ? "" : botao("dica", "Dica", "lightbulb")) + botao("novo", fim ? "Jogar de novo" : "Recomeçar") + botao("como", "Como jogar", "question-circle") + (FASES[S.fase].aula ? botao("exemplo", "Ver exemplo") : "") + (S.notas[S.fase] ? "" : botao("pular", "Pular fase"));
+    }
+    function falar(t, humor = "") { $("balao").innerHTML = t; $("vigia").className = "vigia"; void $("vigia").offsetWidth; $("vigia").className = `vigia ${humor}`; }
+    const limpar = (...nomes) => casas.forEach(c => c.classList.remove(...nomes));
+
+    // ---------- Dedução ----------
+    // Lista o que as pistas abertas já garantem, na ordem em que dá para perceber.
+    function deduzir() {
+      const sabidas = new Set([...marcas].filter(tem).concat([...acordadas])), livres = new Set(), achados = [];
+      const anotar = (alvos, capi, pistas, texto) => { achados.push({ alvos, capi, pistas, texto }); alvos.forEach(k => (capi ? sabidas : livres).add(k)); };
+      const plural = n => n === 1 ? "1 capivara" : `${n} capivaras`;
+      for (;;) {
+        const ps = [...abertas].map(i => ({ i, casas: VIZ[i].filter(k => !abertas.has(k) && !sabidas.has(k) && !livres.has(k)), falta: NUM[i] - VIZ[i].filter(k => sabidas.has(k)).length })).filter(p => p.casas.length);
+        const livre = ps.find(p => !p.falta), cheia = ps.find(p => p.falta === p.casas.length);
+        if (livre) { anotar(livre.casas, false, [livre.i], `O ${NUM[livre.i]} em destaque já tem todas as capivaras dele. As casas azuis estão livres.`); continue; }
+        if (cheia) { anotar(cheia.casas, true, [cheia.i], `Falta${cheia.falta > 1 ? "m" : ""} ${plural(cheia.falta)} para o ${NUM[cheia.i]} em destaque, e só sobr${cheia.falta > 1 ? "aram" : "ou"} ${cheia.falta === 1 ? "a casa azul" : "as casas azuis"}. Marque.`); continue; }
+        let par = null;
+        for (const a of ps) for (const b of ps) if (!par && a.casas.length < b.casas.length && a.casas.every(k => b.casas.includes(k))) {
+          const resto = b.casas.filter(k => !a.casas.includes(k)), n = b.falta - a.falta;
+          if (!n || n === resto.length) par = { a, b, resto, n };
+        }
+        if (!par) {
+          const resta = casas.map((_, i) => i).filter(k => !abertas.has(k) && !sabidas.has(k) && !livres.has(k)), falta = CAPIVARAS - sabidas.size;
+          if (!resta.length) return achados;
+          if (!falta) { anotar(resta, false, [], `O total mostra ${CAPIVARAS} de ${CAPIVARAS}: todas já foram encontradas. As casas azuis estão livres.`); continue; }
+          if (falta === resta.length) { anotar(resta, true, [], `Pelo total, falta${falta > 1 ? "m" : ""} ${plural(falta)}, e só sobr${falta > 1 ? "aram as casas azuis" : "ou a casa azul"}. Marque.`); continue; }
+          const dono = ps.find(p => p.falta === falta && resta.some(k => !p.casas.includes(k)));
+          if (!dono) return achados;
+          anotar(resta.filter(k => !dono.casas.includes(k)), false, [dono.i], `Pelo total, falta${falta > 1 ? "m" : ""} só ${plural(falta)}, e o ${NUM[dono.i]} em destaque precisa ${falta > 1 ? "delas" : "dela"}. As casas azuis estão livres.`); continue;
+        }
+        anotar(par.resto, par.n > 0, [par.a.i, par.b.i], `Todas as casas fechadas do ${NUM[par.a.i]} laranja também contam para o ${NUM[par.b.i]} roxo. ${par.n ? `Falta${par.n > 1 ? "m" : ""} ${plural(par.n)}, que só cabe${par.n > 1 ? "m" : ""} no azul.` : "Então as casas azuis estão livres."}`);
+      }
+    }
+
+    // ---------- Jogo ----------
+    function espalhar(origem) {
+      let onda = [origem], passo = 0;
+      while (onda.length) {
+        const prox = [];
+        for (const i of onda) {
+          if (abertas.has(i)) continue;
+          abertas.add(i); marcas.delete(i); casas[i].style.setProperty("--onda", `${passo * 70}ms`);
+          if (!NUM[i]) prox.push(...VIZ[i].filter(k => !abertas.has(k)));
+        }
+        onda = prox; passo++;
+      }
+    }
+    function abrir(i) {
+      if (aula && !aula.passos[aula.n].treino) return fazer("abrir", i);
+      if (fim || abertas.has(i) || acordadas.has(i)) return;
+      limpar("pista", "dois", "alvo");
+      if (marcas.has(i)) return falar("Esta casa está marcada. Tire a marca antes de abrir.");
+      if (tem(i)) {
+        const sabia = deduzir().find(d => d.capi && d.alvos.includes(i));
+        if (aula) {
+          (sabia?.pistas || []).forEach(k => casas[k].classList.add("pista"));
+          return falar(`Cuidado, aí dorme uma capivara! ${sabia ? "Veja o número em destaque" : "Procure um número que garanta a casa livre"} e tente outra casa.`);
+        }
+        sustos++; acordadas.add(i); desenhar(); salvar();
+        if (sabia) sabia.pistas.forEach(k => casas[k].classList.add("pista"));
+        tocar([[330, 0, .12], [247, .11, .2]], "triangle");
+        return falar(sabia ? `Ops, essa acordou! ${!sabia.pistas.length ? "O total de capivaras já mostrava que havia uma aí." : sabia.pistas.length > 1 ? "Os números" : `O ${NUM[sabia.pistas[0]]}`} ${!sabia.pistas.length ? "" : `em destaque já mostrava${sabia.pistas.length > 1 ? "m" : ""} que havia uma capivara aí.`}` : "Ops, essa acordou! As pistas ainda não garantiam que a casa estava livre.", "susto");
+      }
+      espalhar(i);
+      if (abertas.size === TOTAL - CAPIVARAS) return acabar();
+      desenhar(); if (!aula) salvar();
+      const n = NUM[i];
+      falar(n ? `${n === 1 ? "Há 1 capivara" : `Há ${n} capivaras`} em volta dessa casa.` : "Nenhuma em volta! O mato se abriu sozinho.");
+    }
+    function marcar(i) {
+      if (aula && !aula.passos[aula.n].treino) return fazer("marcar", i);
+      if (fim || abertas.has(i) || acordadas.has(i)) return;
+      limpar("pista", "dois", "alvo");
+      if (marcas.has(i)) marcas.delete(i);
+      else if (marcas.size + acordadas.size === CAPIVARAS) return falar("Você já marcou todas. Tire uma marca para mudar de ideia.");
+      else marcas.add(i);
+      desenhar(); if (!aula) salvar();
+    }
+    const FIM_SOM = [[523, 0, .16], [659, .1, .16], [784, .2, .16], [1047, .3, .35]];
+    const estrelas = n => "★".repeat(n) + "☆".repeat(3 - n), irAoBotao = () => $("seguir").focus({ preventScroll: true });
+    function acabar() {
+      fim = true; limpar("olha");
+      if (aula) {
+        aula.feito = true; desenhar(); falar(aula.passos[aula.n].depois, "festa"); tocar(FIM_SOM); return irAoBotao();
+      }
+      const n = Math.max(1, 3 - sustos - dicas);
+      S.notas[S.fase] = Math.max(S.notas[S.fase], n); S.livre = Math.max(S.livre, Math.min(S.fase + 1, FASES.length - 1));
+      desenhar(); salvar(); mostrarMapa();
+      resumo("festa"); tocar(FIM_SOM); confete(); irAoBotao();
+    }
+    function resumo(humor) {
+      const n = Math.max(1, 3 - sustos - dicas);
+      falar(`<span class="estrelas" role="img" aria-label="${n} de 3 estrelas">${estrelas(n)}</span>${sustos ? `Campo aberto! ${sustos === 1 ? "Uma capivara acordou" : `${sustos} capivaras acordaram`} no caminho.` : "Campo aberto, e ninguém acordou!"}`, humor);
+    }
+    function pedirDica() {
+      limpar("pista", "dois", "alvo", "olha");
+      const errada = [...marcas].find(i => !tem(i));
+      let d;
+      if (errada !== undefined) d = { alvos: [errada], pistas: [], texto: "A casa azul está marcada, mas não há capivara nela. Confira os números em volta." };
+      else d = deduzir()[0];
+      if (!d) return;
+      if (!aula) { dicas++; salvar(); }
+      d.pistas.forEach((k, n) => casas[k].classList.add("pista", ...(n ? ["dois"] : []))); d.alvos.forEach(k => casas[k].classList.add("alvo"));
+      falar(d.texto);
+    }
+    function comecar(mapa, r) {
+      carregar(mapa); modo = "abrir";
+      abertas = new Set(r?.abertas); marcas = new Set(r?.marcas); acordadas = new Set(r?.acordadas); sustos = r?.sustos || 0; dicas = r?.dicas || 0; fim = !!r?.fim;
+      desenhar();
+      if (!r) { [...texto].forEach((x, i) => { if (x === "*") { foco = i; espalhar(i); } }); desenhar(); }
+    }
+    function abrirFase(titulo) {
+      const f = FASES[S.fase], r = S.rodada[S.fase];
+      aula = null; $("jogo").hidden = false; $("final").hidden = true;
+      $("qual").textContent = `Fase ${S.fase + 1} de ${FASES.length}`; $("titulo").textContent = f.titulo; $("texto").textContent = f.texto;
+      $("passos").hidden = true; $("comandos").hidden = false;
+      comecar(f.mapa, r); salvar(); mostrarMapa();
+      if (fim) resumo(); else falar(r ? "Shhh! O campo está como você deixou." : "Shhh! Já abri um pedaço. Olhe os números e descubra onde elas dormem.");
+      if (titulo) { $("titulo").focus({ preventScroll: true }); scrollTo(0, 0); }
+    }
+    function mostrarMapa() {
+      $("mapa").innerHTML = FASES.map((f, i) => `<li><button type="button" data-fase="${i}" ${i > S.livre ? "disabled" : ""} class="${S.notas[i] ? "feita" : ""} ${i === S.fase ? "atual" : ""}" ${i === S.fase ? 'aria-current="step"' : ""} aria-label="Fase ${i + 1}: ${f.titulo}${i > S.livre ? ", ainda fechada" : S.notas[i] ? `, ${S.notas[i]} de 3 estrelas` : ""}">${i + 1}<small aria-hidden="true">${i > S.livre ? '<i class="fas fa-lock"></i>' : estrelas(S.notas[i])}</small></button></li>`).join("");
+    }
+    function ir(i, quieto) {
+      S.fase = i;
+      if (i === FASES.length) return mostrarFinal(quieto);
+      S.livre = Math.max(S.livre, i);
+      const a = FASES[i].aula;
+      if (a && !S.vistas.includes(a)) { aula = null; guardar(); mostrarMapa(); return ensinar(a); }
+      abrirFase(true);
+    }
+    function mostrarFinal(quieto) {
+      const falta = S.notas.filter(n => !n).length, soma = S.notas.reduce((t, n) => t + n, 0);
+      aula = null; guardar(); mostrarMapa(); $("jogo").hidden = true; $("final").hidden = false;
+      $("final").innerHTML = `<h2 tabindex="-1">${falta ? "Ainda há campos para abrir" : "Todos os campos abertos!"}</h2><p>Você ganhou ${soma} de ${FASES.length * 3} estrelas.</p>
+        <ul class="lista">${FASES.map((f, i) => `<li><b>${i + 1}. ${f.titulo}</b><span role="img" aria-label="${S.notas[i]} de 3 estrelas">${estrelas(S.notas[i])}</span></li>`).join("")}</ul>
+        <div class="acoes">${falta ? '<button class="btn forte" id="faltam" type="button">Jogar a fase que falta</button>' : ""}<button class="btn" data-zerar type="button">Novo jogador</button></div>`;
+      $("final").firstElementChild.focus({ preventScroll: true }); scrollTo(0, 0);
+      if (!falta && !quieto) { tocar([...FIM_SOM, [1319, .5, .45]]); confete(); }
+    }
+
+    // ---------- Explicação com a Tina ----------
+    // Cada passo mostra um campinho pronto e espera uma ação: abrir, marcar ou espiar.
+    const COMO_MARCAR = noToque ? "Segure o dedo na casa azul, ou toque em <b>Marcar</b> e depois nela." : "Clique na casa azul com o <b>botão direito</b>, ou use o botão <b>Marcar</b>.";
+    const AULAS = {
+      inicio: { titulo: "Aprenda com a Tina", passos: [
+        { nome: "O objetivo", mapa: ["C..", "...", "..."], texto: "Abra todas as casas livres sem acordar as capivaras.", faz: "abrir", alvos: [4],
+          fala: `Há uma capivara dormindo neste mato. Abra as casas livres sem acordar ninguém. ${noToque ? "Toque" : "Clique"} na casa azul!`, depois: "Isso! A casa estava livre e apareceu um número. Ele é uma pista." },
+        { nome: "O número", mapa: ["C..", "...", "..."], abertas: [4], texto: "O número conta as capivaras das casas em volta dele, também nas diagonais.", faz: "espiar", alvos: [4],
+          fala: `O que esse 1 quer dizer? ${noToque ? "Toque" : "Clique"} nele para espiar as casas em volta.`, depois: "São 8 casas em volta, e <b>uma</b> capivara dorme em uma delas. Por isso o número é 1." },
+        { nome: "Marcar", mapa: ["..C", "...", "..."], abertas: [0, 1, 3, 4, 5, 6, 7, 8], pistas: [4], texto: "A plaquinha Zzz ajuda a lembrar onde a capivara dorme.", faz: "marcar", alvos: [2], modos: true, marca: true,
+          fala: `Este 1 só encosta em <b>uma</b> casa fechada. A capivara está ali! ${COMO_MARCAR}`, depois: "Muito bem! Com a plaquinha, ninguém abre essa casa sem querer." },
+        { nome: "Abrir com segurança", mapa: ["...", "..C", "..."], abertas: [0, 1, 3, 4, 6, 7], marcas: [5], pistas: [4], texto: "Quando o número já tem todas as capivaras dele, o resto em volta está livre.", faz: "abrir", alvos: [2, 8],
+          fala: "Este 1 já tem a capivara dele marcada. Então as outras casas em volta estão livres. Abra as duas casas azuis.", depois: "Perfeito! Você abriu sabendo que não havia perigo." },
+        { nome: "Sua vez", mapa: ["....", "..*C", "C.**"], treino: true, texto: "Treine à vontade: aqui nenhuma capivara acorda. Se travar, peça uma dica.",
+          fala: "Agora é com você! Descubra onde dormem as 2 capivaras e abra todas as outras casas.", depois: "Você já sabe jogar! Nas fases, cada susto e cada dica tiram uma estrela, mas sempre sobra uma." }
+      ] },
+      comparar: { titulo: "Comparar dois números", passos: [
+        { nome: "O primeiro número", mapa: [".C.", "...", "..."], abertas: [3, 4, 5, 6, 7, 8], pistas: [3], texto: "Às vezes, um número sozinho não resolve.", faz: "ler", contas: [0, 1],
+          fala: "O 1 laranja encosta em duas casas fechadas. A capivara dele dorme em uma das duas, mas ainda não dá para saber em qual." },
+        { nome: "O segundo número", mapa: [".C.", "...", "..."], abertas: [3, 4, 5, 6, 7, 8], pistas: [3, 4], texto: "Compare as casas que os dois números têm em comum.", faz: "abrir", alvos: [2],
+          fala: "O 1 roxo encosta nas mesmas duas casas e em mais uma, a azul. A capivara dele já está entre aquelas duas. Então a casa azul está livre. Abra!", depois: "Isso! Você comparou dois números e achou uma casa livre." }
+      ] },
+      total: { titulo: "Usar o total", passos: [
+        { nome: "Quantas faltam?", mapa: ["..C.", "..C.", "..C."], abertas: [0, 1, 4, 5, 8, 9], marcas: [2, 6, 10], total: true, texto: "O total de capivaras marcadas também é uma pista.", faz: "abrir", alvos: [3, 7, 11],
+          fala: "Nenhum número encosta nas casas azuis. Mas o total mostra 3 de 3: todas já estão marcadas. Então o resto está livre. Abra!", depois: "Boa! Quando não falta nenhuma capivara, tudo o que sobrou está livre." }
+      ] }
+    };
+    function ensinar(nome) {
+      aula = { nome, passos: AULAS[nome].passos, n: 0 };
+      $("jogo").hidden = false; $("final").hidden = true; $("titulo").textContent = AULAS[nome].titulo;
+      $("passos").hidden = false; $("comandos").hidden = true;
+      passo(); $("titulo").focus({ preventScroll: true }); scrollTo(0, 0);
+    }
+    function passo() {
+      const p = aula.passos[aula.n];
+      aula.feito = p.faz === "ler"; aula.espiando = false;
+      $("qual").textContent = `Passo ${aula.n + 1} de ${aula.passos.length} · ${p.nome}`; $("texto").textContent = p.texto;
+      $("passos").innerHTML = aula.passos.map((_, i) => `<span class="${i <= aula.n ? "ok" : ""}"></span>`).join("");
+      comecar(p.mapa, p.treino ? null : p);
+      (p.pistas || []).forEach((k, n) => casas[k].classList.add("pista", ...(n ? ["dois"] : [])));
+      (p.alvos || []).forEach(k => casas[k].classList.add("alvo")); (p.contas || []).forEach(k => casas[k].classList.add("conta"));
+      if (p.alvos) { casas[foco].tabIndex = -1; foco = p.alvos[0]; casas[foco].tabIndex = 0; }
+      falar(p.fala);
+    }
+    function fazer(acao, i) {
+      const p = aula.passos[aula.n];
+      if (aula.feito) return;
+      if (!p.alvos.includes(i)) return falar(p.faz === "espiar" ? "Quase! Escolha o número 1, no meio." : `Agora não. Escolha ${p.alvos.length > 1 ? "as casas azuis" : "a casa azul"}.`);
+      if (p.faz === "espiar") {
+        aula.espiando = true; limpar("alvo", "olha"); VIZ[i].forEach(k => casas[k].classList.add("conta"));
+      } else if (acao !== p.faz) return falar(p.faz === "marcar" ? `Aí dorme uma capivara, então não abra. ${COMO_MARCAR}` : `Essa casa está livre, então não precisa marcar. ${noToque ? "Dê um toque rápido" : "Clique"} nela para abrir.`);
+      else if (acao === "marcar") marcas.add(i);
+      else {
+        if (abertas.has(i)) return;
+        abertas.add(i);
+      }
+      casas[i].classList.remove("alvo");
+      if (p.faz === "abrir" && p.alvos.some(k => !abertas.has(k))) { desenhar(); return falar(`Livre! Falta${p.alvos.filter(k => !abertas.has(k)).length > 1 ? "m as outras" : " a outra"}.`); }
+      aula.feito = true; desenhar();
+      if (aula.espiando) VIZ[i].forEach(k => casas[k].classList.add("conta"));
+      falar(p.depois, "festa"); irAoBotao();
+    }
+    function sair() {
+      const nome = aula.nome;
+      if (!S.vistas.includes(nome)) S.vistas.push(nome);
+      aula = null; ir(Math.min(S.fase, FASES.length - 1));
+    }
+    function seguir() {
+      if (!aula) return ir(S.fase + 1);
+      if (aula.n === aula.passos.length - 1) return sair();
+      aula.n++; passo();
+    }
+
+    // ---------- Comandos ----------
+    let toque = 0, segurou = 0;
+    const casaDe = ev => ev.target.closest?.(".casa");
+    $("grade").addEventListener("pointerdown", ev => {
+      const c = casaDe(ev); clearTimeout(toque);
+      if (c && ev.pointerType !== "mouse") toque = setTimeout(() => { segurou = Date.now(); marcar(+c.dataset.i); }, 420);
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(e => $("grade").addEventListener(e, () => clearTimeout(toque)));
+    $("grade").addEventListener("contextmenu", ev => {
+      const c = casaDe(ev);
+      if (!c) return;
+      ev.preventDefault(); clearTimeout(toque);
+      if (Date.now() - segurou > 900) { segurou = ev.pointerType === "touch" ? Date.now() : 0; marcar(+c.dataset.i); }
+    });
+    const olhar = ev => {
+      const c = casaDe(ev); limpar("olha");
+      if (c && !fim && abertas.has(+c.dataset.i) && NUM[c.dataset.i]) VIZ[c.dataset.i].forEach(k => { if (!abertas.has(k)) casas[k].classList.add("olha"); });
+    };
+    $("grade").addEventListener("pointerover", olhar); $("grade").addEventListener("focusin", olhar); $("grade").addEventListener("pointerleave", () => limpar("olha"));
+    $("grade").addEventListener("keydown", ev => {
+      const c = casaDe(ev), i = +c?.dataset.i, x = i % COL;
+      if (!c) return;
+      const alvo = { ArrowRight: x < COL - 1 ? i + 1 : i, ArrowLeft: x ? i - 1 : i, ArrowDown: i + COL < TOTAL ? i + COL : i, ArrowUp: i >= COL ? i - COL : i }[ev.key];
+      if (alvo !== undefined) { ev.preventDefault(); casas[foco].tabIndex = -1; foco = alvo; casas[foco].tabIndex = 0; casas[foco].focus(); }
+      if (c && ev.key.toLowerCase() === "m") marcar(i);
+    });
+    document.addEventListener("click", ev => {
+      const b = ev.target.closest("button");
+      if (!b || b.disabled) return;
+      if (b.dataset.i) {
+        if (Date.now() - segurou < 700) return;
+        casas[foco].tabIndex = -1; foco = +b.dataset.i; b.tabIndex = 0;
+        return modo === "abrir" ? abrir(foco) : marcar(foco);
+      }
+      if (b.dataset.fase) return ir(+b.dataset.fase);
+      if (b.hasAttribute("data-zerar")) return $("dialogo").showModal();
+      if (b.dataset.modo) { modo = b.dataset.modo; return desenhar(); }
+      ({
+        dica: pedirDica, seguir, sair,
+        novo() { S.rodada[S.fase] = null; abrirFase(); $("novo").focus({ preventScroll: true }); },
+        como() { ensinar("inicio"); },
+        exemplo() { ensinar(FASES[S.fase].aula); },
+        pular() { ir(S.fase + 1); },
+        faltam() { ir(S.notas.findIndex(n => !n)); },
+        som() { som = !som; gravar("trilha_som", som ? "sim" : "nao"); mostrarSom(); }
+      })[b.id]?.();
+    });
+
+    $("dialogo").addEventListener("close", () => {
+      if ($("dialogo").returnValue === "sim") { S = zerado(); guardar(); mostrarMapa(); ensinar("inicio"); }
+      $("dialogo").returnValue = "";
+    });
+
+    $("comandos").innerHTML = noToque ? "<li><b>Abrir:</b> toque na casa.</li><li><b>Marcar:</b> segure o dedo na casa ou use o botão Marcar.</li>" : "<li><b>Abrir:</b> clique na casa.</li><li><b>Marcar:</b> clique com o botão direito ou use o botão Marcar.</li>";
+    mostrarSom(); mostrarMapa();
+    if (!S.vistas.includes("inicio")) ensinar("inicio"); else ir(S.fase, true);
+  }
+  </script>
+</body>
+</html>
