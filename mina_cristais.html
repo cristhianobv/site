@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mina de Cristais | Prof. Cristhiano Vasconcellos</title>
+  <meta name="description" content="Jogo de raciocínio: empurre os cristais até as bases e abra o portão da mina." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+  <style>
+    :root {
+      --text: #0f172a;
+      --text-soft: #475569;
+      --border: rgba(15, 23, 42, 0.08);
+      --primary: #22c55e;
+      --primary-hover: #16a34a;
+      --primary-active: #15803d;
+      --star: #f59e0b;
+      --shadow-sm: 0 8px 24px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 18px 40px rgba(15, 23, 42, 0.08);
+      --radius-lg: 28px;
+      --radius-md: 20px;
+      --container: 1120px;
+      --transition: 220ms cubic-bezier(.2,.8,.2,1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+    [hidden] { display: none !important; }
+
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at top left, rgba(34, 197, 94, 0.08), transparent 24%),
+        radial-gradient(circle at 90% 20%, rgba(14, 165, 233, 0.08), transparent 20%),
+        linear-gradient(180deg, #fcfefe 0%, #f8fafc 30%, #f4f8fb 100%);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+      pointer-events: none;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    :focus-visible { outline: 3px solid #0284c7; outline-offset: 3px; }
+    h1:focus, h2:focus { outline: none; }
+    .container { width: min(var(--container), calc(100% - 32px)); margin: 0 auto; padding-bottom: 40px; position: relative; }
+
+    /* Topo */
+    .topbar { position: sticky; top: 0; z-index: 5; background: #fcfefe; }
+    .topbar > div { width: min(var(--container), calc(100% - 32px)); margin: 0 auto; padding: 12px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .back-link { margin-right: auto; padding: 10px 0; color: var(--text-soft); font-weight: 600; text-decoration: none; }
+    .back-link:hover { color: var(--text); }
+    .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border-radius: 999px; background: #fff; border: 1px solid var(--border); box-shadow: var(--shadow-sm); color: var(--text-soft); font-weight: 700; }
+    .chip b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .chip .fa-star { color: var(--star); }
+    button.chip:hover { border-color: rgba(34, 197, 94, .5); }
+
+    /* Título e mapa de fases */
+    .hero { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 28px; margin: 8px 0 16px; }
+    h1, h2 { font-family: "Space Grotesk", "Inter", sans-serif; letter-spacing: -0.04em; line-height: 1.08; text-wrap: balance; }
+    h1 { font-size: clamp(2rem, 4vw, 2.8rem); }
+    h2 { font-size: 1.6rem; margin-bottom: 8px; }
+    .hero p { color: var(--text-soft); margin-top: 6px; }
+    .hero nav { max-width: 100%; }
+    .mapa { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+    .mapa button { width: 52px; height: 58px; border-radius: 18px; border: 1px solid var(--border); background: #fff; box-shadow: var(--shadow-sm); font-weight: 800; line-height: 1.2; transition: var(--transition); }
+    .mapa button:hover { transform: translateY(-2px); }
+    .mapa small { display: block; font-size: 10px; letter-spacing: 1px; color: #cbd5e1; }
+    .mapa small i { font-style: normal; color: var(--star); }
+    .mapa .feita { background: #dcfce7; color: #14532d; }
+    .mapa .atual { border: 2px solid var(--primary-hover); }
+
+    /* Tabuleiro */
+    .jogo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .card { background: rgba(255, 255, 255, .95); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); padding: 22px; }
+    .palco { padding: 0; overflow: hidden; scroll-margin-top: 80px; }
+    .sala { background: #3b2a20; padding: 10px; }
+    .sala svg { display: block; width: 100%; height: clamp(270px, calc(100vh - 355px), 470px); touch-action: manipulation; }
+    .movel { transition: transform .11s linear; }
+    .sem-animar .movel { transition: none; }
+    .gema { fill: #2b8fb3; stroke: #0c3547; }
+    .faceta { fill: none; stroke: #0c3547; }
+    .raios { display: none; }
+    .na-base .gema { fill: #86efac; stroke: #14532d; }
+    .na-base .faceta { stroke: #15803d; }
+    .na-base .raios { display: block; }
+    .folha { transform-box: fill-box; transition: transform .6s ease-in-out; }
+    .folha.esq { transform-origin: 0 50%; }
+    .folha.dir { transform-origin: 100% 50%; }
+    .aberta .folha { transform: scaleX(.12); }
+    #boca { d: path("M17 22 Q20 24 23 22"); }
+    .aberta #boca { d: path("M16 21.5 Q20 27 24 21.5"); }
+
+    .controles { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 20px 18px; }
+    .placar { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 4px 22px; color: var(--text-soft); font-weight: 600; }
+    .placar b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .lado { display: flex; flex-wrap: wrap; gap: 10px; flex: 1 1 150px; }
+    .setas { display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; }
+    .setas button { height: 48px; border: 1px solid #94a3b8; border-bottom-width: 4px; border-radius: 14px; background: #fff; color: #14532d; touch-action: manipulation; }
+    .setas button:first-child { grid-column: 2; }
+    .setas button:nth-child(2) { grid-column: 1; }
+    .setas button:hover { background: #f0fdf4; }
+    .setas button:active { transform: translateY(2px); }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 10px 20px; border: 0; border-radius: 999px; font-weight: 800; transition: var(--transition); }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #34d399); color: #052e16; box-shadow: 0 14px 28px rgba(34, 197, 94, .22); }
+    .btn-secondary { background: #fff; color: var(--text-soft); border: 1px solid #cbd5e1; }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    /* Missão */
+    .tag { display: inline-block; background: rgba(34, 197, 94, .1); color: var(--primary-active); border-radius: 999px; padding: 6px 14px; font-size: .9rem; font-weight: 700; margin-bottom: 10px; }
+    .missao p { color: var(--text-soft); }
+    .missao p + p { margin-top: 8px; }
+    .metas { list-style: none; margin-top: 14px; }
+    .metas li { display: flex; gap: 12px; padding: 7px 0; border-top: 1px solid var(--border); color: var(--text-soft); }
+    .metas span { flex: 0 0 62px; color: #cbd5e1; letter-spacing: 1px; }
+    .metas i { font-style: normal; color: var(--star); }
+    .retorno { margin-top: 16px; padding: 14px 16px; border-radius: var(--radius-md); background: #f1f5f9; scroll-margin: 100px 0 20px; }
+    .retorno.bom { background: #dcfce7; color: #14532d; }
+    .retorno.ruim { background: #fee2e2; color: #7f1d1d; }
+    .missao .retorno p { color: inherit; }
+    .estrelas { font-size: 1.9rem; line-height: 1.2; color: #94a3b8; }
+    .estrelas i { font-style: normal; display: inline-block; color: var(--star); animation: pular .45s backwards cubic-bezier(.2, 1.6, .4, 1); }
+    .estrelas i:nth-child(2) { animation-delay: .15s; }
+    .estrelas i:nth-child(3) { animation-delay: .3s; }
+    @keyframes pular { from { transform: scale(0) rotate(-40deg); } }
+
+    /* Resultado */
+    .final { max-width: 780px; margin: 0 auto; text-align: center; padding: 32px 24px; }
+    .final > p { color: var(--text-soft); }
+    .lista { list-style: none; text-align: left; margin-top: 20px; }
+    .lista li { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 11px 4px; border-top: 1px solid var(--border); }
+    .lista b { flex: 1 1 200px; }
+    .lista .fez { color: #b45309; }
+    .lista .fez i { font-style: normal; }
+    .final .acoes { justify-content: center; }
+
+    dialog { margin: auto; width: min(430px, calc(100% - 32px)); border: 0; border-radius: var(--radius-lg); padding: 26px; box-shadow: 0 24px 60px rgba(15, 23, 42, .3); }
+    dialog::backdrop { background: rgba(15, 23, 42, .5); }
+    .confete { position: fixed; z-index: 20; width: 10px; height: 14px; border-radius: 3px; pointer-events: none; }
+    .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+    @media (max-width: 860px) { .jogo { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 520px) {
+      .card:not(.palco) { padding: 18px; }
+      .sala { padding: 6px; }
+      .sala svg { height: auto; max-height: 56vh; }
+      .controles { padding: 12px 14px 16px; }
+      .lado { flex-direction: column; flex: 1 1 120px; }
+      .lado .btn { padding: 8px 10px; gap: 8px; font-size: .92rem; }
+      .setas { grid-template-columns: repeat(3, 48px); }
+      .topbar > div { gap: 6px; padding: 8px 0; }
+      .back-link { flex-basis: 100%; padding: 2px 0; }
+      .chip { padding: 6px 10px; gap: 5px; font-size: .82rem; }
+      .hero p { font-size: .95rem; }
+      .hero nav { width: 100%; }
+      .mapa { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+      .mapa button { width: 100%; height: 48px; border-radius: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <a class="back-link" href="objetos.html">← Voltar aos objetos</a>
+      <span class="chip"><i class="fas fa-bolt" aria-hidden="true"></i><b id="pontos">0</b> pontos</span>
+      <span class="chip"><i class="fas fa-star" aria-hidden="true"></i><b id="total">0</b><span class="so-leitor">estrelas</span></span>
+      <button class="chip" id="som" type="button"></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero">
+      <div>
+        <h1>Mina de Cristais</h1>
+        <p>Empurre cada cristal até uma base para abrir o portão.</p>
+      </div>
+      <nav aria-label="Fases do jogo"><ol class="mapa" id="mapa"></ol></nav>
+    </div>
+
+    <div class="jogo" id="jogo">
+      <section class="card palco" id="palco" aria-label="Sala da mina">
+        <div class="sala"><svg role="img" id="cena"></svg></div>
+        <div class="controles">
+          <div class="placar"><span>Movimentos: <b id="mov">0</b></span><span>Cristais acesos: <b id="postas">0</b></span></div>
+          <div class="lado">
+            <button class="btn btn-secondary" id="desfazer" type="button"><i class="fas fa-undo" aria-hidden="true"></i>Desfazer</button>
+            <button class="btn btn-secondary" id="recomecar" type="button"><i class="fas fa-redo" aria-hidden="true"></i>Recomeçar</button>
+          </div>
+          <div class="setas" role="group" aria-label="Andar">
+            <button type="button" data-mover="C" aria-label="Cima"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+            <button type="button" data-mover="E" aria-label="Esquerda"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+            <button type="button" data-mover="B" aria-label="Baixo"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+            <button type="button" data-mover="D" aria-label="Direita"><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+          </div>
+        </div>
+      </section>
+      <section class="card missao" id="missao"></section>
+    </div>
+    <section class="card final" id="final" hidden></section>
+    <p class="so-leitor" id="aviso" aria-live="polite"></p>
+  </main>
+
+  <dialog id="dialogo" aria-labelledby="dialogoTitulo">
+    <h2 id="dialogoTitulo">Começar com novo jogador?</h2>
+    <p>Os pontos e as estrelas guardados neste navegador serão apagados.</p>
+    <form method="dialog" class="acoes">
+      <button class="btn btn-secondary" value="nao">Cancelar</button>
+      <button class="btn btn-primary" value="sim">Começar do zero</button>
+    </form>
+  </dialog>
+
+  <script>
+  {
+    // ---------- Fases ----------
+    // Mapa: # parede, $ cristal, . base, * cristal na base, @ personagem, + personagem na base.
+    // "menor" é o menor número de movimentos possível, já conferido por busca completa.
+    const FASES = [
+      { titulo: "Primeiro cristal", menor: 5, texto: "Fique atrás do cristal e empurre até a base.",
+        mapa: ["########", "#      #", "#  $ . #", "#      #", "#@     #", "########"] },
+      { titulo: "Mudando de lado", menor: 11, texto: "O cristal precisa andar em duas direções. Dê a volta para empurrar pelo outro lado.",
+        mapa: ["#######", "#     #", "# $   #", "#   # #", "#  @#.#", "#######"] },
+      { titulo: "Dois de uma vez", menor: 21, texto: "Agora são dois cristais e duas bases. Qualquer cristal serve em qualquer base.",
+        mapa: ["#######", "#    .#", "#    .#", "# $$ ##", "# @#  #", "#######"] },
+      { titulo: "Passagem apertada", menor: 29, texto: "Antes de empurrar, veja de que lado você precisa ficar.",
+        mapa: ["#######", "#    ##", "# # $##", "#  $@ #", "# #  .#", "#  # .#", "#######"] },
+      { titulo: "Qual vai primeiro?", menor: 38, texto: "A ordem importa. Um cristal no lugar errado atrapalha o outro.",
+        mapa: ["#######", "#  @..#", "#     #", "#  #  #", "# $ $ #", "#  ## #", "#######"] },
+      { titulo: "Três no caminho", menor: 54, texto: "São três cristais. Um deles no lugar errado fecha a passagem dos outros.",
+        mapa: ["########", "#@     #", "#  #$$ #", "##    ##", "#.   $##", "#..    #", "########"] },
+      { titulo: "Abrindo espaço", menor: 74, texto: "Às vezes é preciso afastar um cristal da base para outro passar.",
+        mapa: ["########", "#   # ##", "#  $@$ #", "##$# . #", "#    . #", "#.     #", "########"] },
+      { titulo: "A parede das bases", menor: 98, texto: "São quatro cristais, e as bases ficam encostadas na parede. Planeje qual entra primeiro.",
+        mapa: ["########", "#@    ##", "#    $ #", "#.  #  #", "#. $#  #", "#.# $$ #", "#.  #  #", "########"] },
+      { titulo: "Labirinto fundo", menor: 124, texto: "Quase não há espaço para dar a volta. Pense alguns empurrões à frente.",
+        mapa: ["########", "#      #", "#$#$   #", "# $  ###", "#. #  .#", "##$   .#", "##@#  .#", "########"] },
+      { titulo: "O coração da mina", menor: 154, texto: "O último desafio junta tudo. Use o Desfazer sem medo: ele não tira pontos.",
+        mapa: ["#########", "#@ ##  ##", "#.$     #", "#$#$##.##", "#   # ..#", "# #$    #", "#     ###", "#########"] }
+    ];
+    // Limites de movimentos para ganhar 3 e 2 estrelas.
+    const limite = (f, n) => Math.ceil(f.menor * (n === 3 ? 1.25 : 1.8));
+    const PONTOS = [0, 40, 70, 100], MAX_DICAS = 3;
+    const RUMOS = { C: [0, -1, "para cima", -90], B: [0, 1, "para baixo", 90], E: [-1, 0, "para a esquerda", 180], D: [1, 0, "para a direita", 0] };
+
+    const SALAS = FASES.map(({ mapa }) => {
+      const L = mapa[0].length, chao = new Set(), bases = [], cristais = [];
+      let eu;
+      mapa.join("").split("").forEach((c, i) => {
+        if (c !== "#") chao.add(i);
+        if (".*+".includes(c)) bases.push(i);
+        if ("$*".includes(c)) cristais.push(i);
+        if ("@+".includes(c)) eu = i;
+      });
+      return { L, A: mapa.length, chao, bases, cristais, eu };
+    });
+    const passo = (s, casa, r) => casa + RUMOS[r][0] + RUMOS[r][1] * s.L;
+
+    // ---------- Estado ----------
+    // Cada fase guarda só a sequência de movimentos. A posição de tudo sai dela.
+    const $ = id => document.getElementById(id);
+    const CHAVE = "mina_cristais_v1", CHAVE_SOM = "trilha_som";
+    const semMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ler = c => { try { return localStorage.getItem(c); } catch { return null; } };
+    const gravar = (c, v) => { try { localStorage.setItem(c, v); } catch { /* segue sem guardar */ } };
+    const nova = () => ({ feitos: "", dicas: 0, msg: null });
+    const zerado = () => ({ fase: 0, notas: FASES.map(() => null), rodada: FASES.map(nova) });
+    let S;
+    try { S = JSON.parse(ler(CHAVE)); } catch { S = null; }
+    if (!S || S.rodada?.length !== FASES.length || S.notas?.length !== FASES.length || !(S.fase >= 0 && S.fase <= FASES.length)) S = zerado();
+    let som = ler(CHAVE_SOM) !== "nao";
+    let seta = null;   // empurrão mostrado pela dica: [cristal, rumo]
+
+    const salvar = () => gravar(CHAVE, JSON.stringify(S));
+    const R = () => S.rodada[S.fase];
+    const soma = c => S.notas.reduce((t, n) => t + (n?.[c] || 0), 0);
+    const desenhaEstrelas = n => "<i>★</i>".repeat(n) + "☆".repeat(3 - n);
+
+    // Aplica um movimento. Devolve null se o personagem não puder andar.
+    function mover(s, { eu, cristais }, r) {
+      const alvo = passo(s, eu, r), i = cristais.indexOf(alvo);
+      if (!s.chao.has(alvo)) return null;
+      if (i < 0) return { eu: alvo, cristais };
+      const depois = passo(s, alvo, r);
+      if (!s.chao.has(depois) || cristais.includes(depois)) return null;
+      return { eu: alvo, cristais: cristais.with ? cristais.with(i, depois) : cristais.map((p, k) => k === i ? depois : p), empurrou: i };
+    }
+    const repetir = (s, feitos) => [...feitos].reduce((e, r) => mover(s, e, r) || e, { eu: s.eu, cristais: s.cristais });
+    const postas = (s, e) => e.cristais.filter(p => s.bases.includes(p)).length;
+    const venceu = (s, e) => postas(s, e) === s.bases.length;
+
+    // ---------- Dica ----------
+    // Parte da sala resolvida e puxa os cristais de volta. Assim o jogo sabe, em cada situação, quantos empurrões faltam.
+    // Uma situação que não aparece na tabela não tem mais solução.
+    function alcance(s, eu, cristais) {
+      const v = new Set([eu]);
+      for (const c of v) for (const r in RUMOS) { const n = passo(s, c, r); if (s.chao.has(n) && !cristais.includes(n)) v.add(n); }
+      return v;
+    }
+    const nome = (cristais, livre) => [...cristais].sort((a, b) => a - b).join() + "|" + Math.min(...livre);
+    function tabela(s) {
+      if (s.tabela) return s.tabela;
+      const t = new Map(), fila = [];
+      const entra = (cristais, eu, n) => {
+        const livre = alcance(s, eu, cristais), k = nome(cristais, livre);
+        if (!t.has(k)) { t.set(k, n); fila.push([cristais, livre, n]); }
+      };
+      for (const c of s.chao) if (!s.bases.includes(c)) entra(s.bases, c, 0);
+      for (const [cristais, livre, n] of fila) cristais.forEach((p, i) => {
+        for (const r in RUMOS) {
+          const a = passo(s, p, r), b = passo(s, a, r);
+          if (livre.has(a) && s.chao.has(b) && !cristais.includes(b)) entra(cristais.map((x, k) => k === i ? a : x), b, n + 1);
+        }
+      });
+      return s.tabela = t;
+    }
+    const faltam = (s, e) => tabela(s).get(nome(e.cristais, alcance(s, e.eu, e.cristais)));
+
+    function pedirDica() {
+      if (seta) return verRetorno();   // a dica que está na tela ainda vale
+      const s = SALAS[S.fase], r = R(), e = repetir(s, r.feitos), n = faltam(s, e);
+      seta = null;
+      if (n === undefined) {
+        // Avisar que travou não gasta dica.
+        let volta = 1;
+        while (faltam(s, repetir(s, r.feitos.slice(0, -volta))) === undefined) volta++;
+        r.msg = { tipo: "ruim", volta, texto: "Daqui não dá mais para acender todos os cristais. Volte até onde ainda havia solução e tente outro caminho." };
+      } else if (r.dicas < MAX_DICAS) {
+        const livre = alcance(s, e.eu, e.cristais);
+        busca: for (const p of e.cristais) for (const rumo in RUMOS) {
+          const atras = p - (passo(s, p, rumo) - p);
+          if (!livre.has(atras)) continue;
+          const d = mover(s, { eu: atras, cristais: e.cristais }, rumo);
+          if (d && faltam(s, d) === n - 1) { seta = [p, rumo]; break busca; }
+        }
+        r.dicas++;
+        r.msg = { tipo: "", texto: `Empurre o cristal marcado ${RUMOS[seta[1]][2]}.` };
+      } else r.msg = { tipo: "", texto: "Ainda dá para abrir o portão daqui. Continue!" };
+      salvar(); desenhar(); verRetorno();
+    }
+
+    // ---------- Som (gerado no navegador, sem arquivos) ----------
+    let audio;
+    function tocar(notas) {
+      if (!som) return;
+      try {
+        audio ??= new (window.AudioContext || window.webkitAudioContext)();
+        audio.resume();
+        notas.forEach(([freq, inicio, dur]) => {
+          const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + inicio;
+          o.frequency.value = freq;
+          g.gain.setValueAtTime(.12, t);
+          g.gain.exponentialRampToValueAtTime(.001, t + dur);
+          o.connect(g).connect(audio.destination);
+          o.start(t); o.stop(t + dur);
+        });
+      } catch { /* sem áudio, o jogo continua */ }
+    }
+    const SONS = {
+      certo: () => tocar([[523, 0, .16], [659, .1, .16], [784, .2, .16], [1047, .3, .35]]),
+      final: () => tocar([[523, 0, .18], [659, .13, .18], [784, .26, .18], [1047, .39, .3], [784, .6, .15], [1047, .74, .6]])
+    };
+    function mostrarSom() {
+      $("som").innerHTML = `<i class="fas fa-volume-${som ? "up" : "mute"}" aria-hidden="true"></i>Som ${som ? "ligado" : "desligado"}`;
+      $("som").setAttribute("aria-pressed", som);
+    }
+    function confete(qtd) {
+      if (semMovimento) return;
+      const cores = ["#22c55e", "#86efac", "#38bdf8", "#facc15", "#fb7185"];
+      for (let i = 0; i < qtd; i++) {
+        const e = document.createElement("span");
+        e.className = "confete";
+        e.style.cssText = `left:${Math.random() * 100}vw;top:-20px;background:${cores[i % 5]}`;
+        document.body.append(e);
+        const ms = 1300 + Math.random() * 1300;
+        e.animate([{ transform: "none" }, { transform: `translate(${Math.random() * 160 - 80}px, 105vh) rotate(${Math.random() * 900}deg)` }], { duration: ms, easing: "ease-in", fill: "forwards" });
+        setTimeout(() => e.remove(), ms);
+      }
+    }
+
+    // ---------- Sala ----------
+    const T = 40;
+    const lugar = (s, c) => `translate(${c % s.L * T}px, ${Math.floor(c / s.L) * T}px)`;
+    const PAREDE = `<rect width="40" height="40" fill="#3b2a20"/><path d="M1 14L10 3l13 2 6 9-5 11H6zM30 4l9-1v17l-9-4zM2 28h6l5 10H2zM16 28l12-3 10-3v16H18z" fill="#5b4232"/><path d="M10 3l13 2 2 3H7zM16 28l12-3 10-3v3l-20 6z" fill="#7a5a44"/>`;
+    const BASE = `<path d="M20 4l16 16-16 16L4 20z" fill="#e9d5ff" stroke="#581c87" stroke-width="2.5" stroke-dasharray="5 3"/><circle cx="20" cy="20" r="4.5" fill="#581c87"/>`;
+    const CRISTAL = `<path class="raios" d="M4 6l4 4M36 6l-4 4M5 33l4-4M35 33l-4-4" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/><path class="gema" d="M13 5h14l9 11-16 21L4 16z" stroke-width="2.5" stroke-linejoin="round"/><path class="faceta" d="M4 16h32M13 5v11l7 21 7-21V5" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 13l4-5" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`;
+    const PERSONAGEM = `<ellipse cx="20" cy="37" rx="13" ry="2.5" fill="#1c1917" opacity=".3"/><rect x="12" y="31" width="6" height="6" rx="2" fill="#1f2937"/><rect x="22" y="31" width="6" height="6" rx="2" fill="#1f2937"/><rect x="10" y="22" width="20" height="12" rx="4" fill="#1d4ed8" stroke="#172554" stroke-width="1.5"/>
+      <circle cx="20" cy="16" r="9.5" fill="#d9a47a" stroke="#5b3a24" stroke-width="1.5"/><circle cx="16.5" cy="18" r="2" fill="#0f172a"/><circle cx="23.5" cy="18" r="2" fill="#0f172a"/><path id="boca" d="M17 22 Q20 24 23 22" fill="none" stroke="#5b3a24" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M9 13Q10 3 20 3t11 10z" fill="#facc15" stroke="#854d0e" stroke-width="1.8" stroke-linejoin="round"/><circle cx="20" cy="7.5" r="3.4" fill="#fff" stroke="#854d0e" stroke-width="1.5"/>`;
+    let montada = -1;   // fase que está desenhada na tela
+    function montarSala() {
+      const s = SALAS[S.fase], casas = [...Array(s.L * s.A).keys()], x = c => c % s.L * T, y = c => Math.floor(c / s.L) * T;
+      // A porta fica na parede de cima, no meio, sobre uma casa livre.
+      const porta = casas.slice(1, s.L - 1).filter(c => s.chao.has(c + s.L)).sort((a, b) => Math.abs(a - s.L / 2) - Math.abs(b - s.L / 2))[0];
+      $("cena").setAttribute("viewBox", `0 0 ${s.L * T} ${s.A * T}`);
+      $("cena").innerHTML = casas.map(c => `<g transform="translate(${x(c)} ${y(c)})">${s.chao.has(c)
+        ? `<rect width="40.3" height="40.3" fill="${(c % s.L + Math.floor(c / s.L)) % 2 ? "#b08b6d" : "#a68063"}"/><circle cx="9" cy="29" r="1.6" fill="#7f5f47"/><circle cx="30" cy="11" r="1.3" fill="#7f5f47"/>` : PAREDE}</g>`).join("")
+        + `<g transform="translate(${x(porta)} 0)"><path d="M4 40V6h32v34z" fill="#fde047"/><path class="folha esq" d="M5 40V7h15v33z" fill="#92400e" stroke="#451a03"/><path class="folha dir" d="M20 40V7h15v33z" fill="#92400e" stroke="#451a03"/><path d="M4 40V5h32v35" fill="none" stroke="#d6a45c" stroke-width="5" stroke-linejoin="round"/></g>`
+        + s.bases.map(c => `<g transform="translate(${x(c)} ${y(c)})">${BASE}</g>`).join("")
+        + s.cristais.map(() => `<g class="movel cristal">${CRISTAL}</g>`).join("")
+        + `<g class="movel" id="eu">${PERSONAGEM}</g><g id="seta"></g>`;
+      montada = S.fase;
+    }
+    function desenharSala() {
+      const s = SALAS[S.fase], e = repetir(s, R().feitos), trocou = montada !== S.fase;
+      if (trocou) montarSala();
+      $("cena").classList.toggle("sem-animar", trocou);
+      document.querySelectorAll(".cristal").forEach((g, i) => { g.style.transform = lugar(s, e.cristais[i]); g.classList.toggle("na-base", s.bases.includes(e.cristais[i])); });
+      $("eu").style.transform = lugar(s, e.eu);
+      $("palco").classList.toggle("aberta", venceu(s, e));
+      $("seta").innerHTML = seta ? `<g transform="translate(${seta[0] % s.L * T + 20} ${Math.floor(seta[0] / s.L) * T + 20}) rotate(${RUMOS[seta[1]][3]})"><circle r="18.5" fill="none" stroke="#fff" stroke-width="3"/><path d="M-12-4H2v-7l12 11L2 11V4h-14z" fill="#0f172a" stroke="#fff" stroke-width="2"/></g>` : "";
+      $("mov").textContent = R().feitos.length;
+      $("postas").textContent = `${postas(s, e)} de ${s.bases.length}`;
+      $("desfazer").disabled = $("recomecar").disabled = !R().feitos || venceu(s, e);
+      const onde = c => `linha ${Math.floor(c / s.L)}, coluna ${c % s.L}`;
+      $("cena").setAttribute("aria-label", `Sala com ${s.A - 2} linhas e ${s.L - 2} colunas. Você: ${onde(e.eu)}. Cristais: ${e.cristais.map(onde).join("; ")}. Bases: ${s.bases.map(onde).join("; ")}.`);
+      return venceu(s, e);
+    }
+
+    // ---------- Telas ----------
+    function desenhar() {
+      $("pontos").textContent = soma("pontos");
+      $("total").textContent = soma("estrelas");
+      $("mapa").innerHTML = FASES.map((f, i) => {
+        const n = S.notas[i];
+        return `<li><button type="button" data-fase="${i}" class="${n ? "feita" : ""} ${i === S.fase ? "atual" : ""}" ${i === S.fase ? 'aria-current="step"' : ""} aria-label="Fase ${i + 1}: ${f.titulo}${n ? `, ${n.estrelas} de 3 estrelas` : ""}">${i + 1}<small aria-hidden="true">${desenhaEstrelas(n?.estrelas || 0)}</small></button></li>`;
+      }).join("");
+      const fim = S.fase === FASES.length;
+      $("jogo").hidden = fim; $("final").hidden = !fim;
+      if (fim) return desenharFinal();
+      const f = FASES[S.fase], r = R(), ok = desenharSala(), restam = MAX_DICAS - r.dicas;
+      $("missao").innerHTML = `<span class="tag">Fase ${S.fase + 1} de ${FASES.length}</span><h2 tabindex="-1" id="titulo">${f.titulo}</h2><p>${f.texto}</p>
+        ${S.fase ? "" : "<p>Você empurra um cristal por vez e nunca puxa. Cristal num canto fica preso.</p>"}
+        <p>Use as setas do teclado ou os botões.</p>
+        <ul class="metas"><li><span aria-label="3 estrelas">${desenhaEstrelas(3)}</span>até ${limite(f, 3)} movimentos, sem dica</li><li><span aria-label="2 estrelas">${desenhaEstrelas(2)}</span>até ${limite(f, 2)} movimentos</li><li><span aria-label="1 estrela">${desenhaEstrelas(1)}</span>abrir o portão</li></ul>
+        ${r.msg ? `<div class="retorno ${r.msg.tipo}" id="retorno" role="status">${ok ? `<div class="estrelas" role="img" aria-label="${r.msg.estrelas} de 3 estrelas">${desenhaEstrelas(r.msg.estrelas)}</div>` : ""}<p>${r.msg.texto}</p></div>` : ""}
+        <div class="acoes">${ok
+          ? `<button class="btn btn-primary" id="proxima" type="button">${S.fase === FASES.length - 1 ? "Ver resultado" : "Próxima fase"}</button><button class="btn btn-secondary" id="refazer" type="button">Jogar de novo</button>`
+          : `${r.msg?.volta ? `<button class="btn btn-primary" id="destravar" type="button">Voltar ${r.msg.volta} movimento${r.msg.volta > 1 ? "s" : ""}</button>` : ""}<button class="btn btn-secondary" id="dica" type="button"><i class="fas fa-lightbulb" aria-hidden="true"></i>${restam ? `Dica (${restam})` : "Ver se travou"}</button><button class="btn btn-secondary" id="pular" type="button">Pular fase</button>`}</div>`;
+    }
+    function desenharFinal() {
+      const falta = S.notas.filter(n => !n).length;
+      $("final").innerHTML = `<h2 tabindex="-1" id="titulo">${falta ? "Ainda há portões fechados" : "A mina está toda acesa!"}</h2>
+        <p>Você fez ${soma("pontos")} pontos e ganhou ${soma("estrelas")} de ${FASES.length * 3} estrelas.</p>
+        <ul class="lista">${FASES.map((f, i) => { const n = S.notas[i]; return `<li><b>${i + 1}. ${f.titulo}</b><span>${n ? `${n.mov} movimentos (o menor possível é ${f.menor})` : "não concluída"}</span><span class="fez" aria-label="${n?.estrelas || 0} de 3 estrelas">${desenhaEstrelas(n?.estrelas || 0)}</span></li>`; }).join("")}</ul>
+        <div class="acoes">${falta ? '<button class="btn btn-primary" id="faltam" type="button">Jogar a fase que falta</button>' : ""}<button class="btn btn-secondary" id="novo" type="button">Novo jogador</button></div>`;
+    }
+    const verRetorno = () => $("retorno")?.scrollIntoView({ block: "nearest" });
+
+    function ir(i) {
+      S.fase = i; seta = null;
+      if (i < FASES.length) { montada = -1; if (!venceu(SALAS[i], repetir(SALAS[i], R().feitos))) R().msg = null; }
+      salvar(); desenhar();
+      $("titulo").focus({ preventScroll: true });
+      scrollTo(0, 0);
+      if (i === FASES.length && S.notas.every(Boolean)) { SONS.final(); confete(120); }
+    }
+    function andar(rumo) {
+      const s = SALAS[S.fase], r = R(), antes = repetir(s, r.feitos);
+      if (venceu(s, antes)) return;
+      const e = mover(s, antes, rumo);
+      if (!e) return;
+      r.feitos += rumo;
+      if (e.empurrou === undefined) {
+        if (r.msg?.volta) { r.msg = null; salvar(); return desenhar(); }
+        salvar(); return desenharSala();
+      }
+      seta = null; r.msg = null;
+      if (venceu(s, e)) return concluir();
+      if (postas(s, e) !== postas(s, antes)) $("aviso").textContent = `Cristais acesos: ${postas(s, e)} de ${s.bases.length}`;
+      salvar(); desenhar();
+    }
+    function concluir() {
+      const f = FASES[S.fase], r = R(), mov = r.feitos.length, antiga = S.notas[S.fase];
+      const estrelas = mov <= limite(f, 3) && !r.dicas ? 3 : mov <= limite(f, 2) ? 2 : 1;
+      if (!antiga || estrelas > antiga.estrelas || estrelas === antiga.estrelas && mov < antiga.mov) S.notas[S.fase] = { estrelas, pontos: PONTOS[estrelas], mov };
+      r.msg = { tipo: "bom", estrelas, texto: `O portão abriu em ${mov} movimentos.${mov === f.menor ? " É o menor número possível!" : ""}` };
+      salvar(); desenhar(); verRetorno();
+      SONS.certo(); confete(40);
+    }
+    function voltar(quantos) {
+      const r = R();
+      r.feitos = r.feitos.slice(0, -quantos);
+      r.msg = null; seta = null;
+      salvar(); desenhar();
+    }
+
+    // ---------- Comandos ----------
+    document.addEventListener("click", ev => {
+      const b = ev.target.closest("button");
+      if (!b || b.disabled) return;
+      if (b.dataset.mover) return andar(b.dataset.mover);
+      if (b.dataset.fase) return ir(+b.dataset.fase);
+      ({
+        som() { som = !som; gravar(CHAVE_SOM, som ? "sim" : "nao"); mostrarSom(); },
+        desfazer() { voltar(1); },
+        recomecar() { voltar(R().feitos.length); },
+        destravar() { voltar(R().msg.volta); },
+        dica: pedirDica,
+        proxima() { ir(S.fase + 1); },
+        pular() { ir(S.fase + 1); },
+        refazer() { S.rodada[S.fase] = nova(); ir(S.fase); },
+        faltam() { ir(S.notas.findIndex(n => !n)); },
+        novo() { $("dialogo").showModal(); }
+      })[b.id]?.();
+    });
+    const TECLAS = { ArrowUp: "C", ArrowDown: "B", ArrowLeft: "E", ArrowRight: "D" };
+    document.addEventListener("keydown", ev => {
+      const rumo = TECLAS[ev.key];
+      if (!rumo || ev.ctrlKey || ev.altKey || ev.metaKey || $("dialogo").open || S.fase === FASES.length) return;
+      ev.preventDefault();
+      andar(rumo);
+    });
+    $("dialogo").addEventListener("close", () => {
+      if ($("dialogo").returnValue === "sim") { S = zerado(); ir(0); }
+      $("dialogo").returnValue = "";
+    });
+
+    mostrarSom();
+    desenhar();
+  }
+  </script>
+</body>
+</html>
