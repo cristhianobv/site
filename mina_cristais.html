@@ -74,8 +74,8 @@
     h2 { font-size: 1.6rem; margin-bottom: 8px; }
     .hero p { color: var(--text-soft); margin-top: 6px; }
     .hero nav { max-width: 100%; }
-    .mapa { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
-    .mapa button { width: 52px; height: 58px; border-radius: 18px; border: 1px solid var(--border); background: #fff; box-shadow: var(--shadow-sm); font-weight: 800; line-height: 1.2; transition: var(--transition); }
+    .mapa { display: grid; grid-template-columns: repeat(10, 50px); gap: 7px; list-style: none; }
+    .mapa button { width: 100%; height: 48px; border-radius: 15px; border: 1px solid var(--border); background: #fff; box-shadow: var(--shadow-sm); font-weight: 800; line-height: 1.2; transition: var(--transition); }
     .mapa button:hover { transform: translateY(-2px); }
     .mapa small { display: block; font-size: 10px; letter-spacing: 1px; color: #cbd5e1; }
     .mapa small i { font-style: normal; color: var(--star); }
@@ -87,7 +87,7 @@
     .card { background: rgba(255, 255, 255, .95); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); padding: 22px; }
     .palco { padding: 0; overflow: hidden; scroll-margin-top: 80px; }
     .sala { background: #3b2a20; padding: 10px; }
-    .sala svg { display: block; width: 100%; height: clamp(270px, calc(100vh - 355px), 470px); touch-action: manipulation; }
+    .sala svg { display: block; width: 100%; height: clamp(270px, calc(100vh - 380px), 470px); touch-action: manipulation; }
     .movel { transition: transform .11s linear; }
     .sem-animar .movel { transition: none; }
     .gema { fill: #2b8fb3; stroke: #0c3547; }
@@ -168,8 +168,8 @@
       .chip { padding: 6px 10px; gap: 5px; font-size: .82rem; }
       .hero p { font-size: .95rem; }
       .hero nav { width: 100%; }
-      .mapa { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-      .mapa button { width: 100%; height: 48px; border-radius: 14px; }
+      .mapa { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+      .mapa button { height: 46px; border-radius: 12px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
   </style>
@@ -249,8 +249,28 @@
         mapa: ["########", "#@    ##", "#    $ #", "#.  #  #", "#. $#  #", "#.# $$ #", "#.  #  #", "########"] },
       { titulo: "Labirinto fundo", menor: 124, texto: "Quase não há espaço para dar a volta. Pense alguns empurrões à frente.",
         mapa: ["########", "#      #", "#$#$   #", "# $  ###", "#. #  .#", "##$   .#", "##@#  .#", "########"] },
-      { titulo: "O coração da mina", menor: 154, texto: "O último desafio junta tudo. Use o Desfazer sem medo: ele não tira pontos.",
-        mapa: ["#########", "#@ ##  ##", "#.$     #", "#$#$##.##", "#   # ..#", "# #$    #", "#     ###", "#########"] }
+      { titulo: "O coração da mina", menor: 154, texto: "Este desafio junta tudo. Use o Desfazer sem medo: ele não tira pontos.",
+        mapa: ["#########", "#@ ##  ##", "#.$     #", "#$#$##.##", "#   # ..#", "# #$    #", "#     ###", "#########"] },
+      { titulo: "Mais fundo na mina", menor: 164, texto: "Começa a parte mais difícil. Antes de mexer, procure o cristal que precisa sair primeiro.",
+        mapa: ["########", "##     #", "###$$#.#", "#@$  #.#", "# #  ..#", "# #$   #", "#   ####", "########"] },
+      { titulo: "Fila de bases", menor: 167, texto: "As quatro bases estão em fila. Decida qual cristal vai para a mais distante.",
+        mapa: ["#########", "#   ## ##", "#    $  #", "##$#    #", "# $ $  ##", "# ## ## #", "# @ ....#", "#########"] },
+      { titulo: "No alto da sala", menor: 171, texto: "Os cristais começam juntos, no alto da sala. Cuidado para não prender nenhum ali.",
+        mapa: ["#########", "###   $.#", "##  $ $@#", "##   #$##", "#   #.  #", "#    . ##", "###  . ##", "#########"] },
+      { titulo: "Canto apertado", menor: 177, texto: "As bases ficam num canto apertado. Encher a errada primeiro fecha o caminho das outras.",
+        mapa: ["##########", "#.#  #  ##", "#.#@$    #", "#..  ##  #", "# #####  #", "# $ $  $ #", "###     ##", "##########"] },
+      { titulo: "Dando a volta", menor: 182, texto: "Às vezes o caminho mais longo é o único. Planeje por onde você vai passar.",
+        mapa: ["#########", "# ###.  #", "#     # #", "# $#  ..#", "## ## #.#", "#  $@$  #", "#  #$####", "#      ##", "#########"] },
+      { titulo: "Cristais em diagonal", menor: 187, texto: "Os cristais formam uma diagonal. Descubra qual deles pode sair sem travar os outros.",
+        mapa: ["#########", "## ..+ .#", "# $##   #", "# $  #  #", "#  $ #  #", "#    $  #", "#  ###  #", "#########"] },
+      { titulo: "Dois lados", menor: 193, texto: "Há duas bases de cada lado. Decida para onde vai cada cristal antes de empurrar.",
+        mapa: ["#########", "#..    ##", "# ### ..#", "#      @#", "##$$ #  #", "#  #### #", "#     $$#", "##      #", "#########"] },
+      { titulo: "Da esquerda para a direita", menor: 212, texto: "Os cristais estão à esquerda, e as bases, à direita. Leve um de cada vez sem fechar a passagem.",
+        mapa: ["##########", "#      #.#", "# $$##.  #", "##    #. #", "##    #  #", "#  #   .##", "# $$ #   #", "##@ #### #", "##########"] },
+      { titulo: "Da direita para a esquerda", menor: 216, texto: "Agora é o contrário: os cristais estão à direita, e as bases, à esquerda.",
+        mapa: ["##########", "# # #    #", "#    $ $@#", "#.    #$##", "#    #  ##", "#..#  $  #", "##.  #   #", "##########"] },
+      { titulo: "O fundo da mina", menor: 284, texto: "É o desafio mais longo de todos. Vá com calma e use o Desfazer sempre que precisar.",
+        mapa: ["#########", "##  #  .#", "##$   #.#", "#@ $#   #", "# #     #", "# ###$# #", "#.$    .#", "#########"] }
     ];
     // Limites de movimentos para ganhar 3 e 2 estrelas.
     const limite = (f, n) => Math.ceil(f.menor * (n === 3 ? 1.25 : 1.8));
@@ -281,6 +301,9 @@
     const zerado = () => ({ fase: 0, notas: FASES.map(() => null), rodada: FASES.map(nova) });
     let S;
     try { S = JSON.parse(ler(CHAVE)); } catch { S = null; }
+    // Quem jogou quando havia menos fases mantém o que já fez.
+    while (S?.rodada?.length < FASES.length) S.rodada.push(nova());
+    while (S?.notas?.length < FASES.length) S.notas.push(null);
     if (!S || S.rodada?.length !== FASES.length || S.notas?.length !== FASES.length || !(S.fase >= 0 && S.fase <= FASES.length)) S = zerado();
     let som = ler(CHAVE_SOM) !== "nao";
     let seta = null;   // empurrão mostrado pela dica: [cristal, rumo]
