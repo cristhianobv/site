@@ -212,6 +212,95 @@
       justify-content:center;
     }
 
+    #coluna, #programa { min-width: 0; }
+    #programa { max-width: 520px; margin: 0 auto 18px; }
+    #programa h2 { margin: 0 0 8px; font-family: "Space Grotesk", sans-serif; font-size: 1.05rem; }
+    #programa button { padding: 10px 14px; font: 700 .92rem/1.2 "Inter", sans-serif; box-shadow: none; }
+    #programa button:hover { transform: none; }
+    #programa :focus-visible { outline: 3px solid #0ea5e9; outline-offset: 2px; }
+    #comandos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+    #comandos button { justify-content: flex-start; border: 1px solid #cbd5e1; border-radius: 12px; background: white; color: var(--text); }
+    #comandos button:hover { border-color: var(--primary); background: #f0fdf4; }
+    #comandos button[hidden] { display: none; }
+    #linhas {
+      min-height: 120px;
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      background: #f8fafc;
+      list-style: none;
+    }
+    #linhas li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 6px;
+      min-height: 40px;
+      padding: 2px 6px;
+      border-left: 4px solid transparent;
+      border-radius: 8px;
+    }
+    #linhas .linha-escolhida { border-left-color: var(--primary-hover); background: #dcfce7; }
+    #linhas .linha-ativa { background: #fde68a; }
+    #linhas .linha-erro { background: #fecaca; }
+    #linhas .linha-nome {
+      flex: 1;
+      justify-content: flex-start;
+      min-height: 36px;
+      padding: 6px 4px;
+      border-radius: 6px;
+      background: none;
+      color: var(--text);
+      text-align: left;
+    }
+    #linhas .linha-chave { color: #6d28d9; }
+    #linhas select { padding: 6px; border: 1px solid #94a3b8; border-radius: 8px; background: white; color: var(--text); font: 700 .92rem/1.2 "Inter", sans-serif; }
+    #linhas .linha-acoes { display: flex; gap: 4px; }
+    #linhas .linha-acoes button { width: 36px; height: 36px; padding: 0; border-radius: 10px; background: white; border: 1px solid #94a3b8; color: var(--text); }
+    #linhas .linha-vazia { color: var(--text-soft); }
+    #contaBlocos { margin: 8px 0 12px; color: var(--text-soft); font-size: .92rem; }
+    #controles { display: flex; flex-wrap: wrap; gap: 8px; }
+    #board [data-direcao]::before {
+      content: "";
+      position: absolute;
+      z-index: 2;
+      border: 11px solid transparent;
+      pointer-events: none;
+    }
+    #board [data-direcao="cima"]::before { top: 0; left: calc(50% - 11px); border-top-width: 0; border-bottom: 14px solid #dc2626; }
+    #board [data-direcao="baixo"]::before { bottom: 0; left: calc(50% - 11px); border-bottom-width: 0; border-top: 14px solid #dc2626; }
+    #board [data-direcao="direita"]::before { right: 0; top: calc(50% - 11px); border-right-width: 0; border-left: 14px solid #dc2626; }
+    #board [data-direcao="esquerda"]::before { left: 0; top: calc(50% - 11px); border-left-width: 0; border-right: 14px solid #dc2626; }
+    #board [data-salto]::before {
+      content: attr(data-salto);
+      position: absolute;
+      z-index: 2;
+      top: 2px;
+      right: 2px;
+      min-width: 18px;
+      padding: 2px 4px;
+      border-radius: 6px;
+      background: #1d4ed8;
+      color: white;
+      font: 700 .75rem/1.1 sans-serif;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    /* No celular, o tabuleiro fica à vista enquanto o aluno monta o programa. */
+    @media (max-width: 899px) and (min-height: 560px) {
+      .com-programa #coluna { position: sticky; top: 0; z-index: 3; padding: 6px 0 8px; background: white; }
+      .com-programa #board { max-width: 36vh; margin-bottom: 8px; }
+      .com-programa #status { margin-bottom: 0; min-height: 48px; padding: 8px 12px; font-size: .92rem; box-shadow: none; }
+      #programa { padding-top: 10px; }
+      #board [data-direcao]::before { scale: .75; }
+    }
+
+    @media (min-width: 900px) {
+      .com-programa { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 24px; align-items: start; }
+      .com-programa #programa { width: 100%; }
+    }
+
     #botoes {
       display: flex;
       justify-content: center;
@@ -283,6 +372,7 @@
       font: inherit;
     }
 
+    .fase:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .fase:hover { border-color: var(--primary); background: #f0fdf4; }
     .fase:focus-visible { outline: 3px solid #0ea5e9; outline-offset: 2px; }
 
@@ -493,7 +583,7 @@
     <div class="container" id="app">
       <section class="hero">
         <h1>Xadrez Interativo</h1>
-        <p>Resolva desafios de xeque-mate em um, dois ou três lances e quebra-cabeças de tabuleiro. Clique na peça e depois na casa de destino, ou arraste.</p>
+        <p>Resolva desafios de xeque-mate em um, dois ou três lances, quebra-cabeças de tabuleiro e programação com o cavalo. Clique na peça e depois na casa de destino, ou arraste.</p>
       </section>
 
       <section class="activity-card" id="telaInicio">
@@ -553,6 +643,14 @@
                 <span class="fase-resultado"></span>
               </span>
             </button>
+            <button class="fase" type="button">
+              <span class="fase-num" aria-hidden="true">7</span>
+              <span class="fase-texto">
+                <strong>Fase 7: Programe o Cavalo</strong>
+                <span>Sequência, repetição e condição</span>
+                <span class="fase-resultado"></span>
+              </span>
+            </button>
         </div>
       </section>
 
@@ -577,9 +675,32 @@
 
       <article class="activity-card">
         <p id="enunciado" hidden></p>
-        <div id="board"></div>
+        <div id="mesa">
+          <div id="coluna">
+            <div id="board"></div>
 
-        <div id="status" role="status"></div>
+            <div id="status" role="status"></div>
+          </div>
+
+          <section id="programa" aria-label="Programa do cavalo" hidden>
+            <h2>Comandos</h2>
+            <div id="comandos">
+              <button type="button" data-cmd="E">Salte à esquerda</button>
+              <button type="button" data-cmd="D">Salte à direita</button>
+              <button type="button" data-cmd="vE">Vire à esquerda</button>
+              <button type="button" data-cmd="vD">Vire à direita</button>
+              <button type="button" data-cmd="repita">Repita</button>
+              <button type="button" data-cmd="se">Se / senão</button>
+            </div>
+            <h2>Seu programa</h2>
+            <ol id="linhas"></ol>
+            <p id="contaBlocos"></p>
+            <div id="controles">
+              <button id="btnExecutar" type="button"><i class="fas fa-play"></i> <span>Executar</span></button>
+              <button id="btnPasso" type="button" class="btn-menu"><i class="fas fa-shoe-prints"></i> Um passo</button>
+            </div>
+          </section>
+        </div>
 
         <div id="botoes">
           <button id="btnProximo" type="button" class="btn-secondary"><i class="fas fa-forward"></i> <span>Pular desafio</span></button>
@@ -686,22 +807,53 @@
     { tipo: 'rainhas', tamanho: 8, fixas: [], solucao: ['a1', 'b5', 'c8', 'd6', 'e3', 'f7', 'g2', 'h4'] }
   ];
 
-  const fases = [fase1, fase2, fase3, fase4, fase5, fase6];
-  const lancesParaMate = [1, 1, 1, 2, 3, 0];
+  // Fase 7: o aluno monta o programa e o cavalo obedece. "solucao" é só um exemplo: vale qualquer programa que cumpra a tarefa.
+  // Comandos: D/E = salte à direita/esquerda, vD/vE = vire, "repita n", "se D"/"se E" (dá para saltar?), "senao", "fim".
+  // direcao: 0 cima, 1 direita, 2 baixo, 3 esquerda. torres: bloqueiam a casa. max: limite de blocos.
+  const fase7 = [
+    { tipo: 'programa', inicio: 'd1', alvo: 'e7', max: 3, comandos: ['E', 'D'], solucao: ['D', 'D', 'E'],
+      texto: 'Leve o cavalo até a estrela. O salto anda duas casas para a frente e uma para o lado.' },
+    { tipo: 'programa', inicio: 'b1', alvo: 'g3', max: 4, comandos: ['E', 'D', 'vE', 'vD'], solucao: ['D', 'vD', 'E', 'D'],
+      texto: 'Leve o cavalo até a estrela. O comando vire só muda a direção: o cavalo não sai da casa.' },
+    { tipo: 'programa', inicio: 'c1', peoes: ['b3', 'c5', 'e6', 'g5'], max: 5, comandos: ['E', 'D', 'vE', 'vD'], solucao: ['E', 'D', 'vD', 'E', 'D'],
+      texto: 'Capture os quatro peões.' },
+    { tipo: 'programa', inicio: 'a1', peoes: ['b3', 'c5', 'd7'], max: 2, solucao: ['repita 3', 'D', 'fim'],
+      texto: 'Capture os três peões. Como são só 2 blocos, você vai precisar do repita.' },
+    { tipo: 'programa', inicio: 'c3', peoes: ['d5', 'f4', 'e2'], alvo: 'c3', max: 3, solucao: ['repita 4', 'D', 'vD', 'fim'],
+      texto: 'Dê uma volta: capture os três peões e termine na casa de onde saiu.' },
+    { tipo: 'programa', inicio: 'a1', peoes: ['b3', 'd4', 'e6'], alvo: 'g7', max: 5, solucao: ['repita 2', 'D', 'vD', 'E', 'vE', 'fim'],
+      texto: 'Suba a escada: capture os peões e termine na estrela. Procure a parte do caminho que se repete.' },
+    { tipo: 'programa', inicio: 'a1', peoes: ['b3', 'c1', 'd3', 'e1', 'f3'], alvo: 'g1', max: 7,
+      programa: ['repita 3', 'D', 'vD', 'vD', 'E', 'vD', 'vE', 'fim'], solucao: ['repita 3', 'D', 'vD', 'vD', 'E', 'vD', 'vD', 'fim'],
+      texto: 'Este programa tem um erro. Execute, descubra onde ele falha e conserte. O cavalo deve capturar os peões e terminar na estrela.' },
+    { tipo: 'programa', inicio: 'b3', peoes: ['c5', 'd7', 'f6', 'h5', 'g3', 'f1', 'd2'], alvo: 'b3', max: 4, solucao: ['repita 4', 'repita 2', 'D', 'fim', 'vD', 'fim'],
+      texto: 'Dê a volta maior: capture os sete peões e termine onde começou. Um repita pode ficar dentro de outro.' },
+    { tipo: 'programa', inicio: 'c3', torres: ['a2', 'b5', 'h3'], peoes: ['d1', 'f2', 'e4', 'd6', 'c8'], alvo: 'a7', max: 4,
+      programa: ['repita 2', 'se D', 'senao', 'fim', 'fim'], solucao: ['repita 12', 'se E', 'E', 'senao', 'vE', 'fim', 'fim'],
+      texto: 'As torres bloqueiam o caminho. Complete o programa: se puder saltar, salte; senão, vire. Capture os peões e termine na estrela.' },
+    { tipo: 'programa', inicio: 'e3', direcao: 2, torres: ['d2', 'd1', 'a7'], peoes: ['f1', 'h2', 'g4', 'e5', 'c6', 'a5', 'b3'], alvo: 'd4', max: 5,
+      solucao: ['repita 8', 'se D', 'D', 'senao', 'E', 'vE', 'fim', 'fim'],
+      texto: 'Desafio final: capture os sete peões e termine na estrela. O cavalo começa virado para baixo.' }
+  ];
+
+  const fases = [fase1, fase2, fase3, fase4, fase5, fase6, fase7];
+  const lancesParaMate = [1, 1, 1, 2, 3, 0, 0];
   const dicas = [
     'Tente encontrar o mate em 1. Se precisar, veja a solução ou pule o desafio.',
     'Você joga com as brancas e pode capturar peças. O peão que chega à última linha vira dama.',
     'Há mais peças e alguns xeques que não são mate. Antes de jogar, veja para onde o rei preto pode fugir.',
     'Você joga, as pretas respondem e você dá o mate. Às vezes vale a pena entregar uma peça no primeiro lance.',
     'São três lances seus. Pense na resposta das pretas antes de cada um. O caminho costuma ser uma sequência de xeques.',
-    'A rainha é a dama: ataca na linha, na coluna e nas diagonais. O cavalo anda em L: duas casas em uma direção e uma para o lado.'
+    'A rainha é a dama: ataca na linha, na coluna e nas diagonais. O cavalo anda em L: duas casas em uma direção e uma para o lado.',
+    'A seta vermelha mostra para onde o cavalo está virado. As letras E e D mostram onde ele cai se saltar à esquerda ou à direita.'
   ];
   const convites = [
     'Na fase 2 entram cavalos, bispos e peões. O objetivo continua o mesmo: xeque-mate em um movimento.',
     'Na fase 3 há mais peças no tabuleiro e alguns xeques que não são mate. O objetivo continua o mesmo.',
     'Na fase 4 o xeque-mate é em dois lances: você joga, as pretas respondem e você dá o mate.',
     'Na fase 5 o xeque-mate é em três lances. Planeje a sequência inteira antes de mexer a primeira peça.',
-    'Na fase 6 não há xeque-mate: são quebra-cabeças com rainhas e cavalo no tabuleiro.'
+    'Na fase 6 não há xeque-mate: são quebra-cabeças com rainhas e cavalo no tabuleiro.',
+    'Na fase 7 você não mexe na peça: monta um programa com blocos e o cavalo obedece.'
   ];
   let faseIndex = 0;
   let desafios = fases[faseIndex];
@@ -909,6 +1061,10 @@
 
   let desafio = desafios[index];
   document.getElementById('enunciado').hidden = !desafio.tipo;
+  if (desafio.tipo === 'programa') {
+    carregarPrograma(desafio, index);
+    return;
+  }
   if (desafio.tipo) {
     carregarQuebra(desafio, index);
     return;
@@ -1163,7 +1319,9 @@
   }
 
   function descreverMarcas(el) {
-    return [['casa-fora', 'fora do desafio'], ['casa-fixa', 'fixa'], ['casa-conflito', 'em conflito'],
+    const direcao = el.dataset.direcao ? `, virado para ${['direita', 'esquerda'].includes(el.dataset.direcao) ? 'a ' : ''}${el.dataset.direcao}` : '';
+    const salto = el.dataset.salto ? `, salto à ${el.dataset.salto === 'D' ? 'direita' : 'esquerda'}` : '';
+    return direcao + salto + [['casa-fora', 'fora do desafio'], ['casa-fixa', 'fixa'], ['casa-conflito', 'em conflito'],
       ['casa-protegida', 'protegida'], ['casa-alvo', 'destino'], ['casa-visitada', 'já visitada']]
       .filter(([classe]) => el.classList.contains(classe)).map(([, texto]) => `, ${texto}`).join('');
   }
@@ -1172,6 +1330,8 @@
     document.querySelectorAll('#board [data-square]').forEach((el) => {
       el.classList.remove('casa-fora', 'casa-fixa', 'casa-conflito', 'casa-protegida', 'casa-alvo', 'casa-visitada');
       el.removeAttribute('data-marca');
+      el.removeAttribute('data-direcao');
+      el.removeAttribute('data-salto');
     });
   }
 
@@ -1194,6 +1354,7 @@
       if (casa === d.alvo && casa !== atual) el.dataset.marca = '★';
       if (visitada) el.dataset.marca = trilha.indexOf(casa) + 1;
     });
+    if (d.tipo === 'programa') marcarDirecao(atual);
   }
 
   function montarQuebra() {
@@ -1201,6 +1362,8 @@
     jogo.clear();
     (d.fixas || []).forEach((casa) => jogo.put({ type: 'q', color: 'w' }, casa));
     (d.peoes || []).forEach((casa) => jogo.put({ type: 'p', color: 'b' }, casa));
+    (d.torres || []).forEach((casa) => jogo.put({ type: 'r', color: 'w' }, casa));
+    direcao = d.direcao || 0;
     if (d.inicio) jogo.put({ type: 'n', color: 'w' }, d.inicio);
     trilha = d.inicio ? [d.inicio] : [];
     desenharQuebra(false);
@@ -1288,10 +1451,18 @@
 
   function tocarQuebra(casa) {
     if (!modoDesafios || desafioConcluido || esperando) return;
+    if (desafios[desafioIndex].tipo === 'programa') {
+      document.getElementById('status').innerText = 'Nesta fase o cavalo só se mexe pelo programa. Escolha os comandos e execute.';
+      return;
+    }
     fazerLanceQuebra(null, casa, !usaRainhas(desafios[desafioIndex]));
   }
 
   function arrastarQuebra(origem, destino) {
+    if (desafios[desafioIndex].tipo === 'programa') {
+      tocarQuebra(origem);
+      return 'snapback';
+    }
     const cavalo = !usaRainhas(desafios[desafioIndex]);
     if (destino === 'offboard' || (cavalo && origem !== trilha[trilha.length - 1])) return 'snapback';
     return fazerLanceQuebra(origem, destino, false) ? undefined : 'snapback';
@@ -1326,6 +1497,405 @@
       atualizarProximo();
     };
     espera = setTimeout(passo, 500, 0);
+  }
+
+  // ====================== PROGRAME O CAVALO (FASE 7) ======================
+  // O programa é uma lista de linhas; "repita" e "se" abrem um trecho que termina em "fim".
+  const DIRECOES = [['cima', 0, 1], ['direita', 1, 0], ['baixo', 0, -1], ['esquerda', -1, 0]];
+  const LADOS = { D: 'direita', E: 'esquerda' };
+  const MAX_VOLTAS = 12;
+  const MAX_PASSOS = 300;
+  let direcao = 0;
+  let programa = [];
+  let linhaEscolhida = -1;
+  let execucao = null;
+  let automatico = false;
+
+  const abreBloco = (linha) => linha.cmd === 'repita' || linha.cmd === 'se';
+  const contarBlocos = () => programa.filter((l) => l.cmd !== 'senao' && l.cmd !== 'fim').length;
+  const lerLinhas = (textos) => textos.map((texto) => {
+    const [cmd, valor] = texto.split(' ');
+    return { cmd, valor: cmd === 'repita' ? Number(valor) : valor };
+  });
+
+  // Posição do "fim" (e do "senão") do trecho aberto na linha i.
+  function acharFim(i) {
+    let fundo = 0;
+    let senao = -1;
+    for (let k = i + 1; k < programa.length; k++) {
+      if (abreBloco(programa[k])) fundo++;
+      else if (programa[k].cmd === 'senao' && fundo === 0) senao = k;
+      else if (programa[k].cmd === 'fim' && fundo-- === 0) return { senao, fim: k };
+    }
+    return null;
+  }
+
+  function descreverLinha(i) {
+    const linha = programa[i];
+    if (linha.cmd in LADOS) return `salte à ${LADOS[linha.cmd]}`;
+    if (linha.cmd === 'vD' || linha.cmd === 'vE') return `vire à ${LADOS[linha.cmd[1]]}`;
+    if (linha.cmd === 'repita') return `repita ${linha.valor} vezes`;
+    if (linha.cmd === 'se') return `se puder saltar à ${LADOS[linha.valor]}`;
+    if (linha.cmd === 'senao') return 'senão';
+    const abre = programa.findIndex((l, k) => abreBloco(l) && acharFim(k).fim === i);
+    return `fim do ${programa[abre].cmd}`;
+  }
+
+  // Casa onde o cavalo cai, ou null se ela fica fora do tabuleiro.
+  function casaDoSalto(casa, lado) {
+    const [, coluna, linha] = DIRECOES[direcao];
+    const sinal = lado === 'D' ? 1 : -1;
+    const x = casa.charCodeAt(0) - 97 + 2 * coluna + sinal * linha;
+    const y = Number(casa[1]) + 2 * linha - sinal * coluna;
+    return x >= 0 && x < 8 && y >= 1 && y <= 8 ? String.fromCharCode(97 + x) + y : null;
+  }
+
+  function podeSaltar(lado) {
+    const casa = casaDoSalto(trilha[trilha.length - 1], lado);
+    return Boolean(casa) && (jogo.get(casa) || {}).type !== 'r';
+  }
+
+  function marcarDirecao(atual) {
+    casaEl(atual).dataset.direcao = DIRECOES[direcao][0];
+    if (desafioConcluido) return;
+    ['E', 'D'].forEach((lado) => {
+      if (podeSaltar(lado)) casaEl(casaDoSalto(atual, lado)).dataset.salto = lado;
+    });
+  }
+
+  // Executa as linhas de "ini" até antes de "fim", parando a cada passo para a tela acompanhar.
+  function* rodarLinhas(ini, fim) {
+    for (let i = ini; i < fim; i++) {
+      const linha = programa[i];
+      const atual = trilha[trilha.length - 1];
+      if (linha.cmd in LADOS) {
+        const destino = casaDoSalto(atual, linha.cmd);
+        if (!podeSaltar(linha.cmd)) {
+          yield { linha: i, erro: destino ? `Há uma torre em ${destino} bloqueando o salto` : 'O cavalo sairia do tabuleiro' };
+          return false;
+        }
+        const capturou = Boolean(jogo.get(destino));
+        jogo.remove(atual);
+        jogo.remove(destino);
+        jogo.put({ type: 'n', color: 'w' }, destino);
+        trilha.push(destino);
+        yield { linha: i, texto: `Saltou para ${destino}${capturou ? ' e capturou o peão' : ''}.` };
+      } else if (linha.cmd === 'vD' || linha.cmd === 'vE') {
+        direcao = (direcao + (linha.cmd === 'vD' ? 1 : 3)) % 4;
+        yield { linha: i, texto: `Virou para ${direcao % 2 ? 'a ' : ''}${DIRECOES[direcao][0]}.` };
+      } else if (linha.cmd === 'repita') {
+        const trecho = acharFim(i);
+        for (let volta = 1; volta <= linha.valor; volta++) {
+          yield { linha: i, controle: true, texto: `Volta ${volta} de ${linha.valor}.` };
+          if (!(yield* rodarLinhas(i + 1, trecho.fim))) return false;
+        }
+        i = trecho.fim;
+      } else if (linha.cmd === 'se') {
+        const trecho = acharFim(i);
+        const pode = podeSaltar(linha.valor);
+        yield { linha: i, controle: true, texto: `Pode saltar à ${LADOS[linha.valor]}? ${pode ? 'Sim.' : 'Não: segue pelo senão.'}` };
+        const certo = pode
+          ? yield* rodarLinhas(i + 1, trecho.senao)
+          : yield* rodarLinhas(trecho.senao + 1, trecho.fim);
+        if (!certo) return false;
+        i = trecho.fim;
+      }
+    }
+    return true;
+  }
+
+  function desenharPrograma(foco) {
+    const lista = document.getElementById('linhas');
+    const d = desafios[desafioIndex];
+    lista.replaceChildren();
+    if (!programa.length) {
+      const vazia = document.createElement('li');
+      vazia.className = 'linha-vazia';
+      vazia.innerText = 'Clique nos comandos para montar o programa.';
+      lista.append(vazia);
+    }
+
+    let recuo = 0;
+    programa.forEach((linha, i) => {
+      const li = document.createElement('li');
+      if (linha.cmd === 'senao' || linha.cmd === 'fim') recuo--;
+      li.style.marginLeft = `${recuo * 22}px`;
+      if (abreBloco(linha) || linha.cmd === 'senao') recuo++;
+      const escolhida = i === linhaEscolhida && !desafioConcluido;
+      li.classList.toggle('linha-escolhida', escolhida);
+
+      const nome = document.createElement('button');
+      nome.type = 'button';
+      nome.className = 'linha-nome';
+      nome.disabled = desafioConcluido;
+      nome.style.opacity = 1;
+      nome.setAttribute('aria-pressed', String(escolhida));
+      nome.setAttribute('aria-label', `Linha ${i + 1}: ${descreverLinha(i)}`);
+      const simples = !abreBloco(linha);
+      nome.classList.toggle('linha-chave', !simples || linha.cmd === 'senao' || linha.cmd === 'fim');
+      nome.innerText = simples ? descreverLinha(i) : linha.cmd === 'repita' ? 'repita' : 'se puder saltar à';
+      if (!simples) nome.style.flex = 'none';
+      nome.addEventListener('click', () => {
+        linhaEscolhida = i;
+        desenharPrograma('nome');
+      });
+      li.append(nome);
+
+      if (!simples) {
+        const escolha = document.createElement('select');
+        const opcoes = linha.cmd === 'repita'
+          ? Array.from({ length: MAX_VOLTAS - 1 }, (_, k) => [k + 2, `${k + 2} vezes`])
+          : [['E', 'esquerda'], ['D', 'direita']];
+        opcoes.forEach(([valor, texto]) => escolha.add(new Option(texto, valor, false, valor === linha.valor)));
+        escolha.disabled = desafioConcluido;
+        escolha.setAttribute('aria-label', linha.cmd === 'repita' ? 'Quantas vezes repetir' : 'Lado do salto a testar');
+        escolha.addEventListener('change', () => {
+          linha.valor = linha.cmd === 'repita' ? Number(escolha.value) : escolha.value;
+          linhaEscolhida = i;
+          mudouPrograma('valor');
+        });
+        li.append(escolha);
+      }
+
+      if (escolhida) {
+        const acoes = document.createElement('span');
+        acoes.className = 'linha-acoes';
+        const acao = (id, simbolo, rotulo, fazer) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.dataset.acao = id;
+          b.innerText = simbolo;
+          b.setAttribute('aria-label', rotulo);
+          b.title = rotulo;
+          b.addEventListener('click', fazer);
+          acoes.append(b);
+        };
+        acao('subir', '↑', 'Subir a linha', () => moverLinha(-1));
+        acao('descer', '↓', 'Descer a linha', () => moverLinha(1));
+        if (linha.cmd !== 'senao' && linha.cmd !== 'fim') acao('tirar', '✕', 'Tirar a linha', tirarLinha);
+        li.append(acoes);
+      }
+      lista.append(li);
+    });
+
+    document.getElementById('contaBlocos').innerText = `Blocos: ${contarBlocos()} de ${d.max}.`
+      + (programa.length && !desafioConcluido ? ' O próximo comando entra abaixo da linha escolhida.' : '');
+    const comandos = d.comandos || ['E', 'D', 'vE', 'vD', 'repita', ...(d.torres ? ['se'] : [])];
+    document.querySelectorAll('#comandos button').forEach((b) => {
+      b.hidden = !comandos.includes(b.dataset.cmd);
+      b.disabled = desafioConcluido;
+    });
+    atualizarControles();
+
+    if (foco) {
+      const li = lista.children[linhaEscolhida];
+      const alvo = li && (foco === 'nome' ? null : foco === 'valor' ? li.querySelector('select') : li.querySelector(`[data-acao="${foco}"]`));
+      const destino = alvo || (li && li.querySelector('.linha-nome')) || document.querySelector('#comandos button');
+      destino.focus({ preventScroll: true });
+    }
+  }
+
+  function atualizarControles() {
+    const executar = document.getElementById('btnExecutar');
+    executar.disabled = desafioConcluido;
+    executar.querySelector('span').innerText = automatico && !desafioConcluido ? 'Parar' : 'Executar';
+    executar.querySelector('i').className = `fas ${automatico && !desafioConcluido ? 'fa-stop' : 'fa-play'}`;
+    document.getElementById('btnPasso').disabled = desafioConcluido || automatico;
+  }
+
+  function destacarLinha(i, classe) {
+    document.querySelectorAll('#linhas li').forEach((li, k) => {
+      li.classList.remove('linha-ativa', 'linha-erro');
+      if (k === i) li.classList.add(classe);
+    });
+  }
+
+  function pararExecucao() {
+    clearTimeout(espera);
+    execucao = null;
+    automatico = false;
+  }
+
+  // Qualquer mudança no programa leva o cavalo de volta ao começo.
+  function mudouPrograma(foco) {
+    pararExecucao();
+    montarQuebra();
+    desenharPrograma(foco);
+    document.getElementById('status').innerText = 'Quando o programa estiver pronto, clique em Executar.';
+  }
+
+  function incluirComando(cmd) {
+    if (!modoDesafios || desafioConcluido) return;
+    const max = desafios[desafioIndex].max;
+    if (contarBlocos() >= max) {
+      document.getElementById('status').innerText = `⚠️ O limite é de ${max} blocos. Tire um antes de colocar outro.`;
+      return;
+    }
+    const novas = cmd === 'repita' ? ['repita 2', 'fim'] : cmd === 'se' ? ['se D', 'senao', 'fim'] : [cmd];
+    programa.splice(linhaEscolhida + 1, 0, ...lerLinhas(novas));
+    linhaEscolhida++;
+    mudouPrograma();
+  }
+
+  // Tirar um "repita" ou "se" mantém os comandos que estavam dentro dele.
+  function tirarLinha() {
+    const i = linhaEscolhida;
+    const sai = [i];
+    if (abreBloco(programa[i])) {
+      const { senao, fim } = acharFim(i);
+      sai.push(senao, fim);
+    }
+    programa = programa.filter((_, k) => !sai.includes(k));
+    linhaEscolhida = Math.max(i - 1, programa.length ? 0 : -1);
+    mudouPrograma('nome');
+  }
+
+  // Trocar com a vizinha põe ou tira a linha de um trecho. Só não pode desmontar um "repita" ou um "se".
+  function moverLinha(passo) {
+    const i = linhaEscolhida;
+    const j = i + passo;
+    const marca = (k) => abreBloco(programa[k]) || programa[k].cmd === 'senao' || programa[k].cmd === 'fim';
+    if (j < 0 || j >= programa.length || (marca(i) && marca(j))) {
+      document.getElementById('status').innerText = '⚠️ Essa linha não pode ir mais para esse lado.';
+      return;
+    }
+    [programa[i], programa[j]] = [programa[j], programa[i]];
+    linhaEscolhida = j;
+    mudouPrograma(passo < 0 ? 'subir' : 'descer');
+  }
+
+  function cumpriuTarefa(d) {
+    return pecasEm('p').length === 0 && (!d.alvo || trilha[trilha.length - 1] === d.alvo);
+  }
+
+  function explicarFalha(d) {
+    const peoes = pecasEm('p').length;
+    const falta = [];
+    if (peoes) falta.push(peoes === 1 ? 'faltou capturar 1 peão' : `faltou capturar ${peoes} peões`);
+    if (d.alvo && trilha[trilha.length - 1] !== d.alvo) {
+      falta.push(`o cavalo parou em ${trilha[trilha.length - 1]}, e não em ${d.alvo}`);
+    }
+    return `❌ O programa terminou, mas ${falta.join(' e ')}. Ajuste e tente de novo.`;
+  }
+
+  function comecarExecucao() {
+    montarQuebra();
+    execucao = { passos: rodarLinhas(0, programa.length), total: 0 };
+  }
+
+  // Dá um passo do programa. Devolve o passo, ou null quando o programa acabou.
+  function darPasso() {
+    const d = desafios[desafioIndex];
+    const status = document.getElementById('status');
+    const calmo = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const { value: passo, done } = execucao.passos.next();
+    if (!done && !passo.erro && ++execucao.total <= MAX_PASSOS) {
+      desenharQuebra(!calmo);
+      destacarLinha(passo.linha, 'linha-ativa');
+      status.innerText = passo.texto;
+      return passo;
+    }
+    const demonstracao = desafioConcluido;
+    pararExecucao();
+    if (demonstracao) return null;
+    if (!done) {
+      destacarLinha(passo.linha, 'linha-erro');
+      status.innerText = passo.erro
+        ? `❌ ${passo.erro}. Veja a linha ${passo.linha + 1} do programa.`
+        : '❌ O programa ficou longo demais. Diminua as repetições.';
+    } else if (cumpriuTarefa(d)) {
+      registrarAcerto('✅ Correto! O cavalo cumpriu a tarefa! +1 ponto');
+      linhaEscolhida = -1;
+      desenharQuebra(false);
+      desenharPrograma();
+      return null;
+    } else {
+      destacarLinha(-1);
+      status.innerText = explicarFalha(d);
+    }
+    atualizarControles();
+    return null;
+  }
+
+  function seguirSozinho(aoTerminar) {
+    const passo = darPasso();
+    if (passo) espera = setTimeout(seguirSozinho, passo.controle ? 350 : 600, aoTerminar);
+    else if (aoTerminar) aoTerminar();
+  }
+
+  function temPrograma() {
+    if (programa.length) return true;
+    document.getElementById('status').innerText = '⚠️ O programa está vazio. Escolha um comando primeiro.';
+    return false;
+  }
+
+  function mostrarMesa() {
+    const topo = document.getElementById('board').getBoundingClientRect().top;
+    if (topo < 0) document.getElementById('board').scrollIntoView({ block: 'start' });
+  }
+
+  function executarPrograma() {
+    if (!modoDesafios || desafioConcluido || !temPrograma()) return;
+    if (automatico) {
+      clearTimeout(espera);
+      automatico = false;
+      atualizarControles();
+      document.getElementById('status').innerText = 'Programa parado. Use Um passo para seguir daqui ou Executar para recomeçar.';
+      return;
+    }
+    comecarExecucao();
+    automatico = true;
+    atualizarControles();
+    mostrarMesa();
+    destacarLinha(-1);
+    espera = setTimeout(seguirSozinho, 300);
+  }
+
+  function executarPasso() {
+    if (!modoDesafios || desafioConcluido || automatico || !temPrograma()) return;
+    if (!execucao) comecarExecucao();
+    darPasso();
+  }
+
+  function mostrarSolucaoPrograma() {
+    pararExecucao();
+    programa = lerLinhas(desafios[desafioIndex].solucao);
+    linhaEscolhida = -1;
+    desafioConcluido = true;
+    esperando = true;
+    travarDesafio(true);
+    desenharPrograma();
+    mostrarMesa();
+    comecarExecucao();
+    document.getElementById('status').innerText = '💡 Uma solução: acompanhe o programa.';
+    espera = setTimeout(seguirSozinho, 700, () => {
+      destacarLinha(-1);
+      document.getElementById('status').innerText = '💡 Uma solução: é o programa que está na tela.';
+      esperando = false;
+      atualizarProximo();
+    });
+  }
+
+  function carregarPrograma(d, index) {
+    escolherCasa(null);
+    pararExecucao();
+    desafioConcluido = false;
+    programa = lerLinhas(d.programa || []);
+    linhaEscolhida = programa.length ? 0 : -1;
+    montarQuebra();
+    desenharPrograma();
+    document.getElementById('enunciado').innerText = d.texto;
+    document.getElementById('status').innerText = `Fase ${faseIndex + 1}, desafio ${index + 1}: monte o programa e clique em Executar.`;
+    travarDesafio(false);
+    document.getElementById('desafioAtual').innerText = index + 1;
+  }
+
+  function ligarPrograma() {
+    document.querySelectorAll('#comandos button').forEach((b) => {
+      b.addEventListener('click', () => incluirComando(b.dataset.cmd));
+    });
+    document.getElementById('btnExecutar').addEventListener('click', executarPrograma);
+    document.getElementById('btnPasso').addEventListener('click', executarPasso);
   }
 
   function onDrop(source, target) {
@@ -1495,6 +2065,11 @@
   function mostrarSolucao() {
     if (!modoDesafios || desafioConcluido || esperando) return;
 
+    if (desafios[desafioIndex].tipo === 'programa') {
+      mostrarSolucaoPrograma();
+      return;
+    }
+
     if (desafios[desafioIndex].tipo) {
       mostrarSolucaoQuebra();
       return;
@@ -1656,6 +2231,10 @@
     document.getElementById('rotuloDesafio').innerText = `Desafio atual da fase ${fase + 1}`;
     document.getElementById('dica').innerText = dicas[fase];
 
+    const programa = desafios[0].tipo === 'programa';
+    document.getElementById('programa').hidden = !programa;
+    document.getElementById('mesa').classList.toggle('com-programa', programa);
+
     mostrarTela('telaJogo');
     modoDesafios = true;
     desafioIndex = 0;
@@ -1687,6 +2266,7 @@
         iniciarDesafios(fase);
       });
     });
+    ligarPrograma();
     document.getElementById('btnProximo').addEventListener('click', proximoDesafio);
     document.getElementById('btnSolucao').addEventListener('click', mostrarSolucao);
     document.getElementById('btnDesafio').addEventListener('click', reiniciarDesafio);
