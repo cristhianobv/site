@@ -1,0 +1,1206 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trem das Encomendas | Prof. Cristhiano Vasconcellos</title>
+  <meta name="description" content="Jogo sobre vetores em Visualg: programe o guindaste e carregue os vagões do trem." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+  <style>
+    :root {
+      --text: #0f172a;
+      --text-soft: #475569;
+      --text-muted: #64748b;
+      --border: rgba(15, 23, 42, 0.08);
+      --primary: #22c55e;
+      --primary-hover: #16a34a;
+      --primary-active: #15803d;
+      --danger: #b91c1c;
+      --star: #f59e0b;
+      --shadow-sm: 0 8px 24px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 18px 40px rgba(15, 23, 42, 0.08);
+      --radius-lg: 28px;
+      --radius-md: 20px;
+      --container: 1120px;
+      --transition: 220ms cubic-bezier(.2,.8,.2,1);
+    }
+
+    /* Sem ligaturas: o aluno precisa ver <- como se digita, e não uma seta. */
+    * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; font-variant-ligatures: none; }
+    [hidden] { display: none !important; }
+
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at top left, rgba(34, 197, 94, 0.08), transparent 24%),
+        radial-gradient(circle at 90% 20%, rgba(14, 165, 233, 0.08), transparent 20%),
+        linear-gradient(180deg, #fcfefe 0%, #f8fafc 30%, #f4f8fb 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+      pointer-events: none;
+    }
+
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #0284c7; outline-offset: 3px; }
+    h1:focus, h2:focus { outline: none; }
+
+    .container {
+      width: min(var(--container), calc(100% - 32px));
+      margin: 0 auto;
+      padding-bottom: 40px;
+      position: relative;
+    }
+
+    /* Topo */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #fcfefe;
+    }
+    .topbar > div {
+      width: min(var(--container), calc(100% - 32px));
+      margin: 0 auto;
+      padding: 12px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .back-link {
+      margin-right: auto;
+      padding: 10px 0;
+      color: var(--text-soft);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .back-link:hover { color: var(--text); }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-soft);
+      font-weight: 700;
+    }
+    .chip b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .chip .fa-star { color: var(--star); }
+    .chip .fa-fire { color: #ea580c; }
+    button.chip:hover { border-color: rgba(34, 197, 94, .5); }
+
+    /* Título e mapa de fases */
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 14px 28px;
+      margin: 14px 0 18px;
+    }
+    h1, h2 {
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      text-wrap: balance;
+    }
+    h1 { font-size: clamp(2rem, 4vw, 2.8rem); }
+    .hero p { color: var(--text-soft); margin-top: 6px; }
+    .hero nav { flex: 0 0 auto; max-width: 100%; }
+    .mapa li { flex: none; }
+    .mapa { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+    .mapa button {
+      width: 52px;
+      height: 58px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: #fff;
+      box-shadow: var(--shadow-sm);
+      font-weight: 800;
+      line-height: 1.2;
+      transition: var(--transition);
+    }
+    .mapa button:hover { transform: translateY(-2px); }
+    .mapa small { display: block; font-size: 10px; letter-spacing: 1px; color: #cbd5e1; }
+    .mapa small i { font-style: normal; color: var(--star); }
+    .mapa .feita { background: #dcfce7; color: #14532d; }
+    .mapa .atual { border: 2px solid var(--primary-hover); }
+
+    /* Palco */
+    .jogo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .card {
+      background: rgba(255, 255, 255, .95);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 22px;
+    }
+    .palco { padding: 0; overflow: hidden; }
+    .palco svg { display: block; width: 100%; height: auto; }
+    .palco text { font-family: "Space Grotesk", "Inter", sans-serif; font-weight: 700; }
+    .controles { padding: 18px 22px 22px; }
+
+    #boca { d: path("M-13 0 Q0 6 13 0"); }
+    .certa #boca { d: path("M-15 -2 Q0 17 15 -2"); }
+    .errada #boca { d: path("M-13 5 Q0 -5 13 5"); }
+    .nova { transform-box: fill-box; transform-origin: 50% 100%; animation: surgir .35s backwards cubic-bezier(.2, 1.6, .4, 1); }
+    @keyframes surgir { from { transform: scale(0); } }
+    .modelo { margin-bottom: 4px; font-size: .92rem; opacity: .94; padding: 8px; }
+    .legenda { margin: 8px 0 4px; font-weight: 700; font-size: .92rem; color: var(--text-soft); }
+    #lampada { fill: #cbd5e1; }
+    .ligada #lampada { fill: #facc15; }
+    .certa #lampada { fill: #4ade80; }
+    .errada #lampada { fill: #f87171; }
+    .palco, .retorno { scroll-margin: 116px 0 20px; }
+    .palco .valor { font-family: "JetBrains Mono", monospace; }
+
+    .codigo {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 18px;
+      padding: 14px 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 1rem;
+      line-height: 1.5;
+      list-style: none;
+      overflow-x: auto;
+    }
+    .codigo li { padding: 3px 12px; border-radius: 10px; white-space: pre; border-left: 4px solid transparent; }
+    .codigo .agora { background: #14532d; border-left-color: #4ade80; color: #fff; }
+    .codigo .nada { color: #94a3b8; white-space: normal; }
+    .pedido {
+      position: relative;
+      margin-bottom: 14px;
+      padding: 12px 16px;
+      border-radius: 18px;
+      background: #fef9c3;
+      color: #422006;
+      font-weight: 600;
+    }
+    .pedido::before { content: ""; position: absolute; left: 13%; top: -11px; border: 12px solid transparent; border-top: 0; border-bottom-color: #fef9c3; }
+    .codigo .pulada { opacity: .45; text-decoration: line-through; }
+    .codigo.conta { margin-top: 10px; background: #14532d; }
+    .origem { margin-top: 10px; font-weight: 700; color: var(--text-soft); }
+    .origem + .codigo.conta { margin-top: 4px; }
+    .codigo.conta .falhou { background: #7f1d1d; border-left-color: #fca5a5; }
+    .lacuna { padding: 1px 9px; border: 2px dashed #4ade80; border-radius: 8px; color: #bbf7d0; }
+    .lacuna.cheia { border-style: solid; background: #166534; color: #fff; }
+    .grupos { display: flex; flex-wrap: wrap; gap: 0 26px; }
+    .grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+    .grupo > span { flex: 0 0 100%; margin-bottom: -2px; font-weight: 700; font-size: .92rem; color: var(--text-soft); }
+    .tecla { min-width: 48px; min-height: 48px; padding: 8px 14px; border: 1px solid #94a3b8; border-bottom-width: 4px; border-radius: 14px; background: #fff; font-weight: 800; white-space: nowrap; }
+    .tecla.sinal { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+    .tecla:hover:not(:disabled) { background: #f0fdf4; }
+    .tecla[aria-pressed="true"] { background: var(--primary-active); border-color: #14532d; color: #fff; }
+    .tecla:active:not(:disabled) { transform: translateY(2px); }
+    .tecla:disabled { opacity: .4; cursor: not-allowed; }
+    #controles .codigo li, .conta li { white-space: pre-wrap; overflow-wrap: anywhere; }
+    #controles .conta { font-size: .92rem; padding: 8px; }
+    #controles .conta li { padding: 2px 10px; }
+    #codigo { font-size: .95rem; padding: 10px 8px; }
+    #codigo li { padding: 1px 12px; }
+    /* O vetor em quadros, para ler os valores no celular. */
+    .vetor { display: none; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-bottom: 12px; list-style: none; font-family: "JetBrains Mono", monospace; text-align: center; }
+    .vetor li { padding: 5px 0; border: 2px solid #cbd5e1; border-radius: 12px; background: #f8fafc; }
+    .vetor small { display: block; font-size: .72rem; color: var(--text-soft); } .vetor b { font-size: 1.1rem; }
+    .vetor .bom { border-color: var(--primary-hover); background: #f0fdf4; } .vetor .ruim { border-color: #dc2626; background: #fef2f2; }
+    .codigo .declara { color: #94a3b8; }
+    .vetor .vez { border-color: #0284c7; background: #e0f2fe; }
+    /* Nas repetições, a execução rola sozinha e mostra as linhas mais novas. */
+    .laco .conta { max-height: 92px; overflow-y: auto; }
+    /* Enquanto o programa roda, o quadro PEDIDO basta. O balão dá lugar ao vetor, e o código cabe na tela. */
+    .laco.ligada .pedido { display: none; } .laco.palco { scroll-margin-top: 84px; }
+    .laco.ligada .vetor { display: grid; } .laco .vetor li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 7px; padding: 2px 0; }
+    @media (max-width: 640px) { .vetor { display: grid; } .laco .vetor small { flex: 0 0 100%; } }
+    @media (max-width: 480px) {
+      .grupo { gap: 6px; }
+      #controles .codigo { font-size: .92rem; }
+      .lacuna { padding: 1px 6px; }
+      .tecla { min-width: 44px; padding: 8px 9px; }
+      .grupos { gap: 0 12px; } .duplas .grupo { flex: 1 1 calc(50% - 6px); }
+      #execucao { gap: 6px; } #execucao .btn { padding-inline: 12px; gap: 7px; font-size: .92rem; } .vetor small { font-size: .66rem; }
+    }
+
+    /* Trem e guindaste. --t é o tempo de cada movimento. */
+    #carrinho, #gancho, #cabo { transition: transform var(--t, 400ms) cubic-bezier(.45, .05, .4, 1); }
+    #cabo { transform-box: fill-box; transform-origin: 50% 0; }
+    #guindaste { transition: transform 1.4s cubic-bezier(.6, 0, .9, .5); }
+    /* Nas fases com para, o trem anda e leva cada vagão até o meio da cena. */
+    #comboio { transition: transform var(--t, 600ms) cubic-bezier(.45, .05, .4, 1); }
+    .andando .roda { animation: roda .7s infinite linear; } .andando .biela { animation: biela .7s infinite linear; }
+    .re .roda, .re .biela { animation-direction: reverse; }
+    .so-ponte, .so-tarde, .so-noite, .so-neve, .so-festa { display: none; }
+    .ponte .so-ponte, .tarde .so-tarde, .noite .so-noite, .inverno .so-neve, .festa .so-festa { display: inline; }
+    .neve { animation: neva 9s infinite linear; } @keyframes neva { to { transform: translateY(330px); } }
+    .baloes { animation: flutua 4s infinite alternate ease-in-out; } @keyframes flutua { to { transform: translateY(-7px); } } .ponte #guindaste { display: none; }
+    .pare { fill: #ef4444; } .siga { fill: #334155; } .certa .pare { fill: #334155; } .certa .siga { fill: #4ade80; }
+    #balanca { transition: transform 1.4s .7s cubic-bezier(.6, 0, .9, .5); } .certa #balanca { transform: translateX(700px); }
+    .some { transform-box: fill-box; transform-origin: 50% 100%; animation: some .4s forwards ease-in; }
+    .copia { transform-box: fill-box; transform-origin: 50% 100%; animation: copia .4s ease-out; }
+    .pousa { transform-box: fill-box; transform-origin: 50% 100%; animation: pousa .35s ease-out; }
+    .fumaca circle { transform-box: fill-box; transform-origin: 50% 50%; animation: fumaca 3.6s infinite linear; opacity: 0; }
+    .fumaca circle:nth-child(2) { animation-delay: -1.2s; } .fumaca circle:nth-child(3) { animation-delay: -2.4s; }
+    .roda { transform-box: fill-box; transform-origin: 50% 50%; }
+    .nuvens { animation: passa 160s infinite linear; }
+    .certa .roda { animation: roda .8s infinite linear; }
+    .certa .biela { animation: biela .8s infinite linear; }
+    .certa .trem { animation: treme .32s infinite alternate ease-in-out; }
+    .certa .longe { animation: passa 44s infinite linear; } .certa .meio { animation: passa 15s infinite linear; } .certa .perto { animation: passa 4.5s infinite linear; }
+    .certa .fumaca circle { animation-duration: 1.5s; animation-name: fumacaVento; }
+    .certa .fumaca circle:nth-child(2) { animation-delay: -.5s; } .certa .fumaca circle:nth-child(3) { animation-delay: -1s; }
+    .certa #guindaste { transform: translateX(700px); }
+    @keyframes some { to { transform: translateY(-16px) scale(.3) rotate(18deg); opacity: 0; } }
+    @keyframes copia { 50% { transform: scale(1.14); } }
+    @keyframes pousa { 40% { transform: scale(1.1, .86); } }
+    @keyframes fumaca { 0% { transform: scale(.4); opacity: .95; } 100% { transform: translate(18px, -62px) scale(1.7); opacity: 0; } }
+    @keyframes fumacaVento { 0% { transform: scale(.5); opacity: .95; } 100% { transform: translate(150px, -34px) scale(2); opacity: 0; } }
+    @keyframes passa { to { transform: translateX(640px); } }
+    @keyframes roda { to { transform: rotate(-360deg); } }
+    @keyframes biela { 25% { transform: translate(-5px, 5px); } 50% { transform: translate(-10px, 0); } 75% { transform: translate(-5px, -5px); } }
+    @keyframes treme { to { transform: translateY(-1.5px); } }
+    .mono { font-family: "JetBrains Mono", monospace; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 50px;
+      padding: 12px 22px;
+      border: 0;
+      border-radius: 999px;
+      font-weight: 800;
+      transition: var(--transition);
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #34d399); color: #052e16; box-shadow: 0 14px 28px rgba(34, 197, 94, .22); }
+    .btn-secondary { background: #fff; color: var(--text-soft); border: 1px solid #cbd5e1; }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn:disabled, .opcao:disabled { cursor: not-allowed; }
+    .btn:disabled { opacity: .55; box-shadow: none; }
+    .acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    .missao div:last-child.acoes { gap: 8px; } .missao div:last-child.acoes .btn { padding-inline: 15px; gap: 8px; font-size: .95rem; }
+
+    /* Missão */
+    .tag {
+      display: inline-block;
+      background: rgba(34, 197, 94, .1);
+      color: var(--primary-active);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: .9rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    h2 { font-size: 1.6rem; margin-bottom: 8px; }
+    .missao p { color: var(--text-soft); }
+    .rotulo { font-weight: 800; margin: 18px 0 8px; }
+    .testes { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+    .testes li {
+      background: #f1f5f9;
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 500;
+    }
+    .testes .vazio { font-family: inherit; color: var(--text-muted); }
+    .opcoes { display: grid; gap: 8px; }
+    .opcao {
+      width: 100%;
+      min-height: 48px;
+      text-align: left;
+      padding: 10px 16px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      font-weight: 600;
+      transition: var(--transition);
+    }
+    .opcao:hover:not(:disabled) { border-color: var(--primary-hover); background: #f0fdf4; }
+    .opcao.nao { color: var(--text-muted); background: #f8fafc; text-decoration: line-through; }
+    .opcao.sim, .opcao.marcada { background: #dcfce7; border-color: var(--primary-hover); color: #14532d; }
+    .tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tres .opcao { text-align: center; padding: 10px 2px; font-size: .92rem; }
+    .item {
+      text-align: center;
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 1.35rem;
+      padding: 18px;
+      margin-bottom: 10px;
+      border-radius: var(--radius-md);
+      background: #f0fdf4;
+    }
+    .item small { display: block; font-family: "Inter", sans-serif; font-weight: 600; font-size: .9rem; color: var(--text-muted); }
+
+    .retorno { margin-top: 16px; padding: 14px 16px; border-radius: var(--radius-md); background: #f1f5f9; }
+    .retorno.bom { background: #dcfce7; color: #14532d; }
+    .retorno.ruim { background: #fee2e2; color: #7f1d1d; }
+    .missao .retorno p { color: inherit; }
+    .estrelas { font-size: 1.9rem; line-height: 1.2; color: #94a3b8; }
+    .estrelas i { font-style: normal; display: inline-block; color: var(--star); animation: pular .45s backwards cubic-bezier(.2, 1.6, .4, 1); }
+    .estrelas i:nth-child(2) { animation-delay: .15s; }
+    .estrelas i:nth-child(3) { animation-delay: .3s; }
+    @keyframes pular { from { transform: scale(0) rotate(-40deg); } }
+
+    /* Resultado */
+    .final { max-width: 780px; margin: 0 auto; text-align: center; padding: 32px 24px; }
+    .final > p { color: var(--text-soft); }
+    .numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+    .numeros div { background: #f0fdf4; border-radius: var(--radius-md); padding: 14px 6px; }
+    .numeros strong { display: block; font-family: "Space Grotesk", sans-serif; font-size: 1.9rem; line-height: 1.2; }
+    .lista { list-style: none; text-align: left; }
+    .lista li { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 11px 4px; border-top: 1px solid var(--border); }
+    .lista b { flex: 1 1 200px; }
+    .lista .fez { color: #b45309; }
+    .final .acoes { justify-content: center; }
+
+    dialog {
+      margin: auto;
+      width: min(430px, calc(100% - 32px));
+      border: 0;
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, .3);
+    }
+    dialog::backdrop { background: rgba(15, 23, 42, .5); }
+
+    .confete { position: fixed; z-index: 20; width: 10px; height: 14px; border-radius: 3px; pointer-events: none; }
+
+    @media (min-width: 861px) {
+      .palco { position: sticky; top: 84px; }
+      /* O nome do grupo fica ao lado das peças, para o teste caber na tela. */
+      .grupo { flex: 0 0 100%; flex-wrap: nowrap; margin-top: 10px; }
+      .grupo > span { flex: 0 0 128px; margin: 0; }
+      .duplas .grupo { flex: 0 1 calc(50% - 13px); flex-wrap: wrap; }
+      .largas .grupo { flex-wrap: wrap; }
+      .largas .grupo > span, .duplas .grupo > span { flex-basis: 100%; }
+    }
+    @media (max-width: 860px) {
+      .jogo { grid-template-columns: minmax(0, 1fr); }
+      .chip .extra { display: none; }
+    }
+    @media (max-width: 520px) {
+      .card:not(.palco) { padding: 18px; }
+      .controles { padding: 14px 16px 18px; }
+      .mapa { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: 100%; }
+      .mapa button { width: 100%; border-radius: 12px; }
+      .mapa small { letter-spacing: -1px; font-size: 8px; }
+      .laco.palco { scroll-margin-top: 104px; }
+      .topbar > div { gap: 4px; padding: 8px 0; }
+      .back-link { flex-basis: 100%; padding: 2px 0; }
+      .chip { padding: 6px 9px; gap: 5px; font-size: .88rem; }
+      .hero { margin-top: 8px; }
+      .hero nav { width: 100%; }
+      .hero p { font-size: .95rem; }
+      .tres { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <a class="back-link" href="objetos.html">← Voltar aos objetos</a>
+      <span class="chip" title="Pontos"><i class="fas fa-bolt" aria-hidden="true"></i><b id="pontos">0</b> pontos</span>
+      <span class="chip" title="Fases seguidas sem errar"><i class="fas fa-fire" aria-hidden="true"></i><b id="seq">0</b><span class="extra">seguidas</span></span>
+      <button class="chip" id="som" type="button"></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero">
+      <div>
+        <h1>Trem das Encomendas</h1>
+        <p>Programe o guindaste e carregue os vagões certos.</p>
+      </div>
+      <nav aria-label="Fases do jogo"><ol class="mapa" id="mapa"></ol></nav>
+    </div>
+
+    <div class="jogo" id="jogo">
+      <section class="card palco" id="palco" aria-label="Trem e guindaste">
+        <svg viewBox="0 0 640 330" role="img" id="cena">
+          <defs>
+            <linearGradient id="parede" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6fd" /><stop offset=".62" stop-color="#f0fdf4" /></linearGradient>
+            <linearGradient id="tarde" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdba74" /><stop offset=".6" stop-color="#ffe4e6" /></linearGradient>
+            <linearGradient id="noite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1b4b" /><stop offset=".6" stop-color="#4f5fb0" /></linearGradient>
+            <linearGradient id="farol" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fef08a" stop-opacity=".75" /><stop offset="1" stop-color="#fef08a" stop-opacity="0" /></linearGradient>
+            <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ade80" /><stop offset="1" stop-color="#16a34a" /></linearGradient>
+            <linearGradient id="caldeira" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82f6" /><stop offset=".35" stop-color="#2563eb" /><stop offset="1" stop-color="#1e3a8a" /></linearGradient>
+            <linearGradient id="madeira" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6c98a" /><stop offset="1" stop-color="#dd9f58" /></linearGradient>
+          </defs>
+          <rect width="640" height="330" fill="url(#parede)" /><rect class="so-tarde" width="640" height="330" fill="url(#tarde)" />
+          <circle cx="330" cy="40" r="20" fill="#fde047" /><circle cx="330" cy="40" r="30" fill="#fde047" opacity=".25" />
+          <g class="so-noite"><rect width="640" height="330" fill="url(#noite)" /><g fill="#fff"><circle cx="310" cy="42" r="1"/><circle cx="559" cy="54" r="1.3"/><circle cx="269" cy="15" r="1"/><circle cx="200" cy="55" r="1.8"/><circle cx="338" cy="106" r="1"/><circle cx="303" cy="70" r="1.8"/><circle cx="374" cy="39" r="1"/><circle cx="613" cy="17" r="1.3"/><circle cx="299" cy="124" r="1"/><circle cx="614" cy="86" r="1.3"/><circle cx="599" cy="38" r="1"/><circle cx="274" cy="43" r="1.3"/><circle cx="511" cy="115" r="1.8"/><circle cx="627" cy="112" r="1.3"/><circle cx="234" cy="112" r="1.8"/><circle cx="362" cy="89" r="1.3"/><circle cx="449" cy="35" r="1"/><circle cx="316" cy="64" r="1.3"/><circle cx="235" cy="124" r="1.8"/><circle cx="620" cy="42" r="1"/><circle cx="339" cy="77" r="1.8"/><circle cx="349" cy="112" r="1.8"/><circle cx="289" cy="56" r="1.3"/><circle cx="496" cy="40" r="1.3"/><circle cx="421" cy="24" r="1"/><circle cx="346" cy="37" r="1"/><circle cx="231" cy="9" r="1.3"/><circle cx="510" cy="39" r="1.8"/><circle cx="463" cy="86" r="1.3"/><circle cx="548" cy="47" r="1"/><circle cx="534" cy="29" r="1"/><circle cx="401" cy="120" r="1"/><circle cx="515" cy="84" r="1.3"/><circle cx="331" cy="27" r="1.3"/><circle cx="413" cy="99" r="1.8"/><circle cx="354" cy="85" r="1.8"/><circle cx="291" cy="119" r="1.3"/><circle cx="241" cy="111" r="1"/><circle cx="552" cy="33" r="1.3"/><circle cx="581" cy="78" r="1.8"/><circle cx="631" cy="34" r="1"/><circle cx="359" cy="123" r="1"/><circle cx="338" cy="62" r="1"/><circle cx="211" cy="49" r="1.8"/><circle cx="232" cy="118" r="1.3"/><circle cx="566" cy="90" r="1.3"/></g><circle cx="330" cy="40" r="30" fill="#fef9c3" opacity=".16" /><circle cx="330" cy="40" r="20" fill="#fef9c3" /><path d="M324 32a4 4 0 1 0 .1 0zM337 44a3 3 0 1 0 .1 0zM335 29a2 2 0 1 0 .1 0z" fill="#fde68a" /></g>
+          <g class="so-festa"><g fill="none" stroke-width="7.500" opacity=".55"><path d="M238 258a172 172 0 0 1 344 0" stroke="#f87171"/><path d="M245 258a165 165 0 0 1 330 0" stroke="#fb923c"/><path d="M252 258a158 158 0 0 1 316 0" stroke="#fde047"/><path d="M259 258a151 151 0 0 1 302 0" stroke="#4ade80"/><path d="M266 258a144 144 0 0 1 288 0" stroke="#60a5fa"/><path d="M273 258a137 137 0 0 1 274 0" stroke="#a78bfa"/></g><g class="baloes"><g transform="translate(216 122) scale(0.75)"><path d="M-7 24l3 12M7 24l-3 12" stroke="#78350f" stroke-width="1.500"/><rect x="-5" y="35" width="10" height="8" rx="2" fill="#92400e"/><path d="M0-24c28 0 28 30 8 49h-16c-20-19-20-49 8-49z" fill="#fb7185"/><path d="M0-24c11 0 11 30 3 49h-6c-8-19-8-49 3-49z" fill="#fecdd3"/></g><g transform="translate(606 120) scale(0.9)"><path d="M-7 24l3 12M7 24l-3 12" stroke="#78350f" stroke-width="1.500"/><rect x="-5" y="35" width="10" height="8" rx="2" fill="#92400e"/><path d="M0-24c28 0 28 30 8 49h-16c-20-19-20-49 8-49z" fill="#38bdf8"/><path d="M0-24c11 0 11 30 3 49h-6c-8-19-8-49 3-49z" fill="#bae6fd"/></g></g></g>
+          <g class="nuvens" fill="#fff"><g transform="translate(-640 0)"><path d="M214 74a12 12 0 0 1 22-9 16 16 0 0 1 29 4 10 10 0 0 1 0 20h-46a9 9 0 0 1-5-15z"/><path d="M470 88a9 9 0 0 1 17-6 12 12 0 0 1 22 3 8 8 0 0 1 0 15h-34a7 7 0 0 1-5-12z" opacity=".85"/></g><path d="M214 74a12 12 0 0 1 22-9 16 16 0 0 1 29 4 10 10 0 0 1 0 20h-46a9 9 0 0 1-5-15z"/><path d="M470 88a9 9 0 0 1 17-6 12 12 0 0 1 22 3 8 8 0 0 1 0 15h-34a7 7 0 0 1-5-12z" opacity=".85"/></g>
+          <g class="longe"><g transform="translate(-640 0)"><path d="M0 176L70 92l36 40 58-74 66 78 40-42 74 76 62-96 70 84 46-46 60 62 58-54v82z" fill="#a9c3dd"/><path d="M164 58l-24 31 13-5 9 10 13-10 15 9zM406 74l-23 36 14-7 11 12 12-13 16 8zM70 92l-16 19 10-3 8 7 12-9zM524 112l-14 14 9-2 7 7 9-7 3 3z" fill="#fff"/><path d="M640 160v24H0v-24q90-34 190-10t210-6 240 16z" fill="#bfe3c9"/></g><path d="M0 176L70 92l36 40 58-74 66 78 40-42 74 76 62-96 70 84 46-46 60 62 58-54v82z" fill="#a9c3dd"/><path d="M164 58l-24 31 13-5 9 10 13-10 15 9zM406 74l-23 36 14-7 11 12 12-13 16 8zM70 92l-16 19 10-3 8 7 12-9zM524 112l-14 14 9-2 7 7 9-7 3 3z" fill="#fff"/><path d="M640 160v24H0v-24q90-34 190-10t210-6 240 16z" fill="#bfe3c9"/></g><g class="meio"><g transform="translate(-640 0)"><path d="M0 184q80-26 170-8t180-6 160 2 130 12v86H0z" fill="#9adcae"/><g transform="translate(470 142)"><path d="M0 14h34v24H0z" fill="#fff7ed"/><path d="M-5 16L17-2l22 18z" fill="#dc6b52"/><path d="M13 24h9v14h-9z" fill="#9a5b3c"/></g><g transform="translate(118 150)"><path d="M0 12h28v20H0z" fill="#fefce8"/><path d="M-4 14L14-2l18 16z" fill="#e08b4a"/><path d="M5 18h7v7H5zM17 18h7v7h-7z" fill="#93c5fd"/></g><g transform="translate(30 196) scale(0.62)"><path d="M-4 0h8v10h-8z" fill="#7c4a21"/><path d="M0-52l17 24H-17zM0-38l21 26H-21zM0-22l25 26H-25z" fill="#3f9a68"/></g><g transform="translate(62 190) scale(0.5)"><path d="M-4 0h8v10h-8z" fill="#7c4a21"/><path d="M0-52l17 24H-17zM0-38l21 26H-21zM0-22l25 26H-25z" fill="#4fab77"/></g><g transform="translate(226 194) scale(0.55)"><path d="M-4 0h8v10h-8z" fill="#7c4a21"/><path d="M0-52l17 24H-17zM0-38l21 26H-21zM0-22l25 26H-25z" fill="#3f9a68"/></g><g transform="translate(318 190) scale(0.62)"><path d="M-4 0h8v10h-8z" fill="#7c4a21"/><path d="M0-52l17 24H-17zM0-38l21 26H-21zM0-22l25 26H-25z" fill="#4fab77"/></g><g transform="translate(350 196) scale(0.46)"><path d="M-4 0h8v10h-8z" fill="#7c4a21"/><path d="M0-52l17 24H-17zM0-38l21 26H-21zM0-22l25 26H-25z" fill="#3f9a68"/></g><g transform="translate(430 192) scale(0.5)"><path d="M-4 0h8v10h-8z" fill="#7c4a21"/><path d="M0-52l17 24H-17zM0-38l21 26H-21zM0-22l25 26H-25z" fill="#4fab77"/></g><g transform="translate(560 196) scale(0.66)"><path d="M-4 0h8v10h-8z" fill="#7c4a21"/><path d="M0-52l17 24H-17zM0-38l21 26H-21zM0-22l25 26H-25z" fill="#3f9a68"/></g><g transform="translate(594 192) scale(0.5)"><path d="M-4 0h8v10h-8z" fill="#7c4a21"/><path d="M0-52l17 24H-17zM0-38l21 26H-21zM0-22l25 26H-25z" fill="#4fab77"/></g></g><path d="M0 184q80-26 170-8t180-6 160 2 130 12v86H0z" fill="#9adcae"/><g transform="translate(470 142)"><path d="M0 14h34v24H0z" fill="#fff7ed"/><path d="M-5 16L17-2l22 18z" fill="#dc6b52"/><path d="M13 24h9v14h-9z" fill="#9a5b3c"/></g><g transform="translate(118 150)"><path d="M0 12h28v20H0z" fill="#fefce8"/><path d="M-4 14L14-2l18 16z" fill="#e08b4a"/><path d="M5 18h7v7H5zM17 18h7v7h-7z" fill="#93c5fd"/></g><g transform="translate(30 196) scale(0.62)"><path d="M-4 0h8v10h-8z" fill="#7c4a21"/><path d="M0-52l17 24H-17zM0-38l21 26H-21zM0-22l25 26H-25z" fill="#3f9a68"/></g><g transform="translate(62 190) scale(0.5)"><path d="M-4 0h8v10h-8z" fill="#7c4a21"/><path d="M0-52l17 24H-17zM0-38l21 26H-21zM0-22l25 26H-25z" fill="#4fab77"/></g><g transform="translate(226 194) scale(0.55)"><path d="M-4 0h8v10h-8z" fill="#7c4a21"/><path d="M0-52l17 24H-17zM0-38l21 26H-21zM0-22l25 26H-25z" fill="#3f9a68"/></g><g transform="translate(318 190) scale(0.62)"><path d="M-4 0h8v10h-8z" fill="#7c4a21"/><path d="M0-52l17 24H-17zM0-38l21 26H-21zM0-22l25 26H-25z" fill="#4fab77"/></g><g transform="translate(350 196) scale(0.46)"><path d="M-4 0h8v10h-8z" fill="#7c4a21"/><path d="M0-52l17 24H-17zM0-38l21 26H-21zM0-22l25 26H-25z" fill="#3f9a68"/></g><g transform="translate(430 192) scale(0.5)"><path d="M-4 0h8v10h-8z" fill="#7c4a21"/><path d="M0-52l17 24H-17zM0-38l21 26H-21zM0-22l25 26H-25z" fill="#4fab77"/></g><g transform="translate(560 196) scale(0.66)"><path d="M-4 0h8v10h-8z" fill="#7c4a21"/><path d="M0-52l17 24H-17zM0-38l21 26H-21zM0-22l25 26H-25z" fill="#3f9a68"/></g><g transform="translate(594 192) scale(0.5)"><path d="M-4 0h8v10h-8z" fill="#7c4a21"/><path d="M0-52l17 24H-17zM0-38l21 26H-21zM0-22l25 26H-25z" fill="#4fab77"/></g></g><g class="perto"><g transform="translate(-640 0)"><path d="M0 276h640v54H0z" fill="#7bcf91"/><path d="M0 312q80-12 160 0t160 0 160 0 160 0v18H0z" fill="#69bf82"/><path d="M5 262h14v13h-14z" fill="#8a6242"/><path d="M37 262h14v13h-14z" fill="#8a6242"/><path d="M69 262h14v13h-14z" fill="#8a6242"/><path d="M101 262h14v13h-14z" fill="#8a6242"/><path d="M133 262h14v13h-14z" fill="#8a6242"/><path d="M165 262h14v13h-14z" fill="#8a6242"/><path d="M197 262h14v13h-14z" fill="#8a6242"/><path d="M229 262h14v13h-14z" fill="#8a6242"/><path d="M261 262h14v13h-14z" fill="#8a6242"/><path d="M293 262h14v13h-14z" fill="#8a6242"/><path d="M325 262h14v13h-14z" fill="#8a6242"/><path d="M357 262h14v13h-14z" fill="#8a6242"/><path d="M389 262h14v13h-14z" fill="#8a6242"/><path d="M421 262h14v13h-14z" fill="#8a6242"/><path d="M453 262h14v13h-14z" fill="#8a6242"/><path d="M485 262h14v13h-14z" fill="#8a6242"/><path d="M517 262h14v13h-14z" fill="#8a6242"/><path d="M549 262h14v13h-14z" fill="#8a6242"/><path d="M581 262h14v13h-14z" fill="#8a6242"/><path d="M613 262h14v13h-14z" fill="#8a6242"/><g transform="translate(28 306)"><path d="M0 0v10" stroke="#15803d" stroke-width="2.5"/><g fill="#fff"><circle cx="-4" r="3.6"/><circle cx="4" r="3.6"/><circle cy="-4" r="3.6"/><circle cy="4" r="3.6"/></g><circle r="2.6" fill="#facc15"/></g><g transform="translate(96 312)"><path d="M0 0v10" stroke="#15803d" stroke-width="2.5"/><g fill="#fda4af"><circle cx="-4" r="3.6"/><circle cx="4" r="3.6"/><circle cy="-4" r="3.6"/><circle cy="4" r="3.6"/></g><circle r="2.6" fill="#facc15"/></g><g transform="translate(146 300)"><path d="M0 0v10" stroke="#15803d" stroke-width="2.5"/><g fill="#fff"><circle cx="-4" r="3.6"/><circle cx="4" r="3.6"/><circle cy="-4" r="3.6"/><circle cy="4" r="3.6"/></g><circle r="2.6" fill="#facc15"/></g><g transform="translate(190 314)"><path d="M0 0v10" stroke="#15803d" stroke-width="2.5"/><g fill="#fde68a"><circle cx="-4" r="3.6"/><circle cx="4" r="3.6"/><circle cy="-4" r="3.6"/><circle cy="4" r="3.6"/></g><circle r="2.6" fill="#facc15"/></g><g transform="translate(612 310)"><path d="M0 0v10" stroke="#15803d" stroke-width="2.5"/><g fill="#fff"><circle cx="-4" r="3.6"/><circle cx="4" r="3.6"/><circle cy="-4" r="3.6"/><circle cy="4" r="3.6"/></g><circle r="2.6" fill="#facc15"/></g></g><path d="M0 276h640v54H0z" fill="#7bcf91"/><path d="M0 312q80-12 160 0t160 0 160 0 160 0v18H0z" fill="#69bf82"/><path d="M5 262h14v13h-14z" fill="#8a6242"/><path d="M37 262h14v13h-14z" fill="#8a6242"/><path d="M69 262h14v13h-14z" fill="#8a6242"/><path d="M101 262h14v13h-14z" fill="#8a6242"/><path d="M133 262h14v13h-14z" fill="#8a6242"/><path d="M165 262h14v13h-14z" fill="#8a6242"/><path d="M197 262h14v13h-14z" fill="#8a6242"/><path d="M229 262h14v13h-14z" fill="#8a6242"/><path d="M261 262h14v13h-14z" fill="#8a6242"/><path d="M293 262h14v13h-14z" fill="#8a6242"/><path d="M325 262h14v13h-14z" fill="#8a6242"/><path d="M357 262h14v13h-14z" fill="#8a6242"/><path d="M389 262h14v13h-14z" fill="#8a6242"/><path d="M421 262h14v13h-14z" fill="#8a6242"/><path d="M453 262h14v13h-14z" fill="#8a6242"/><path d="M485 262h14v13h-14z" fill="#8a6242"/><path d="M517 262h14v13h-14z" fill="#8a6242"/><path d="M549 262h14v13h-14z" fill="#8a6242"/><path d="M581 262h14v13h-14z" fill="#8a6242"/><path d="M613 262h14v13h-14z" fill="#8a6242"/><g transform="translate(28 306)"><path d="M0 0v10" stroke="#15803d" stroke-width="2.5"/><g fill="#fff"><circle cx="-4" r="3.6"/><circle cx="4" r="3.6"/><circle cy="-4" r="3.6"/><circle cy="4" r="3.6"/></g><circle r="2.6" fill="#facc15"/></g><g transform="translate(96 312)"><path d="M0 0v10" stroke="#15803d" stroke-width="2.5"/><g fill="#fda4af"><circle cx="-4" r="3.6"/><circle cx="4" r="3.6"/><circle cy="-4" r="3.6"/><circle cy="4" r="3.6"/></g><circle r="2.6" fill="#facc15"/></g><g transform="translate(146 300)"><path d="M0 0v10" stroke="#15803d" stroke-width="2.5"/><g fill="#fff"><circle cx="-4" r="3.6"/><circle cx="4" r="3.6"/><circle cy="-4" r="3.6"/><circle cy="4" r="3.6"/></g><circle r="2.6" fill="#facc15"/></g><g transform="translate(190 314)"><path d="M0 0v10" stroke="#15803d" stroke-width="2.5"/><g fill="#fde68a"><circle cx="-4" r="3.6"/><circle cx="4" r="3.6"/><circle cy="-4" r="3.6"/><circle cy="4" r="3.6"/></g><circle r="2.6" fill="#facc15"/></g><g transform="translate(612 310)"><path d="M0 0v10" stroke="#15803d" stroke-width="2.5"/><g fill="#fff"><circle cx="-4" r="3.6"/><circle cx="4" r="3.6"/><circle cy="-4" r="3.6"/><circle cy="4" r="3.6"/></g><circle r="2.6" fill="#facc15"/></g><g class="so-ponte"><path d="M0 276h640v54H0z" fill="#7dd3fc"/><path d="M0 316q20-5 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0" fill="none" stroke="#e0f2fe" stroke-width="2.500"/><path fill="#b6c2d1" d="M0 276h640v54H0zM18 331v-6a62 30 0 0 1 124 0v6zM178 331v-6a62 30 0 0 1 124 0v6zM338 331v-6a62 30 0 0 1 124 0v6zM498 331v-6a62 30 0 0 1 124 0v6z" fill-rule="evenodd"/><path d="M0 276h640" stroke="#e2e8f0" stroke-width="5"/><path d="M18 326a62 30 0 0 1 124 0M178 326a62 30 0 0 1 124 0M338 326a62 30 0 0 1 124 0M498 326a62 30 0 0 1 124 0" fill="none" stroke="#7b8ba1" stroke-width="3"/><g transform="translate(-640 0)"><path d="M0 276h640v54H0z" fill="#7dd3fc"/><path d="M0 316q20-5 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0" fill="none" stroke="#e0f2fe" stroke-width="2.500"/><path fill="#b6c2d1" d="M0 276h640v54H0zM18 331v-6a62 30 0 0 1 124 0v6zM178 331v-6a62 30 0 0 1 124 0v6zM338 331v-6a62 30 0 0 1 124 0v6zM498 331v-6a62 30 0 0 1 124 0v6z" fill-rule="evenodd"/><path d="M0 276h640" stroke="#e2e8f0" stroke-width="5"/><path d="M18 326a62 30 0 0 1 124 0M178 326a62 30 0 0 1 124 0M338 326a62 30 0 0 1 124 0M498 326a62 30 0 0 1 124 0" fill="none" stroke="#7b8ba1" stroke-width="3"/></g></g></g>
+          <path d="M0 262h640" stroke="#64748b" stroke-width="4" /><path d="M0 260.500h640" stroke="#e2e8f0" stroke-width="1.500" />
+
+          <rect class="so-noite" width="640" height="330" fill="#1e1b4b" opacity=".42" />
+          <g class="so-neve"><rect width="640" height="330" fill="#f1f5f9" opacity=".6" /><path d="M0 284q80-10 160 0t160 0 160 0 160 0v46H0z" fill="#dbe7f4" /><path d="M0 306q80-12 160 0t160 0 160 0 160 0v24H0z" fill="#c8d8ea" /></g>
+          <g class="so-neve neve" fill="#fff" stroke="#cbd5e1" stroke-width=".5"><circle cx="22" cy="167" r="2.4"/><circle cx="333" cy="80" r="3.2"/><circle cx="424" cy="319" r="3.2"/><circle cx="83" cy="152" r="3.2"/><circle cx="200" cy="229" r="2.4"/><circle cx="143" cy="130" r="2.4"/><circle cx="617" cy="83" r="2.4"/><circle cx="590" cy="6" r="2.4"/><circle cx="49" cy="234" r="1.8"/><circle cx="377" cy="187" r="2.4"/><circle cx="589" cy="51" r="2.4"/><circle cx="216" cy="219" r="1.8"/><circle cx="120" cy="32" r="1.8"/><circle cx="60" cy="88" r="3.2"/><circle cx="157" cy="312" r="1.8"/><circle cx="563" cy="253" r="3.2"/><circle cx="259" cy="166" r="1.8"/><circle cx="129" cy="272" r="2.4"/><circle cx="423" cy="104" r="2.4"/><circle cx="210" cy="125" r="2.4"/><circle cx="424" cy="253" r="1.8"/><circle cx="228" cy="217" r="2.4"/><circle cx="258" cy="221" r="1.8"/><circle cx="514" cy="98" r="1.8"/><circle cx="41" cy="132" r="2.4"/><circle cx="252" cy="271" r="1.8"/><circle cx="241" cy="215" r="2.4"/><circle cx="149" cy="168" r="1.8"/><circle cx="326" cy="291" r="1.8"/><circle cx="587" cy="208" r="3.2"/><circle cx="45" cy="255" r="2.4"/><circle cx="99" cy="222" r="1.8"/><circle cx="590" cy="86" r="2.4"/><circle cx="307" cy="243" r="3.2"/><circle cx="326" cy="217" r="3.2"/><circle cx="224" cy="139" r="2.4"/><circle cx="405" cy="256" r="1.8"/><circle cx="290" cy="323" r="3.2"/><circle cx="199" cy="24" r="2.4"/><circle cx="134" cy="139" r="3.2"/><circle cx="65" cy="87" r="3.2"/><circle cx="479" cy="293" r="2.4"/><circle cx="417" cy="201" r="1.8"/><circle cx="7" cy="110" r="1.8"/><circle cx="17" cy="314" r="2.4"/><circle cx="122" cy="204" r="2.4"/><circle cx="231" cy="283" r="1.8"/><circle cx="210" cy="84" r="3.2"/><circle cx="626" cy="171" r="3.2"/><circle cx="486" cy="271" r="2.4"/><circle cx="31" cy="42" r="1.8"/><circle cx="612" cy="59" r="2.4"/><circle cx="578" cy="133" r="3.2"/><circle cx="146" cy="23" r="2.4"/><circle cx="85" cy="269" r="1.8"/><circle cx="308" cy="179" r="1.8"/><circle cx="91" cy="280" r="2.4"/><circle cx="394" cy="107" r="2.4"/><circle cx="401" cy="121" r="2.4"/><circle cx="413" cy="50" r="1.8"/><g transform="translate(0 -330)"><circle cx="22" cy="167" r="2.4"/><circle cx="333" cy="80" r="3.2"/><circle cx="424" cy="319" r="3.2"/><circle cx="83" cy="152" r="3.2"/><circle cx="200" cy="229" r="2.4"/><circle cx="143" cy="130" r="2.4"/><circle cx="617" cy="83" r="2.4"/><circle cx="590" cy="6" r="2.4"/><circle cx="49" cy="234" r="1.8"/><circle cx="377" cy="187" r="2.4"/><circle cx="589" cy="51" r="2.4"/><circle cx="216" cy="219" r="1.8"/><circle cx="120" cy="32" r="1.8"/><circle cx="60" cy="88" r="3.2"/><circle cx="157" cy="312" r="1.8"/><circle cx="563" cy="253" r="3.2"/><circle cx="259" cy="166" r="1.8"/><circle cx="129" cy="272" r="2.4"/><circle cx="423" cy="104" r="2.4"/><circle cx="210" cy="125" r="2.4"/><circle cx="424" cy="253" r="1.8"/><circle cx="228" cy="217" r="2.4"/><circle cx="258" cy="221" r="1.8"/><circle cx="514" cy="98" r="1.8"/><circle cx="41" cy="132" r="2.4"/><circle cx="252" cy="271" r="1.8"/><circle cx="241" cy="215" r="2.4"/><circle cx="149" cy="168" r="1.8"/><circle cx="326" cy="291" r="1.8"/><circle cx="587" cy="208" r="3.2"/><circle cx="45" cy="255" r="2.4"/><circle cx="99" cy="222" r="1.8"/><circle cx="590" cy="86" r="2.4"/><circle cx="307" cy="243" r="3.2"/><circle cx="326" cy="217" r="3.2"/><circle cx="224" cy="139" r="2.4"/><circle cx="405" cy="256" r="1.8"/><circle cx="290" cy="323" r="3.2"/><circle cx="199" cy="24" r="2.4"/><circle cx="134" cy="139" r="3.2"/><circle cx="65" cy="87" r="3.2"/><circle cx="479" cy="293" r="2.4"/><circle cx="417" cy="201" r="1.8"/><circle cx="7" cy="110" r="1.8"/><circle cx="17" cy="314" r="2.4"/><circle cx="122" cy="204" r="2.4"/><circle cx="231" cy="283" r="1.8"/><circle cx="210" cy="84" r="3.2"/><circle cx="626" cy="171" r="3.2"/><circle cx="486" cy="271" r="2.4"/><circle cx="31" cy="42" r="1.8"/><circle cx="612" cy="59" r="2.4"/><circle cx="578" cy="133" r="3.2"/><circle cx="146" cy="23" r="2.4"/><circle cx="85" cy="269" r="1.8"/><circle cx="308" cy="179" r="1.8"/><circle cx="91" cy="280" r="2.4"/><circle cx="394" cy="107" r="2.4"/><circle cx="401" cy="121" r="2.4"/><circle cx="413" cy="50" r="1.8"/></g></g>
+          <g class="so-ponte" id="balanca">
+            <path d="M500 262V120" stroke="#475569" stroke-width="6" /><rect x="462" y="128" width="76" height="20" rx="6" fill="#facc15" stroke="#854d0e" stroke-width="2" /><text x="500" y="143" text-anchor="middle" font-size="13" fill="#422006">BALANÇA</text>
+            <rect x="487" y="70" width="26" height="50" rx="9" fill="#1e293b" /><circle class="pare" cx="500" cy="84" r="8" /><circle class="siga" cx="500" cy="106" r="8" />
+            <rect x="365" y="264" width="88" height="11" rx="4" fill="#facc15" stroke="#854d0e" stroke-width="2" />
+          </g>
+          <g id="comboio">
+          <g id="marcas"></g>
+          <path class="so-noite" d="M14 184L-190 140v130L14 197z" fill="url(#farol)" />
+          <g class="trem">
+            <g class="fumaca" fill="#fff"><circle cx="44" cy="124" r="12" /><circle cx="44" cy="124" r="12" /><circle cx="44" cy="124" r="12" /></g>
+            <path d="M108 142h72v62h-72z" fill="#e0f2fe" />
+            <g id="robo" transform="translate(-16 101) scale(.51)"><circle cx="290" cy="230" r="12" fill="#334155" /><circle cx="346" cy="230" r="12" fill="#334155" />
+            <path d="M370 176q22-2 24-24" fill="none" stroke="#15803d" stroke-width="10" stroke-linecap="round" />
+            <path d="M318 88V76" stroke="#166534" stroke-width="6" /><circle id="lampada" cx="318" cy="70" r="9" stroke="#166534" stroke-width="4" />
+            <rect x="262" y="88" width="112" height="140" rx="28" fill="url(#metal)" />
+            <path d="M274 112q2-15 18-15h42" fill="none" stroke="#bbf7d0" stroke-width="5" stroke-linecap="round" opacity=".8" />
+            <circle cx="298" cy="121" r="15" fill="#fff" /><circle cx="338" cy="121" r="15" fill="#fff" />
+            <circle cx="301" cy="123" r="7" fill="#0f172a" /><circle cx="341" cy="123" r="7" fill="#0f172a" />
+            <path id="boca" transform="translate(318 148)" d="M-13 0 Q0 6 13 0" fill="none" stroke="#052e16" stroke-width="5" stroke-linecap="round" />
+            <rect x="286" y="176" width="64" height="26" rx="8" fill="#14532d" /><circle cx="302" cy="189" r="4" fill="#4ade80" /><circle cx="318" cy="189" r="4" fill="#facc15" /><circle cx="334" cy="189" r="4" fill="#4ade80" />
+</g>
+            <path d="M108 190h74v54h-74zM108 138h7v54h-7zM175 138h7v54h-7z" fill="#1e40af" /><path d="M98 130q46-16 94 0v11H98z" fill="#dc2626" /><path d="M98 138h94" stroke="#fca5a5" stroke-width="2.500" />
+            <path d="M115 197h60v17h-60z" fill="none" stroke="#fde047" stroke-width="2" /><path d="M145 196.500l2.800 5.700 6.200.9-4.500 4.400 1 6.200-5.500-2.900-5.500 2.900 1-6.200-4.500-4.400 6.200-.9z" fill="#fde047" />
+            <path d="M33 128h22l-4 34H37z" fill="#1e293b" /><path d="M27 120h34l-5 11H32z" fill="#dc2626" />
+            <path d="M76 160v-9q0-9 9-9t9 9v9z" fill="#facc15" /><path d="M22 160h88v60H22q-6 0-6-10v-40q0-10 6-10z" fill="url(#caldeira)" /><path d="M26 170h82" stroke="#bfdbfe" stroke-width="4" stroke-linecap="round" opacity=".7" />
+            <path d="M44 160v60M84 160v60" stroke="#fde047" stroke-width="4" /><circle cx="19" cy="190" r="13" fill="#1e293b" /><circle cx="19" cy="190" r="8" fill="#fef08a" />
+            <path d="M18 220h164v20H18z" fill="#334155" /><path d="M20 236l-16 22h24l8-18z" fill="#dc2626" /><path d="M14 244l-3 12M22 244l-1 12" stroke="#fecaca" stroke-width="2.500" />
+            <g class="roda"><circle cx="58" cy="245" r="16" fill="#1e293b"/><circle cx="58" cy="245" r="12.5" fill="#dc2626"/><path d="M46 245h24M58 233v24" stroke="#fecaca" stroke-width="2.5"/><circle cx="58" cy="245" r="3" fill="#1e293b"/></g><g class="roda"><circle cx="100" cy="245" r="16" fill="#1e293b"/><circle cx="100" cy="245" r="12.5" fill="#dc2626"/><path d="M88 245h24M100 233v24" stroke="#fecaca" stroke-width="2.5"/><circle cx="100" cy="245" r="3" fill="#1e293b"/></g><g class="roda"><circle cx="150" cy="248" r="13" fill="#1e293b"/><circle cx="150" cy="248" r="9.5" fill="#dc2626"/><path d="M141 248h18M150 239v18" stroke="#fecaca" stroke-width="2.5"/><circle cx="150" cy="248" r="3" fill="#1e293b"/></g><path class="biela" d="M63 245h42" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" />
+            <g><path d="M182 240h10" stroke="#334155" stroke-width="5"/><g class="roda"><circle cx="207" cy="253" r="9" fill="#1e293b"/><circle cx="207" cy="253" r="4.500" fill="#cbd5e1"/><path d="M201 253h12M207 247v12" stroke="#64748b" stroke-width="2"/></g><g class="roda"><circle cx="255" cy="253" r="9" fill="#1e293b"/><circle cx="255" cy="253" r="4.500" fill="#cbd5e1"/><path d="M249 253h12M255 247v12" stroke="#64748b" stroke-width="2"/></g><path d="M191 196v10M271 196v10" stroke="#334155" stroke-width="5" stroke-linecap="round"/><path d="M189 207h84v28q0 9-9 9h-66q-9 0-9-9z" fill="#0f766e"/><path d="M189 207h84v6h-84z" fill="#fff" opacity=".28"/><text class="valor" x="231" y="231" text-anchor="middle" font-size="14.500" fill="#fff">carga[<tspan fill="#fde047">1</tspan>]</text></g><g><path d="M271 240h10" stroke="#334155" stroke-width="5"/><g class="roda"><circle cx="296" cy="253" r="9" fill="#1e293b"/><circle cx="296" cy="253" r="4.500" fill="#cbd5e1"/><path d="M290 253h12M296 247v12" stroke="#64748b" stroke-width="2"/></g><g class="roda"><circle cx="344" cy="253" r="9" fill="#1e293b"/><circle cx="344" cy="253" r="4.500" fill="#cbd5e1"/><path d="M338 253h12M344 247v12" stroke="#64748b" stroke-width="2"/></g><path d="M280 196v10M360 196v10" stroke="#334155" stroke-width="5" stroke-linecap="round"/><path d="M278 207h84v28q0 9-9 9h-66q-9 0-9-9z" fill="#1d4ed8"/><path d="M278 207h84v6h-84z" fill="#fff" opacity=".28"/><text class="valor" x="320" y="231" text-anchor="middle" font-size="14.500" fill="#fff">carga[<tspan fill="#fde047">2</tspan>]</text></g><g><path d="M360 240h10" stroke="#334155" stroke-width="5"/><g class="roda"><circle cx="385" cy="253" r="9" fill="#1e293b"/><circle cx="385" cy="253" r="4.500" fill="#cbd5e1"/><path d="M379 253h12M385 247v12" stroke="#64748b" stroke-width="2"/></g><g class="roda"><circle cx="433" cy="253" r="9" fill="#1e293b"/><circle cx="433" cy="253" r="4.500" fill="#cbd5e1"/><path d="M427 253h12M433 247v12" stroke="#64748b" stroke-width="2"/></g><path d="M369 196v10M449 196v10" stroke="#334155" stroke-width="5" stroke-linecap="round"/><path d="M367 207h84v28q0 9-9 9h-66q-9 0-9-9z" fill="#b45309"/><path d="M367 207h84v6h-84z" fill="#fff" opacity=".28"/><text class="valor" x="409" y="231" text-anchor="middle" font-size="14.500" fill="#fff">carga[<tspan fill="#fde047">3</tspan>]</text></g><g><path d="M449 240h10" stroke="#334155" stroke-width="5"/><g class="roda"><circle cx="474" cy="253" r="9" fill="#1e293b"/><circle cx="474" cy="253" r="4.500" fill="#cbd5e1"/><path d="M468 253h12M474 247v12" stroke="#64748b" stroke-width="2"/></g><g class="roda"><circle cx="522" cy="253" r="9" fill="#1e293b"/><circle cx="522" cy="253" r="4.500" fill="#cbd5e1"/><path d="M516 253h12M522 247v12" stroke="#64748b" stroke-width="2"/></g><path d="M458 196v10M538 196v10" stroke="#334155" stroke-width="5" stroke-linecap="round"/><path d="M456 207h84v28q0 9-9 9h-66q-9 0-9-9z" fill="#6d28d9"/><path d="M456 207h84v6h-84z" fill="#fff" opacity=".28"/><text class="valor" x="498" y="231" text-anchor="middle" font-size="14.500" fill="#fff">carga[<tspan fill="#fde047">4</tspan>]</text></g><g><path d="M538 240h10" stroke="#334155" stroke-width="5"/><g class="roda"><circle cx="563" cy="253" r="9" fill="#1e293b"/><circle cx="563" cy="253" r="4.500" fill="#cbd5e1"/><path d="M557 253h12M563 247v12" stroke="#64748b" stroke-width="2"/></g><g class="roda"><circle cx="611" cy="253" r="9" fill="#1e293b"/><circle cx="611" cy="253" r="4.500" fill="#cbd5e1"/><path d="M605 253h12M611 247v12" stroke="#64748b" stroke-width="2"/></g><path d="M547 196v10M627 196v10" stroke="#334155" stroke-width="5" stroke-linecap="round"/><path d="M545 207h84v28q0 9-9 9h-66q-9 0-9-9z" fill="#be123c"/><path d="M545 207h84v6h-84z" fill="#fff" opacity=".28"/><text class="valor" x="587" y="231" text-anchor="middle" font-size="14.500" fill="#fff">carga[<tspan fill="#fde047">5</tspan>]</text></g>
+            <g id="caixas"></g>
+          </g>
+          </g>
+
+          <g id="guindaste">
+            <path d="M185.500 262V92M634 262V92" stroke="#eab308" stroke-width="7" /><path d="M178 262h15M626 262h14" stroke="#854d0e" stroke-width="6" stroke-linecap="round" />
+            <rect x="184" y="76" width="456" height="13" rx="5" fill="#facc15" /><path d="M192 89l12-13m10 13l12-13m10 13l12-13m10 13l12-13m10 13l12-13m10 13l12-13m10 13l12-13m10 13l12-13m10 13l12-13m10 13l12-13m10 13l12-13m10 13l12-13m10 13l12-13m10 13l12-13m10 13l12-13m10 13l12-13m10 13l12-13m10 13l12-13m10 13l12-13m10 13l12-13" stroke="#1e293b" stroke-width="5" opacity=".82" />
+            <g id="carrinho"><g id="cabo"><rect x="-1.500" y="92" width="3" height="100" fill="#334155" /></g>
+              <rect x="-19" y="70" width="38" height="22" rx="7" fill="#334155" /><circle cx="-10" cy="81" r="4" fill="#facc15" /><circle cx="10" cy="81" r="4" fill="#facc15" />
+              <g id="gancho"><g id="presa"></g><path d="M-13 1h26l-4 6H-9z" fill="#334155" /><path d="M0-4v6" stroke="#334155" stroke-width="5" /></g></g>
+          </g>
+          <g id="painel"></g>
+          <path d="M34 0v10M158 0v10" stroke="#334155" stroke-width="4" /><rect x="10" y="8" width="172" height="80" rx="12" fill="#334155" /><rect x="17" y="15" width="158" height="66" rx="7" fill="#0f172a" />
+          <text x="26" y="32" font-size="12" fill="#94a3b8">PEDIDO</text><g id="tela"></g>
+          <g id="letreiro"></g><g id="voo"></g>
+        </svg>
+        <div class="controles" id="controles"></div>
+      </section>
+      <section class="card missao" id="missao"></section>
+    </div>
+    <section class="card final" id="final" hidden></section>
+  </main>
+
+  <dialog id="dialogo" aria-labelledby="dialogoTitulo">
+    <h2 id="dialogoTitulo">Começar com novo jogador?</h2>
+    <p>Os pontos e as estrelas guardados neste navegador serão apagados.</p>
+    <form method="dialog" class="acoes">
+      <button class="btn btn-secondary" value="nao">Cancelar</button>
+      <button class="btn btn-primary" value="sim">Começar do zero</button>
+    </form>
+  </dialog>
+
+  <script>
+  {
+    // ---------- Fases ----------
+    // "inicio" é o que há nos vagões antes de o programa rodar, e "alvo" é o que o pedido quer no fim. Vagão vazio vale 0.
+    // As lacunas do código ficam entre chaves. "quase" explica o primeiro engano encontrado nas peças.
+    const FASES = [
+      {
+        titulo: "O vagão certo", duplas: true, assunto: "Índice e valor",
+        pedido: "Guarde uma caixa de 4 kg no vagão 2 e uma de 3 kg no vagão 5.", quadro: ["vagão 2: 4 kg", "vagão 5: 3 kg"],
+        texto: "O trem é um vetor chamado carga, com 5 vagões. Cada vagão guarda um número: o peso da caixa. O número entre colchetes é o índice, que diz qual é o vagão.",
+        aviso: "Agora, carga[3] vale 9: o vagão é o 3, e a caixa pesa 9 kg. Um vagão vazio vale 0.",
+        inicio: [7, 0, 9, 6, 0], alvo: [7, 4, 9, 6, 3],
+        codigo: ["carga[{a}] <- {b}", "carga[{c}] <- {d}"],
+        pecas: [["a", "1ª linha: vagão", ["2", "4"]], ["b", "1ª linha: peso", ["2", "4"]], ["c", "2ª linha: vagão", ["3", "5"]], ["d", "2ª linha: peso", ["3", "5"]]],
+        quase: [[p => p.a === "4", "Na 1ª linha, o 4 é o peso. Entre colchetes vai o número do vagão."],
+                [p => p.b === "2", "Na 1ª linha, o 2 é o número do vagão. Depois da seta vai o peso."],
+                [p => p.c === "3", "Na 2ª linha, o 3 é o peso. Entre colchetes vai o número do vagão."],
+                [() => true, "Na 2ª linha, o 5 é o número do vagão. Depois da seta vai o peso."]],
+        dica: "Entre colchetes vai o número do vagão. Depois da seta vai o peso da caixa.",
+        fim: "O índice diz onde guardar, e o valor é o que fica guardado. Em carga[2] <- 4, o vagão é o 2 e o peso é 4."
+      },
+      {
+        titulo: "Troca de vagões", assunto: "Variável auxiliar", vars: ["aux"],
+        pedido: "As caixas dos vagões 1 e 4 estão trocadas. Ponha cada uma no lugar da outra.", quadro: ["vagão 1: 3 kg", "vagão 4: 8 kg"],
+        texto: "Cada vagão guarda um valor só. Quando chega outro, o antigo se perde. Por isso, a variável aux guarda uma cópia antes da troca.",
+        aviso: "Copiar não esvazia o vagão: depois de aux <- carga[1], o peso está nos dois lugares.",
+        inicio: [8, 5, 12, 3, 6], alvo: [3, 5, 12, 8, 6],
+        codigo: ["aux <- {a}", "carga[1] <- {b}", "carga[4] <- {c}"],
+        pecas: [["a", "aux recebe", ["carga[1]", "carga[4]"]], ["b", "carga[1] recebe", ["carga[4]", "aux"]], ["c", "carga[4] recebe", ["carga[1]", "aux"]]],
+        quase: [[p => p.a === "carga[4]", "A 2ª linha muda o vagão 1. É o peso dele que precisa de uma cópia em aux antes disso."],
+                [p => p.b === "aux", "Na 2ª linha, aux devolveu ao vagão 1 o mesmo peso que já estava lá."],
+                [() => true, "Na 3ª linha, carga[1] já tinha mudado. O peso antigo dele estava guardado em aux."]],
+        dica: "Qual vagão muda primeiro, na 2ª linha? Guarde em aux o peso que está nele.",
+        fim: "A variável aux guardou o 8 antes de ele se perder. Toda troca entre dois lugares precisa dessa cópia."
+      },
+      {
+        titulo: "Vagão vizinho", largas: true, assunto: "Conta no índice", vars: ["posicao"], parado: 2,
+        pedido: "O guindaste está no vagão 2. Ponha no próximo vagão uma caixa 3 kg mais pesada que a do vagão 2.", quadro: ["vagão 3: 7 kg"],
+        texto: "A variável posicao guarda o número do vagão onde o guindaste está. Como posicao vale 2, carga[posicao] é o vagão 2.",
+        aviso: "O programa resolve primeiro o que está entre colchetes. Só depois ele vai até o vagão.",
+        inicio: [10, 4, 0, 6, 9], alvo: [10, 4, 7, 6, 9],
+        codigo: ["posicao <- 2", "carga[{a}] <- {b}"],
+        pecas: [["a", "Vagão que recebe", ["posicao - 1", "posicao", "posicao + 1"]], ["b", "Peso da caixa", ["carga[posicao + 3]", "carga[posicao] + 3", "posicao + 3"]]],
+        quase: [[p => p.a === "posicao", "Com posicao valendo 2, carga[posicao] é o próprio vagão 2. O pedido é para o próximo."],
+                [p => p.a === "posicao - 1", "Com posicao valendo 2, posicao - 1 é 1. Esse é o vagão de antes, e não o próximo."],
+                [p => p.b === "posicao + 3", "A conta posicao + 3 usou o número do vagão, que é 2. Faltou olhar o peso guardado nele."],
+                [() => true, "Em carga[posicao + 3], a conta está dentro dos colchetes: ela foi buscar o peso do vagão 5."]],
+        dica: "Conta dentro dos colchetes muda de vagão. Conta fora deles muda o peso.",
+        fim: "Dentro dos colchetes, + 1 andou um vagão: do 2 para o 3. Fora deles, + 3 aumentou o peso: de 4 para 7."
+      },
+      {
+        titulo: "Carregar tudo", assunto: "Repetição com para", vars: ["i"], laco: true, parado: 3,
+        pedido: "O trem está vazio. Ponha uma caixa de 5 kg em cada vagão.", quadro: ["cada vagão:", "5 kg"],
+        texto: "O para repete a linha de dentro. A variável i muda a cada volta, e por isso pode servir de índice.",
+        aviso: "O vetor vai de 1 a 5. Se o programa procurar um vagão que não existe, ele para com erro.",
+        inicio: [0, 0, 0, 0, 0], alvo: [5, 5, 5, 5, 5],
+        codigo: ["para i de {a} ate {b} faca", "   carga[{c}] <- 5", "fimpara"],
+        pecas: [["a", "i começa em", ["0", "1"]], ["b", "i termina em", ["4", "5", "6"]], ["c", "Vagão que recebe", ["1", "i"]]],
+        quase: [[p => p.c === "1", "Entre colchetes está sempre o 1. Todas as caixas foram para o mesmo vagão."],
+                [p => p.a === "0", "A variável i começou em 0, e o primeiro vagão é o 1."],
+                [p => p.b === "6", "A variável i chegou a 6, e o último vagão é o 5."],
+                [() => true, "A variável i terminou em 4. Faltou uma volta para o vagão 5."]],
+        dica: "A variável i precisa passar pelo número de cada vagão: do primeiro ao último.",
+        fim: "A variável i valeu 1, 2, 3, 4 e 5. Com uma linha só, o programa carregou os cinco vagões."
+      },
+      {
+        titulo: "Só as pesadas", largas: true, assunto: "Condição na repetição", vars: ["i"], laco: true, parado: 3,
+        pedido: "Caixas com mais de 10 kg vão em outro trem. Esvazie só os vagões delas.", quadro: ["mais de 10 kg:", "tirar"],
+        texto: "A cada volta, o se testa um vagão. A linha de dentro do se só roda quando a condição é verdadeira.",
+        aviso: "Um vagão vazio vale 0. Para tirar a caixa, o programa guarda 0 no vagão.",
+        inicio: [12, 8, 10, 15, 6], alvo: [0, 8, 10, 0, 6],
+        codigo: ["para i de 1 ate 5 faca", "   se {a} entao", "      carga[{b}] <- 0", "   fimse", "fimpara"],
+        pecas: [["a", "Condição", ["i > 10", "carga[i] < 10", "carga[i] >= 10", "carga[i] > 10"]], ["b", "Vagão que fica vazio", ["10", "i"]]],
+        quase: [[p => p.a === "i > 10", "A variável i é o número do vagão e só vai até 5. O peso está em carga[i]."],
+                [p => p.b === "10", "O 10 é o limite de peso, e não um vagão. O vagão desta volta é o i."],
+                [p => p.a === "carga[i] < 10", "Saíram as caixas leves, e as pesadas ficaram."],
+                [() => true, "Com >=, a caixa de 10 kg também saiu. O pedido é mais de 10."]],
+        dica: "Compare o peso do vagão com 10. A caixa de 10 kg deve ficar?",
+        fim: "O programa olhou os cinco vagões e esvaziou só dois. A caixa de 10 kg ficou, porque 10 > 10 é falso."
+      },
+      {
+        titulo: "Ponte com balança", largas: true, assunto: "Soma com acumulador", vars: ["i", "total"], laco: true, parado: 3, cena: "ponte", meta: ["total", 30],
+        pedido: "O sinal da ponte só abre quando total tem a soma das cinco caixas. Faça essa soma.", quadro: ["total: 30 kg"],
+        texto: "A balança pesa um vagão por vez. A variável total vai juntando os pesos que já passaram.",
+        aviso: "Quando total recebe um valor novo, o valor antigo se perde.",
+        inicio: [7, 4, 9, 2, 8], alvo: [7, 4, 9, 2, 8],
+        codigo: ["total <- {a}", "para i de 1 ate 5 faca", "   total <- {b}", "fimpara"],
+        pecas: [["a", "total começa com", ["0", "carga[1]"]], ["b", "A cada volta, total recebe", ["carga[i]", "total + i", "total + carga[i]"]]],
+        quase: [[p => p.b === "carga[i]", "Cada peso apagou o anterior. Sobrou só o peso do vagão 5."],
+                [p => p.b === "total + i", "O programa somou o número do vagão, que é i. O peso está em carga[i]."],
+                [() => true, "O peso do vagão 1 entrou duas vezes: antes da repetição e na primeira volta."]],
+        dica: "Antes da primeira volta, nada foi pesado. Depois, junte cada peso ao que já havia em total.",
+        fim: "A variável total começou em 0 e cresceu a cada volta: 7, 11, 20, 22 e 30."
+      },
+      {
+        titulo: "A mais pesada", largas: true, assunto: "Maior valor do vetor", vars: ["i", "posicao"], laco: true, parado: 3, cena: "tarde", meta: ["posicao", 3],
+        pedido: "Descubra em qual vagão está a caixa mais pesada. Guarde o número dele em posicao.", quadro: ["vagão da caixa", "mais pesada"],
+        texto: "A variável posicao guarda o número do vagão com a caixa mais pesada até agora. Ela começa em 1, e a comparação segue do vagão 2 em diante.",
+        aviso: "O pedido é o número do vagão, e não o peso da caixa.",
+        inicio: [6, 9, 14, 11, 8], alvo: [6, 9, 14, 11, 8],
+        codigo: ["posicao <- 1", "para i de 2 ate 5 faca", "   se carga[i] > {a} entao", "      posicao <- {b}", "   fimse", "fimpara"],
+        pecas: [["a", "Comparar com", ["posicao", "carga[1]", "carga[posicao]"]], ["b", "posicao recebe", ["carga[i]", "i"]]],
+        quase: [[p => p.b === "carga[i]", "A variável posicao recebeu um peso. Ela deve guardar o número do vagão, que é i."],
+                [p => p.a === "posicao", "O programa comparou um peso com o número de um vagão. O peso da mais pesada está em carga[posicao]."],
+                [() => true, "A comparação foi sempre com o vagão 1. Ela precisa ser com a mais pesada até agora."]],
+        dica: "O peso da caixa mais pesada até agora está em carga[posicao].",
+        fim: "A variável posicao passou por 1, 2 e 3. No fim, carga[posicao] dá também o peso: 14 kg."
+      },
+      {
+        titulo: "Achou, parou", largas: true, assunto: "Busca com enquanto", vars: ["i"], laco: true, parado: 3, cena: "noite", meta: ["i", 3],
+        pedido: "Uma das caixas pesa 9 kg. Ande pelo trem e pare quando chegar ao vagão dela.", quadro: ["parar na caixa", "de 9 kg"],
+        texto: "O enquanto repete só se a condição for verdadeira. Aqui, ele deve continuar enquanto a caixa certa não aparecer.",
+        aviso: "O sinal <> quer dizer diferente.",
+        inicio: [4, 12, 9, 7, 5], alvo: [4, 12, 9, 7, 5],
+        codigo: ["i <- 1", "enquanto {a} faca", "   i <- {b}", "fimenquanto"],
+        pecas: [["a", "Continuar enquanto", ["carga[i] = 9", "i <> 9", "carga[i] <> 9"]], ["b", "A cada volta, i recebe", ["1", "carga[i]", "i + 1"]]],
+        quase: [[p => p.a === "carga[i] = 9", "A caixa do vagão 1 não pesa 9 kg. A condição já começou falsa, e o programa nem entrou na repetição."],
+                [p => p.b === "1", "A variável i recebe sempre 1, e o trem não sai do primeiro vagão."],
+                [p => p.b === "carga[i]", "A variável i recebeu um peso. Para ir ao próximo vagão, some 1 a ela."],
+                [() => true, "O programa comparou 9 com o número do vagão. O peso está em carga[i]."]],
+        dica: "O trem continua enquanto o peso do vagão é diferente de 9. Para andar um vagão, some 1 a i.",
+        fim: "O programa parou no vagão 3 e nem olhou os vagões 4 e 5. O enquanto serve quando não se sabe quantas voltas serão."
+      },
+      {
+        titulo: "Todo mundo para trás", largas: true, assunto: "Deslocar o vetor", vars: ["i"], laco: true, parado: 3, cena: "inverno",
+        pedido: "O vagão 1 precisa ficar livre. Passe cada caixa para o vagão de trás, sem perder nenhuma.", quadro: ["cada caixa vai", "um vagão atrás"],
+        texto: "Com passo -1, a variável i diminui 1 a cada volta. Assim, o programa pode começar pelo último vagão.",
+        aviso: "Quando um vagão recebe uma caixa, a que estava nele se perde. O vagão 5 está vazio e vale 0.",
+        inicio: [6, 9, 4, 11, 0], alvo: [0, 6, 9, 4, 11],
+        codigo: ["para i de {a} faca", "   carga[i] <- {b}", "fimpara", "carga[1] <- 0"],
+        pecas: [["a", "Valores de i", ["2 ate 5", "5 ate 1 passo -1", "5 ate 2 passo -1"]], ["b", "carga[i] recebe", ["carga[1]", "carga[i + 1]", "carga[i - 1]"]]],
+        quase: [[p => p.b === "carga[i + 1]", "carga[i + 1] é o vagão de trás. A caixa precisa vir do vagão da frente."],
+                [p => p.b === "carga[1]", "A caixa copiada foi sempre a do vagão 1. Cada vagão deve receber a do vagão logo à frente."],
+                [p => p.a === "2 ate 5", "Começando pelo vagão 2, a caixa dele se perdeu antes de ser copiada."],
+                [() => true, "Com i valendo 1, carga[i - 1] procura o vagão 0."]],
+        dica: "Comece pelo vagão vazio. O último a receber uma caixa é o vagão 2.",
+        fim: "Começando pelo fim, cada caixa foi copiada antes de o vagão dela receber outra. Nenhuma se perdeu."
+      },
+      {
+        titulo: "Encomenda urgente", largas: true, assunto: "Inserir no meio do vetor", vars: ["i"], laco: true, parado: 3, cena: "festa",
+        pedido: "Chegou uma caixa urgente de 13 kg. Ponha no vagão 3, sem perder nenhuma caixa e sem mudar a ordem.", quadro: ["no vagão 3:", "13 kg"],
+        texto: "O vagão 3 está ocupado. Antes de guardar a caixa nova, é preciso abrir lugar: as caixas a partir dele vão um vagão para trás.",
+        aviso: "Os vagões 1 e 2 não mudam.",
+        inicio: [8, 5, 10, 7, 0], alvo: [8, 5, 13, 10, 7],
+        codigo: ["para i de {a} faca", "   carga[i] <- {b}", "fimpara", "carga[{c}] <- 13"],
+        pecas: [["a", "Valores de i", ["4 ate 5", "5 ate 2 passo -1", "5 ate 4 passo -1"]], ["b", "carga[i] recebe", ["carga[3]", "carga[i - 1]"]], ["c", "Vagão da caixa urgente", ["3", "4"]]],
+        quase: [[p => p.b === "carga[3]", "A caixa copiada foi sempre a do vagão 3. Cada vagão deve receber a do vagão logo à frente."],
+                [p => p.a === "4 ate 5", "Começando pelo vagão 4, a caixa dele se perdeu antes de ser copiada."],
+                [p => p.a === "5 ate 2 passo -1", "A repetição foi longe demais e mudou também o vagão 2."],
+                [() => true, "A caixa urgente foi para o vagão 4. O pedido é o vagão 3."]],
+        dica: "Comece pelo vagão vazio. O último a receber uma cópia é o vagão logo depois do 3.",
+        fim: "O programa abriu lugar de trás para a frente e só depois guardou a caixa nova. É assim que se insere um valor no meio do vetor."
+      }
+    ];
+
+    // ---------- Estado ----------
+    const $ = id => document.getElementById(id);
+    const CHAVE = "trilha_trem_encomendas_v2", CHAVE_SOM = "trilha_som";
+    const semMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ler = c => { try { return localStorage.getItem(c); } catch { return null; } };
+    const gravar = (c, v) => { try { localStorage.setItem(c, v); } catch { /* segue sem guardar */ } };
+
+    const nova = () => ({ pecas: {}, erros: 0, erradas: [], dica: false, ok: false, passos: [], pronto: false, msg: null, ganho: null });
+    const zerado = () => ({ fase: 0, seq: 0, melhor: 0, notas: FASES.map(() => null), rodada: FASES.map(nova) });
+    let S;
+    try { S = JSON.parse(ler(CHAVE)); } catch { S = null; }
+    // Quem jogou a versão com menos fases continua de onde parou.
+    if (S?.rodada?.length < FASES.length && S.notas?.length === S.rodada.length) while (S.rodada.length < FASES.length) { S.rodada.push(nova()); S.notas.push(null); }
+    if (!S || S.rodada?.length !== FASES.length || S.notas?.length !== FASES.length || !(S.fase >= 0 && S.fase <= FASES.length)) S = zerado();
+    let som = ler(CHAVE_SOM) !== "nao";
+    let manual = false, rapido = false, liberar = null;   // manual: uma linha por vez. liberar: solta a próxima linha
+    let ocupada = false;   // o programa está sendo executado passo a passo
+    let vez = 0;           // muda ao trocar de fase e cancela animações antigas
+
+    const salvar = () => gravar(CHAVE, JSON.stringify(S));
+    const fase = () => FASES[S.fase];
+    const R = () => S.rodada[S.fase];
+    const espera = ms => new Promise(r => setTimeout(r, semMovimento ? 0 : rapido ? ms / 2 : ms));
+    const pontos = () => S.notas.reduce((t, n) => t + (n?.pontos || 0), 0);
+    const estrelas = () => S.notas.reduce((t, n) => t + (n?.estrelas || 0), 0);
+    const desenhaEstrelas = n => "<i>★</i>".repeat(n) + "☆".repeat(3 - n);
+
+    // ---------- Som (gerado no navegador, sem arquivos) ----------
+    let audio;
+    function tocar(notas, tipo = "sine", volume = .12) {
+      if (!som) return;
+      try {
+        audio ??= new (window.AudioContext || window.webkitAudioContext)();
+        audio.resume();
+        notas.forEach(([freq, inicio, dur]) => {
+          const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + inicio;
+          o.type = tipo; o.frequency.value = freq;
+          g.gain.setValueAtTime(volume, t);
+          g.gain.exponentialRampToValueAtTime(.001, t + dur);
+          o.connect(g).connect(audio.destination);
+          o.start(t); o.stop(t + dur);
+        });
+      } catch { /* sem áudio, o jogo continua */ }
+    }
+    const SONS = {
+      certo: () => tocar([[523, 0, .16], [659, .1, .16], [784, .2, .16], [1047, .3, .35]]),
+      erro: () => tocar([[220, 0, .16], [165, .14, .26]], "triangle", .16),
+      final: () => tocar([[523, 0, .18], [659, .13, .18], [784, .26, .18], [1047, .39, .3], [784, .6, .15], [1047, .74, .6]])
+    };
+    function mostrarSom() {
+      $("som").innerHTML = `<i class="fas fa-volume-${som ? "up" : "mute"}" aria-hidden="true"></i>Som ${som ? "ligado" : "desligado"}`;
+      $("som").setAttribute("aria-pressed", som);
+    }
+    $("som").onclick = () => { som = !som; gravar(CHAVE_SOM, som ? "sim" : "nao"); mostrarSom(); };
+
+    // ---------- Programa ----------
+    const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    // Troca cada lacuna pela peça escolhida.
+    const completar = (codigo, p) => codigo.map(l => l.replace(/\{(\w)\}/g, (_, c) => p[c]));
+
+    // Calcula um índice ou um valor. Devolve o resultado, como explicar e de onde a caixa sai.
+    // Um vagão que não existe interrompe o programa, como acontece no Visualg.
+    function avaliar(t, e) {
+      let m;
+      if (/^\d+$/.test(t)) return { valor: +t, texto: t };
+      if (/^\w+$/.test(t)) return { valor: e.mem[t], texto: `${t}, que vale ${e.mem[t]}`, origem: t };
+      if (m = t.match(/^carga\[([^\]]+)\]$/)) {
+        const i = vagao(m[1], e), v = e.carga[i - 1];
+        return { valor: v, origem: i, texto: `${t}${m[1] === String(i) ? "" : `, que é carga[${i}]`}, com ${v}` };
+      }
+      m = t.match(/^(.+) ([+-]) (.+)$/);
+      const a = avaliar(m[1], e), b = avaliar(m[3], e), valor = m[2] === "+" ? a.valor + b.valor : a.valor - b.valor;
+      return { valor, origem: a.origem, antes: a.valor, soma: b, texto: `${t}, que é ${a.valor} ${m[2]} ${b.valor} = ${valor}` };
+    }
+    function vagao(t, e) {
+      const i = avaliar(t, e).valor;
+      if (!(i >= 1 && i <= 5)) throw { fora: i };
+      return i;
+    }
+    // Executa o código e devolve um passo por linha executada: de onde veio o valor, para onde foi e como ficou tudo.
+    function executar(linhas, inicio) {
+      const e = { carga: [...inicio], mem: {} }, registro = [], passos = [];
+      let atual = 0;
+      const passo = (texto, dados) => { registro.push(texto); passos.push({ linha: atual, ...dados, carga: [...e.carga], mem: { ...e.mem }, registro: [...registro] }); };
+      // Acha o fim do para ou do se que abre na linha n.
+      const fecha = (n, nome) => { let nivel = 0; for (;; n++) { const l = linhas[n].trim(); if (l.startsWith(nome + " ")) nivel++; if (l === "fim" + nome && !--nivel) return n; } };
+      // Testa a condição do se ou do enquanto e registra o que foi comparado.
+      const testar = cond => {
+        const [, x, op, y] = cond.match(/^(.+) (>=|<>|>|<|=) (.+)$/), a = avaliar(x, e), b = avaliar(y, e);
+        const sim = { ">": a.valor > b.valor, "<": a.valor < b.valor, ">=": a.valor >= b.valor, "=": a.valor === b.valor, "<>": a.valor !== b.valor }[op];
+        const nome = (t, v) => typeof v.origem === "number" ? `carga[${v.origem}]` : t, veredito = sim ? "verdadeiro" : "falso";
+        passo(`${cond}, que é ${a.valor} ${op} ${b.valor}: ${veredito}`, { teste: sim, origem: a.origem, letreiro: `${nome(x, a)} ${op} ${nome(y, b)}: ${veredito}` });
+        return sim;
+      };
+      const bloco = (de, ate) => {
+        for (let n = de; n < ate; n++) {
+          const l = linhas[n].trim();
+          let m;
+          atual = n;
+          if (m = l.match(/^para (\w+) de (.+) ate (.+?)(?: passo (-?\d+))? faca$/)) {
+            const fim = fecha(n, "para"), ultimo = avaliar(m[3], e).valor, salto = +(m[4] || 1);
+            for (let v = avaliar(m[2], e).valor; salto > 0 ? v <= ultimo : v >= ultimo; v += salto) { atual = n; e.mem[m[1]] = v; passo(`${m[1]} recebe ${v}`, { conta: m[1] }); bloco(n + 1, fim); }
+            n = fim;
+          } else if (m = l.match(/^se (.+) entao$/)) {
+            const fim = fecha(n, "se");
+            if (testar(m[1])) bloco(n + 1, fim);
+            n = fim;
+          } else if (m = l.match(/^enquanto (.+) faca$/)) {
+            const fim = fecha(n, "enquanto"), vistos = new Set();
+            while (testar(m[1])) {
+              // Se tudo voltou a ser como antes, a repetição nunca vai acabar.
+              const agora = JSON.stringify(e);
+              if (vistos.has(agora)) throw { preso: true };
+              vistos.add(agora);
+              bloco(n + 1, fim); atual = n;
+            }
+            n = fim;
+          } else {
+            const [alvo, expr] = l.split(" <- "), v = avaliar(expr, e), dentro = alvo.match(/^carga\[(.+)\]$/)?.[1];
+            const destino = dentro ? vagao(dentro, e) : alvo;
+            if (dentro) e.carga[destino - 1] = v.valor; else e.mem[alvo] = v.valor;
+            passo(`${alvo}${dentro && dentro !== String(destino) ? `, que é carga[${destino}],` : ""} recebe ${v.texto}`, { destino, origem: v.origem, antes: v.antes, soma: v.soma, valor: v.valor });
+          }
+        }
+      };
+      try { bloco(0, linhas.length); } catch (x) {
+        if (x.preso) passo("a repetição voltou ao mesmo ponto e não termina", { preso: true, letreiro: "o programa não termina" });
+        else if (x.fora === undefined) throw x;
+        else passo(`carga[${x.fora}] não existe, e o programa para`, { fora: x.fora, letreiro: `carga[${x.fora}] não existe` });
+      }
+      return passos;
+    }
+
+    // ---------- Trem ----------
+    const X = i => 231 + (i - 1) * 89, CHAO = 207, ALTO = 97, CASA = 608;
+    const tamanho = p => 31 + Math.min(25, p * 1.6);
+    // Caixa com a base no ponto 0,0. O tamanho acompanha o peso.
+    function caixa(p, classe = "") {
+      const l = tamanho(p), m = l / 2, h = Math.min(l - 10, 24), w = Math.max(25, l - 14);
+      return `<g class="${classe}"><rect x="${-m}" y="${-l}" width="${l}" height="${l}" rx="5" fill="url(#madeira)" stroke="#9a6230" stroke-width="2.500"/><path d="M${-m + 5} ${-l + 1}v${l - 2}M${m - 5} ${-l + 1}v${l - 2}" stroke="#9a6230" stroke-width="2" opacity=".55"/><rect x="${-w / 2}" y="${-m - h / 2}" width="${w}" height="${h}" rx="5" fill="#fffbeb" stroke="#9a6230" stroke-width="1.300"/><text class="valor" y="${-m + 6.5}" text-anchor="middle" font-size="18" fill="#422006">${p}</text></g>`;
+    }
+    // Vagão vazio mostra o valor 0.
+    const zero = classe => `<g class="${classe}"><rect x="-15" y="-31" width="30" height="27" rx="6" fill="#fffbeb" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3"/><text class="valor" y="-11" text-anchor="middle" font-size="19" fill="#422006">0</text></g>`;
+    const painelX = (f, n) => 630 - (f.vars.length - f.vars.indexOf(n)) * 126 + 58;
+    const atual = { carga: [], mem: {} };
+    // Desenha o estado parado: caixas, painel, quadro do pedido e marcas do resultado.
+    function desenharCena(passo, efeito = {}) {
+      const f = fase(), r = R(), carga = passo?.carga || f.inicio, mem = passo?.mem || {}, vars = f.vars || [];
+      Object.assign(atual, { carga, mem });
+      const vez = f.laco && ocupada ? parada : 0;
+      $("cena").setAttribute("class", f.cena || "");
+      const sinal = i => vez === i + 1 ? "vez" : r.pronto ? carga[i] !== f.alvo[i] ? "ruim" : carga[i] !== f.inicio[i] ? "bom" : "" : "";
+      $("caixas").innerHTML = carga.map((p, i) => `<g transform="translate(${X(i + 1)} ${CHAO})">${p ? caixa(p, efeito.pousa === i + 1 ? "pousa" : "") : zero(efeito.pousa === i + 1 ? "nova" : "")}${/bom|ruim/.test(sinal(i)) && !r.ok ? `<g transform="translate(0 ${p ? -tamanho(p) - 15 : -46})"><circle r="11" fill="#fff" stroke="${sinal(i) === "bom" ? "#16a34a" : "#dc2626"}" stroke-width="3"/><path d="${sinal(i) === "bom" ? "M-5 0l4 4 6-8" : "M-4-4l8 8M4-4l-8 8"}" fill="none" stroke="${sinal(i) === "bom" ? "#16a34a" : "#dc2626"}" stroke-width="3" stroke-linecap="round"/></g>` : ""}</g>`).join("");
+      const largura = vars.length * 126 + 10, x0 = 630 - largura;
+      $("painel").innerHTML = !vars.length ? "" : `<rect x="${x0}" y="10" width="${largura}" height="50" rx="13" fill="#334155"/>` + vars.map((n, i) => `<rect x="${x0 + 8 + i * 126}" y="18" width="120" height="34" rx="7" fill="#052e16"/><text class="valor" x="${x0 + 18 + i * 126}" y="41" font-size="17" fill="#bbf7d0">${n}</text><text class="valor" x="${x0 + 118 + i * 126}" y="42" text-anchor="end" font-size="19" fill="#fde68a">${mem[n] ?? "--"}</text>`).join("");
+      $("tela").innerHTML = f.quadro.map((t, i) => `<text class="valor" x="26" y="${52 + i * 20}" font-size="16" fill="#4ade80">${t}</text>`).join("");
+      // A variável posicao aponta para o vagão que ela indica.
+      // A placa da conta fica uma linha abaixo, para as duas caberem lado a lado.
+      const placa = (i, t, cor, desce = 0) => `<g transform="translate(${X(i)} ${289 + desce})"><path d="M0-${20 + desce}l9 11h-6v${desce + 4}h-6v-${desce + 4}h-6z" fill="${cor}"/><rect x="${-t.length * 4.05 - 8}" y="-10" width="${t.length * 8.1 + 16}" height="21" rx="10.500" fill="${cor}"/><text class="valor" y="5" text-anchor="middle" font-size="13.500" fill="#fff">${t}</text></g>`;
+      const pos = mem.posicao, ind = efeito.indice, errada = r.pronto && !r.ok && f.meta;
+      const volta = f.laco && mem.i !== undefined && (!r.pronto || f.meta?.[0] === "i" && mem.i <= 5);
+      $("marcas").innerHTML = (volta ? placa(mem.i, `i: ${mem.i}`, f.meta?.[0] === "i" && r.pronto ? errada ? "#b91c1c" : "#15803d" : "#0369a1") : "")
+        + (!(pos >= 1 && pos <= 5) || r.ok && !f.meta ? "" : placa(pos, `posicao: ${pos}`, errada ? "#b91c1c" : "#15803d", f.laco ? 25 : 0) + (typeof ind === "number" && ind !== pos ? placa(ind, `posicao ${ind > pos ? "+" : "-"} 1: ${ind}`, "#c2410c", 25) : ""));
+      if ($("vetor")) $("vetor").innerHTML = carga.map((p, i) => `<li class="${sinal(i)}"><small>carga[${i + 1}]</small><b>${p}</b></li>`).join("");
+      $("cena").setAttribute("aria-label", `Trem com cinco vagões. ${carga.map((p, i) => `carga[${i + 1}]: ${p}`).join(", ")}.${vars.map(n => ` ${n}: ${mem[n] ?? "sem valor"}.`).join("")}`);
+    }
+    function guindaste(x, y, ms) {
+      $("carrinho").style.setProperty("--t", `${semMovimento ? 0 : rapido ? ms / 2 : ms}ms`);
+      if (x !== null) $("carrinho").style.transform = `translateX(${x}px)`;
+      if (y !== null) { $("gancho").style.transform = `translateY(${y}px)`; $("cabo").style.transform = `scaleY(${(y - 92) / 100})`; }
+      return espera(ms + 40);
+    }
+    const prender = p => { $("presa").innerHTML = p === null ? "" : `<g transform="translate(0 ${tamanho(p) + 6})">${caixa(p)}</g>`; };
+    // O trem para com o vagão i no meio da cena, embaixo do guindaste ou em cima da balança. Com i = 3, aparece inteiro.
+    let parada = 3;
+    async function andar(i, ms = 650) {
+      i = Math.max(0, Math.min(6, i));
+      if (i === parada) return;
+      const re = i < parada, longe = Math.abs(i - parada);
+      if (longe > 1) ms = Math.min(1100, ms + longe * 120);
+      parada = i;
+      [...$("vetor").children].forEach((e, n) => e.classList.toggle("vez", n === i - 1));
+      $("comboio").style.setProperty("--t", `${semMovimento ? 0 : rapido ? ms / 2 : ms}ms`);
+      $("comboio").style.transform = `translateX(${(3 - i) * 89}px)`;
+      $("palco").classList.add("andando"); $("palco").classList.toggle("re", re);
+      await espera(ms + 40);
+      if (parada === i) $("palco").classList.remove("andando", "re");
+    }
+    function estacionar() { parada = 3; $("comboio").style.setProperty("--t", "0ms"); $("comboio").style.transform = ""; $("palco").classList.remove("andando", "re"); letreiro(); $("voo").innerHTML = ""; }
+    // Resultado da condição ou aviso de erro, em cima do vagão que está no meio.
+    function letreiro(t, cor) {
+      $("letreiro").innerHTML = !t ? "" : `<g class="nova" transform="translate(409 120)"><rect x="${-t.length * 4.35 - 11}" y="-14" width="${t.length * 8.7 + 22}" height="28" rx="14" fill="${cor}" stroke="#fff" stroke-width="2.500"/><text class="valor" y="5" text-anchor="middle" font-size="14.500" fill="#fff">${esc(t)}</text></g>`;
+    }
+    // Um valor sai do vagão ou do painel e chega a uma variável.
+    async function voar(desenho, de, para) {
+      $("voo").innerHTML = desenho;
+      if (!semMovimento) $("voo").animate([{ transform: `translate(${de[0]}px, ${de[1]}px)` }, { transform: `translate(${de[0]}px, ${de[1] - 26}px)`, offset: .3 }, { transform: `translate(${para[0]}px, ${para[1]}px) scale(.6)` }], { duration: rapido ? 450 : 900, easing: "ease-in-out", fill: "both" });
+      await espera(900);
+      $("voo").innerHTML = "";
+    }
+    // Uma linha das fases com para. O trem anda até o vagão que a linha usa.
+    async function encenarLaco(passo) {
+      const minha = vez, f = fase(), segue = () => minha === vez, numero = x => typeof x === "number";
+      letreiro();
+      if (passo.conta) { await espera(200); return segue(); }
+      if (passo.letreiro) {
+        const i = passo.fora ?? passo.origem;
+        if (numero(i)) { await andar(i); if (!segue()) return false; }
+        letreiro(passo.letreiro, passo.teste ? "#15803d" : passo.teste === false ? "#475569" : "#b91c1c");
+        await espera(passo.teste === undefined ? 1600 : 950);
+        return segue();
+      }
+      if (numero(passo.destino)) {
+        if (numero(passo.origem) && passo.valor) {
+          // Cópia de um vagão para outro: a caixa de origem continua no lugar.
+          await andar(passo.origem); if (!segue()) return false;
+          await guindaste(null, CHAO - tamanho(passo.valor) - 6, 380); if (!segue()) return false;
+          prender(passo.valor);
+          $("caixas").children[passo.origem - 1].firstElementChild?.classList.add("copia");
+          await espera(200); if (!segue()) return false;
+          await guindaste(null, ALTO, 360); if (!segue()) return false;
+        } else if (passo.valor) prender(passo.valor);
+        await andar(passo.destino); if (!segue()) return false;
+        const lugar = $("caixas").children[passo.destino - 1], velha = lugar.firstElementChild;
+        if (!passo.valor) {
+          if (!atual.carga[passo.destino - 1]) { await espera(300); return segue(); }
+          // Receber 0 esvazia o vagão: o guindaste leva a caixa embora.
+          const peso = atual.carga[passo.destino - 1];
+          await guindaste(null, CHAO - tamanho(peso) - 6, 380); if (!segue()) return false;
+          lugar.innerHTML = ""; prender(peso);
+          await guindaste(null, ALTO, 380); if (!segue()) return false;
+          $("presa").firstElementChild.firstElementChild.classList.add("some");
+          await espera(380);
+          return segue();
+        }
+        if (velha) { velha.classList.add("some"); await espera(380); if (!segue()) return false; }
+        await guindaste(null, CHAO - tamanho(passo.valor) - 6, 420);
+        return segue();
+      }
+      // A conta "total + carga[i]" junta ao total o que vem depois do sinal.
+      const fonte = passo.soma || passo, destino = [painelX(f, passo.destino), 50];
+      if (numero(fonte.origem)) {
+        await andar(fonte.origem); if (!segue()) return false;
+        $("caixas").children[fonte.origem - 1].firstElementChild?.classList.add("copia");
+        await voar(caixa(fonte.valor), [409, CHAO], destino);
+      } else if (fonte.origem) {
+        const t = `${fonte.origem}: ${fonte.valor}`, m = t.length * 4.5 + 9;
+        await voar(`<rect x="${-m}" y="-13" width="${m * 2}" height="26" rx="13" fill="#0369a1" stroke="#fff" stroke-width="2"/><text class="valor" y="5" text-anchor="middle" font-size="15" fill="#fff">${t}</text>`, [painelX(f, fonte.origem), 76], destino);
+      } else await espera(300);
+      return segue();
+    }
+    const guardarGuindaste = () => { prender(null); guindaste(fase()?.parado ? X(fase().parado) : CASA, ALTO, 500); };
+    // Uma linha do programa na cena: buscar uma cópia do valor, levar e guardar. Devolve false se a fase mudou.
+    async function encenar(passo) {
+      const minha = vez, f = fase(), vagao = i => typeof i === "number", segue = () => minha === vez;
+      if (passo.destino === "posicao") { await espera(500); return segue(); }
+      const base = passo.antes ?? passo.valor, altura = p => CHAO - tamanho(p) - 6;
+      // Buscar: a caixa do vagão continua lá, e o guindaste leva uma cópia.
+      if (vagao(passo.origem)) {
+        await guindaste(X(passo.origem), ALTO, 600); if (!segue()) return false;
+        await guindaste(null, altura(base), 400); if (!segue()) return false;
+        prender(base);
+        $("caixas").children[passo.origem - 1].firstElementChild?.classList.add("copia");
+        await espera(260); if (!segue()) return false;
+        await guindaste(null, ALTO, 400);
+      } else if (passo.origem) {
+        await guindaste(painelX(f, passo.origem), ALTO, 600); if (!segue()) return false;
+        prender(base); await espera(350);
+      } else { prender(base); await espera(250); }
+      if (!segue()) return false;
+      if (passo.antes !== undefined) { await espera(300); if (!segue()) return false; prender(passo.valor); $("presa").firstElementChild.firstElementChild.classList.add("copia"); await espera(450); if (!segue()) return false; }
+      if (!vagao(passo.destino)) {
+        await guindaste(painelX(f, passo.destino), ALTO, 700);
+        if (!segue()) return false;
+        $("presa").firstElementChild.firstElementChild.classList.add("some"); await espera(350);
+        prender(null);
+        return segue();
+      }
+      if (f.vars?.includes("posicao")) desenharCena(atual, { indice: passo.destino });
+      await guindaste(X(passo.destino), ALTO, 700); if (!segue()) return false;
+      // O valor antigo se perde quando o novo chega.
+      const velha = $("caixas").children[passo.destino - 1].firstElementChild;
+      if (velha) { velha.classList.add("some"); await espera(380); if (!segue()) return false; }
+      await guindaste(null, altura(passo.valor), 420);
+      return segue();
+    }
+    const humor = h => { $("palco").classList.remove("certa", "errada"); if (h) $("palco").classList.add(h); };
+
+    const lacuna = v => `<span class="lacuna ${v ? "cheia" : ""}">${v ? esc(v) : "?"}</span>`;
+    // Mostra o programa depois de "quantos" passos. "agora" destaca a linha que está começando.
+    function desenharPrograma(quantos, agora = null, efeito) {
+      const f = fase(), r = R(), passo = r.passos[quantos - 1];
+      const linhas = f.codigo.map(l => esc(l).replace(/\{(\w)\}/g, (_, c) => lacuna(r.pecas[c])));
+      const declara = ["carga: vetor[1..5] de inteiro", ...(f.vars ? [`${f.vars.join(", ")}: inteiro`] : [])];
+      $("codigo").innerHTML = declara.map(l => `<li class="declara">${l}</li>`).join("") + linhas.map((l, i) => `<li class="${(agora ?? passo?.linha) === i ? "agora" : ""}">${l}</li>`).join("");
+      const registro = passo?.registro || [];
+      $("conta").hidden = !registro.length;
+      $("conta").innerHTML = registro.map((t, i) => `<li class="${i === registro.length - 1 ? "agora" : ""}">${esc(t)}</li>`).join("");
+      $("conta").scrollTop = $("conta").scrollHeight;
+      desenharCena(passo, efeito);
+    }
+    // Espera o aluno pedir a próxima linha.
+    const pedirLinha = () => new Promise(r => { liberar = r; botoesExecucao(); });
+    function soltarLinha() { const r = liberar; liberar = null; r?.(); }
+    function botoesExecucao() {
+      if (!$("execucao")) return;
+      $("execucao").innerHTML = ocupada
+        ? `<button type="button" class="btn btn-primary" id="linha" data-fixo="1" ${liberar ? "" : "disabled"}><i class="fas fa-step-forward" aria-hidden="true"></i>Próxima linha</button><button type="button" class="btn btn-secondary" id="pausar" data-fixo="1"><i class="fas fa-${manual ? "play" : "pause"}" aria-hidden="true"></i>${manual ? "Continuar" : "Pausar"}</button>`
+        : `<button type="button" class="btn btn-primary" id="testar"><i class="fas fa-play" aria-hidden="true"></i>Testar</button><button type="button" class="btn btn-secondary" id="passo">Linha por linha</button>`;
+      $("execucao").insertAdjacentHTML("beforeend", `<button type="button" class="btn btn-secondary" id="rapido" data-fixo="1" aria-pressed="${rapido}" aria-label="Velocidade dobrada">${rapido ? "2x" : "1x"}</button>`);
+    }
+    // Mostra a execução, uma linha por vez. Devolve false se a fase mudou no caminho.
+    async function rodar(passos) {
+      const minha = vez, r = R(), f = fase();
+      r.passos = passos; r.pronto = false;
+      ocupada = true; travar(true); humor(); botoesExecucao();
+      $("palco").classList.add("ligada");
+      $("palco").scrollIntoView({ block: f.laco ? "start" : "nearest" });
+      for (let i = 0; i < passos.length; i++) {
+        if (i && manual) { await pedirLinha(); if (minha !== vez) { r.passos = []; return false; } botoesExecucao(); }
+        desenharPrograma(i, passos[i].linha);
+        await espera(f.laco ? 250 : 450);
+        if (minha !== vez || !await (f.laco ? encenarLaco : encenar)(passos[i])) { r.passos = []; return false; }
+        prender(null);
+        desenharPrograma(i + 1, null, { pousa: passos[i].destino, indice: passos[i].destino });
+        if (!f.laco || typeof passos[i].destino === "number") await guindaste(null, ALTO, 350);
+        if (minha === vez) await espera(f.laco ? 250 : i === passos.length - 1 ? 500 : 650);
+        if (minha !== vez) { r.passos = []; return false; }
+      }
+      letreiro();
+      if (f.laco) { await andar(3); if (minha !== vez) { r.passos = []; return false; } }
+      guardarGuindaste();
+      $("palco").classList.remove("ligada");
+      r.pronto = true; ocupada = false; travar(false);
+      return true;
+    }
+    function travar(t) { document.querySelectorAll("#controles button, #missao .tecla").forEach(e => { if (!e.dataset.fixo) e.disabled = t; }); }
+
+    function confete(qtd) {
+      if (semMovimento) return;
+      const cores = ["#22c55e", "#86efac", "#38bdf8", "#facc15", "#fb7185"];
+      for (let i = 0; i < qtd; i++) {
+        const e = document.createElement("span");
+        e.className = "confete";
+        e.style.cssText = `left:${Math.random() * 100}vw;top:-20px;background:${cores[i % 5]}`;
+        document.body.append(e);
+        const ms = 1300 + Math.random() * 1300;
+        e.animate([{ transform: "none" }, { transform: `translate(${Math.random() * 160 - 80}px, 105vh) rotate(${Math.random() * 900}deg)` }], { duration: ms, easing: "ease-in", fill: "forwards" });
+        setTimeout(() => e.remove(), ms);
+      }
+    }
+
+    // ---------- Pontuação ----------
+    function errou(msg) {
+      const r = R();
+      r.erros++; S.seq = 0;
+      r.msg = { tipo: "ruim", texto: msg };
+      SONS.erro(); desenhar(); humor("errada"); verRetorno();
+    }
+    const verRetorno = () => document.querySelector("#missao [aria-live] .retorno")?.scrollIntoView({ block: "nearest" });
+    function venceu() {
+      const r = R(), base = [100, 60, 30][r.erros] ?? 10;
+      const est = Math.max(1, 3 - r.erros - (r.dica ? 1 : 0));
+      const ganho = [["Resposta", base]];
+      if (r.dica) ganho.push(["Usou a dica", -10]);
+      S.seq = r.erros === 0 ? S.seq + 1 : 0;
+      S.melhor = Math.max(S.melhor, S.seq);
+      if (S.seq >= 2) ganho.push([`Sequência de ${S.seq}`, Math.min(30, (S.seq - 1) * 10)]);
+      const total = ganho.reduce((t, g) => t + g[1], 0), antes = S.notas[S.fase];
+      r.ok = true; r.msg = null; r.ganho = { itens: ganho, total, est };
+      // Ao repetir a fase, vale o melhor resultado.
+      S.notas[S.fase] = { pontos: Math.max(total, antes?.pontos || 0), estrelas: Math.max(est, antes?.estrelas || 0) };
+      SONS.certo(); desenhar(); humor("certa"); confete(45);
+      $("proxima")?.focus();
+    }
+
+    // ---------- Desenho da tela ----------
+    function desenhar() {
+      salvar();
+      $("pontos").textContent = pontos();
+      $("seq").textContent = S.seq;
+      $("mapa").innerHTML = FASES.map((f, i) => {
+        const n = S.notas[i]?.estrelas || 0;
+        return `<li><button type="button" data-fase="${i}" class="${S.notas[i] ? "feita" : ""} ${i === S.fase ? "atual" : ""}" ${i === S.fase ? 'aria-current="step"' : ""}
+          aria-label="Fase ${i + 1}: ${f.titulo}. ${S.notas[i] ? n + " de 3 estrelas" : "não concluída"}">${i + 1}<small>${"<i>★</i>".repeat(n)}${"★".repeat(3 - n)}</small></button></li>`;
+      }).join("");
+      const fim = S.fase === FASES.length;
+      $("jogo").hidden = fim; $("final").hidden = !fim;
+      if (fim) { $("missao").innerHTML = ""; return desenharFinal(); }
+      $("palco").classList.toggle("laco", !!fase().laco);
+      desenharControles(); desenharMissao();
+    }
+
+    // Em tela larga as peças ficam na coluna da direita; no celular, logo abaixo do código.
+    const largo = matchMedia("(min-width: 861px)");
+    largo.onchange = () => { if (!ocupada && S.fase < FASES.length) desenhar(); };
+    function desenharPecas() {
+      const f = fase(), r = R();
+      if (r.ok) return "";
+      return `<div class="grupos ${f.duplas ? "duplas" : f.largas ? "largas" : ""}">${f.pecas.map(([chave, nome, itens]) => `<div class="grupo" role="group" aria-label="${nome}"><span aria-hidden="true">${nome}</span>${itens.map(v =>
+          `<button type="button" class="tecla mono" data-chave="${chave}" data-peca="${esc(v)}" aria-pressed="${r.pecas[chave] === v}">${esc(v)}</button>`).join("")}</div>`).join("")}</div>
+          <div class="acoes" id="execucao"></div>`;
+    }
+
+    const listaPassos = () => '<ol class="codigo conta" id="conta" aria-label="Execução linha por linha" hidden></ol>';
+
+    function desenharControles() {
+      const f = fase();
+      let h = `<p class="pedido">${esc(f.pedido)}</p>
+        <ol class="vetor" id="vetor" aria-label="Vetor carga"></ol>
+        <ol class="codigo" id="codigo" aria-label="Código em Visualg" tabindex="0"></ol>
+        ${listaPassos()}`;
+      if (!largo.matches) h += desenharPecas();
+      $("controles").innerHTML = h;
+    }
+
+    function desenharMissao() {
+      const f = fase(), r = R();
+      let h = `<span class="tag">Fase ${S.fase + 1} de ${FASES.length} · ${esc(f.assunto)}</span><h2 tabindex="-1" id="titulo">${f.titulo}</h2><p>${esc(f.texto)}</p>${f.aviso ? `<div class="retorno" id="aviso"><p>${esc(f.aviso)}</p></div>` : ""}`;
+      if (largo.matches) h += desenharPecas();
+
+      h += '<div aria-live="polite">';
+      if (r.msg) h += `<div class="retorno ${r.msg.tipo}"><p>${esc(r.msg.texto)}</p></div>`;
+      if (r.dica && !r.ok) h += `<div class="retorno"><p><strong>Dica:</strong> ${esc(f.dica)}</p></div>`;
+      if (r.ok) h += `<div class="retorno bom"><div class="estrelas" role="img" aria-label="${r.ganho.est} de 3 estrelas">${desenhaEstrelas(r.ganho.est)}</div>
+        <p><strong>Fase concluída: ${r.ganho.total} pontos</strong></p><p>${esc(f.fim)}</p>
+        <p style="margin-top:8px;font-size:.9rem">${r.ganho.itens.map(([n, p]) => `${n}: ${p > 0 ? "+" : "−"}${Math.abs(p)}`).join(" · ")}</p></div>`;
+      h += "</div><div class='acoes'>";
+      const ultima = S.fase === FASES.length - 1;
+      if (r.ok) h += `<button type="button" class="btn btn-primary" id="proxima">${ultima ? "Ver resultado" : "Próxima fase"}</button><button type="button" class="btn btn-secondary" id="refazer"><i class="fas fa-redo" aria-hidden="true"></i>Refazer desafio</button>`;
+      else h += `${r.dica ? "" : '<button type="button" class="btn btn-secondary" id="dica"><i class="fas fa-lightbulb" aria-hidden="true"></i>Dica (−10)</button>'}<button type="button" class="btn btn-secondary" id="refazer"><i class="fas fa-redo" aria-hidden="true"></i>Refazer desafio</button><button type="button" class="btn btn-secondary" id="proxima">${ultima ? "Ver resultado" : "Pular fase"}</button>`;
+      $("missao").innerHTML = h + "</div>";
+      botoesExecucao();
+      desenharPrograma(r.passos.length);
+    }
+
+    function desenharFinal() {
+      const e = estrelas(), feitas = S.notas.filter(Boolean).length;
+      const nivel = e >= FASES.length * 2.7 ? "Mestre dos Trilhos" : e >= FASES.length * 2 ? "Maquinista Chefe" : e >= FASES.length ? "Maquinista" : "Ajudante de Estação";
+      $("final").innerHTML = `<span class="tag">Resultado</span><h2 tabindex="-1" id="titulo" style="font-size:2.2rem">${nivel}</h2>
+        <p>${feitas === FASES.length ? "Você concluiu todas as fases do Trem das Encomendas." : `Você concluiu ${feitas} de ${FASES.length} fases. Dá para voltar às que faltam quando quiser.`}</p>
+        <div class="numeros"><div><strong>${pontos()}</strong>pontos</div><div><strong>${e}/${FASES.length * 3}</strong>estrelas</div><div><strong>${S.melhor}</strong>melhor sequência</div></div>
+        <ul class="lista">${FASES.map((f, i) => { const n = S.notas[i]; return `<li><b>${i + 1}. ${esc(f.assunto)}</b><span class="${n ? "fez" : ""}">${n ? "★".repeat(n.estrelas) + "☆".repeat(3 - n.estrelas) : "Não respondida"}</span>${n?.estrelas === 1 ? "<span>Vale revisar</span>" : ""}</li>`; }).join("")}</ul>
+        <div class="acoes">${feitas < FASES.length ? '<button type="button" class="btn btn-primary" id="faltam">Jogar as que faltam</button>' : '<a class="btn btn-primary" style="text-decoration:none" href="objetos.html">Voltar aos objetos</a>'}
+        <button type="button" class="btn btn-secondary" id="novo">Novo jogador</button></div>`;
+    }
+
+    // ---------- Ações ----------
+    function ir(i) {
+      vez++; ocupada = false; manual = false; soltarLinha();
+      S.fase = i; estacionar(); guardarGuindaste();
+      $("palco").classList.remove("ligada"); humor();
+      desenhar();
+      if (i < FASES.length && R().ok) humor("certa");
+      $("titulo").focus({ preventScroll: true });
+      scrollTo(0, 0);
+      if (i === FASES.length && S.notas.every(Boolean)) { SONS.final(); confete(120); }
+    }
+
+    async function testarRegra() {
+      const f = fase(), r = R(), p = r.pecas;
+      const falta = f.pecas.filter(([c]) => !p[c]).map(x => x[1]);
+      if (falta.length) {
+        // Programa incompleto não tira pontos: é só um aviso.
+        r.msg = { tipo: "", texto: `Falta escolher: ${falta.join(", ")}.` };
+        desenharMissao(); return verRetorno();
+      }
+      r.msg = null; r.passos = []; r.pronto = false; desenharMissao();
+      const passos = executar(completar(f.codigo, p), f.inicio);
+      if (!await rodar(passos)) return;
+      const fim = passos.at(-1), ficou = fim.carga, porque = () => f.quase.find(([c]) => c(p))[1];
+      if (fim.fora !== undefined) return errou(`O programa parou com erro, porque carga[${fim.fora}] não existe. ${porque()}`);
+      if (fim.preso) return errou(`O programa não termina, porque a repetição volta sempre ao mesmo ponto. ${porque()}`);
+      if (f.meta && fim.mem[f.meta[0]] !== f.meta[1]) return errou(`${f.meta[0]} ficou valendo ${fim.mem[f.meta[0]]}, mas deveria valer ${f.meta[1]}. ${porque()}`);
+      const ruins = ficou.map((v, i) => v === f.alvo[i] ? null : `carga[${i + 1}] ficou valendo ${v}, mas deveria valer ${f.alvo[i]}.`).filter(Boolean);
+      if (!ruins.length) return venceu();
+      errou(`${ruins.slice(0, 2).join(" ")} ${porque()}`);
+    }
+
+    function escolher(chave, valor) {
+      const r = R();
+      r.pecas[chave] = valor; r.passos = []; r.pronto = false; r.msg = null;
+      humor(); desenhar();
+      document.querySelector(`[data-chave="${chave}"][data-peca="${CSS.escape(valor)}"]`).focus({ preventScroll: true });
+    }
+
+    document.addEventListener("click", ev => {
+      const b = ev.target.closest("button");
+      if (!b || b.disabled) return;
+      const d = b.dataset;
+      if (d.fase) return ir(+d.fase);
+      if (b.id === "proxima") return ir(S.fase + 1);
+      if (b.id === "faltam") return ir(S.notas.findIndex(n => !n));
+      if (b.id === "novo") return $("dialogo").showModal();
+      if (b.id === "refazer") {
+        // Fase concluída recomeça do zero, e vale o melhor resultado. No meio da fase, os erros e a dica continuam contando.
+        const r = R();
+        S.rodada[S.fase] = r.ok ? nova() : { ...nova(), erros: r.erros, dica: r.dica };
+        return ir(S.fase);
+      }
+      if (b.id === "rapido") { rapido = !rapido; return botoesExecucao(); }
+      if (b.id === "linha") { soltarLinha(); return $("pausar")?.focus({ preventScroll: true }); }
+      if (b.id === "pausar") { manual = !manual; if (!manual) soltarLinha(); botoesExecucao(); return $("pausar").focus({ preventScroll: true }); }
+      if (ocupada) return;
+      if (b.id === "dica") { R().dica = true; salvar(); return desenharMissao(); }
+      if (b.id === "testar" || b.id === "passo") { manual = b.id === "passo"; return testarRegra(); }
+      if (d.peca) return escolher(d.chave, d.peca);
+    });
+
+    $("dialogo").addEventListener("close", () => {
+      if ($("dialogo").returnValue === "sim") { S = zerado(); ir(0); }
+      $("dialogo").returnValue = "";
+    });
+
+    mostrarSom();
+    guardarGuindaste();
+    desenhar();
+    if (S.fase < FASES.length && R().ok) humor("certa");
+  }
+  </script>
+</body>
+</html>
