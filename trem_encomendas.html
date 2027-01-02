@@ -230,9 +230,29 @@
     .codigo .declara { color: #94a3b8; }
     .vetor .vez { border-color: #0284c7; background: #e0f2fe; }
     /* Nas repetições, a execução rola sozinha e mostra as linhas mais novas. */
+    /* Depurador: comandos, velocidade e barra para ir a qualquer passo. */
+    .depurador { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 14px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 18px; background: #f8fafc; }
+    .depurador[hidden] { display: none; }
+    .comandos { flex: 1 1 290px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .depurador button { min-height: 48px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; color: #334155; font-weight: 700; transition: var(--transition); }
+    .comandos button { display: grid; place-items: center; align-content: center; gap: 2px; padding: 5px 0; } .comandos span { font-size: .78rem; line-height: 1.1; }
+    .depurador button:hover:not(:disabled) { border-color: var(--primary-hover); background: #f0fdf4; }
+    .depurador button:disabled { opacity: .42; cursor: not-allowed; }
+    .depurador .principal { background: #15803d; border-color: #15803d; color: #fff; } .depurador .principal:hover:not(:disabled) { background: #166534; }
+    .velocidades { display: flex; gap: 4px; } .velocidades button { min-width: 48px; font-size: .88rem; }
+    .velocidades button[aria-pressed="true"] { background: #14532d; border-color: #14532d; color: #fff; }
+    .trilho { flex: 1 1 100%; display: flex; align-items: center; gap: 12px; } .trilho output { flex: 0 0 auto; min-width: 112px; text-align: right; font-size: .88rem; font-weight: 700; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+    .trilho input { flex: 1; min-width: 0; height: 28px; margin: 0; appearance: none; background: none; cursor: pointer; }
+    .trilho input::-webkit-slider-runnable-track { height: 8px; border-radius: 8px; background: linear-gradient(90deg, #22c55e var(--feito, 0%), #cbd5e1 0); }
+    .trilho input::-moz-range-track { height: 8px; border-radius: 8px; background: linear-gradient(90deg, #22c55e var(--feito, 0%), #cbd5e1 0); }
+    .trilho input::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -7px; border: 3px solid #fff; border-radius: 50%; background: #15803d; box-shadow: 0 1px 5px rgba(15, 23, 42, .4); }
+    .trilho input::-moz-range-thumb { width: 17px; height: 17px; border: 3px solid #fff; border-radius: 50%; background: #15803d; box-shadow: 0 1px 5px rgba(15, 23, 42, .4); }
+    /* Com o programa rodando, as declarações saem para o código caber na tela. */
+    .ligada .declara { display: none; }
+
     .laco .conta { max-height: 92px; overflow-y: auto; }
     /* Enquanto o programa roda, o quadro PEDIDO basta. O balão dá lugar ao vetor, e o código cabe na tela. */
-    .laco.ligada .pedido { display: none; } .laco.palco { scroll-margin-top: 84px; }
+    .laco.ligada .pedido { display: none; } .palco { scroll-margin-top: 84px; }
     .laco.ligada .vetor { display: grid; } .laco .vetor li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 7px; padding: 2px 0; }
     @media (max-width: 640px) { .vetor { display: grid; } .laco .vetor small { flex: 0 0 100%; } }
     @media (max-width: 480px) {
@@ -409,7 +429,7 @@
       .mapa { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: 100%; }
       .mapa button { width: 100%; border-radius: 12px; }
       .mapa small { letter-spacing: -1px; font-size: 8px; }
-      .laco.palco { scroll-margin-top: 104px; }
+      .palco { scroll-margin-top: 104px; }
       .topbar > div { gap: 4px; padding: 8px 0; }
       .back-link { flex-basis: 100%; padding: 2px 0; }
       .chip { padding: 6px 9px; gap: 5px; font-size: .88rem; }
@@ -696,14 +716,19 @@
     if (S?.rodada?.length < FASES.length && S.notas?.length === S.rodada.length) while (S.rodada.length < FASES.length) { S.rodada.push(nova()); S.notas.push(null); }
     if (!S || S.rodada?.length !== FASES.length || S.notas?.length !== FASES.length || !(S.fase >= 0 && S.fase <= FASES.length)) S = zerado();
     let som = ler(CHAVE_SOM) !== "nao";
-    let manual = false, rapido = false, liberar = null;   // manual: uma linha por vez. liberar: solta a próxima linha
-    let ocupada = false;   // o programa está sendo executado passo a passo
-    let vez = 0;           // muda ao trocar de fase e cancela animações antigas
+    let velocidade = 1;     // .5, 1 ou 2
+    let pos = 0;            // quantos passos da execução estão na tela
+    let tocando = false;    // a execução avança sozinha
+    let rodando = false;    // há uma animação em andamento
+    let animando = false;   // a linha atual ainda não terminou
+    let ocupada = false;    // há um teste em andamento, ainda sem resultado
+    let vez = 0;            // muda a cada comando e cancela as animações antigas
 
-    const salvar = () => gravar(CHAVE, JSON.stringify(S));
+    // Os passos não são guardados no navegador: dá para refazer tudo com as peças escolhidas.
+    const salvar = () => gravar(CHAVE, JSON.stringify(S, (c, v) => c === "passos" ? [] : v));
     const fase = () => FASES[S.fase];
     const R = () => S.rodada[S.fase];
-    const espera = ms => new Promise(r => setTimeout(r, semMovimento ? 0 : rapido ? ms / 2 : ms));
+    const espera = ms => new Promise(r => setTimeout(r, semMovimento ? Math.min(ms, 120) / velocidade : ms / velocidade));
     const pontos = () => S.notas.reduce((t, n) => t + (n?.pontos || 0), 0);
     const estrelas = () => S.notas.reduce((t, n) => t + (n?.estrelas || 0), 0);
     const desenhaEstrelas = n => "<i>★</i>".repeat(n) + "☆".repeat(3 - n);
@@ -831,9 +856,9 @@
     function desenharCena(passo, efeito = {}) {
       const f = fase(), r = R(), carga = passo?.carga || f.inicio, mem = passo?.mem || {}, vars = f.vars || [];
       Object.assign(atual, { carga, mem });
-      const vez = f.laco && ocupada ? parada : 0;
+      const fim = noFim(), vez = f.laco && r.passos.length && !fim ? parada : 0;
       $("cena").setAttribute("class", f.cena || "");
-      const sinal = i => vez === i + 1 ? "vez" : r.pronto ? carga[i] !== f.alvo[i] ? "ruim" : carga[i] !== f.inicio[i] ? "bom" : "" : "";
+      const sinal = i => vez === i + 1 ? "vez" : fim ? carga[i] !== f.alvo[i] ? "ruim" : carga[i] !== f.inicio[i] ? "bom" : "" : "";
       $("caixas").innerHTML = carga.map((p, i) => `<g transform="translate(${X(i + 1)} ${CHAO})">${p ? caixa(p, efeito.pousa === i + 1 ? "pousa" : "") : zero(efeito.pousa === i + 1 ? "nova" : "")}${/bom|ruim/.test(sinal(i)) && !r.ok ? `<g transform="translate(0 ${p ? -tamanho(p) - 15 : -46})"><circle r="11" fill="#fff" stroke="${sinal(i) === "bom" ? "#16a34a" : "#dc2626"}" stroke-width="3"/><path d="${sinal(i) === "bom" ? "M-5 0l4 4 6-8" : "M-4-4l8 8M4-4l-8 8"}" fill="none" stroke="${sinal(i) === "bom" ? "#16a34a" : "#dc2626"}" stroke-width="3" stroke-linecap="round"/></g>` : ""}</g>`).join("");
       const largura = vars.length * 126 + 10, x0 = 630 - largura;
       $("painel").innerHTML = !vars.length ? "" : `<rect x="${x0}" y="10" width="${largura}" height="50" rx="13" fill="#334155"/>` + vars.map((n, i) => `<rect x="${x0 + 8 + i * 126}" y="18" width="120" height="34" rx="7" fill="#052e16"/><text class="valor" x="${x0 + 18 + i * 126}" y="41" font-size="17" fill="#bbf7d0">${n}</text><text class="valor" x="${x0 + 118 + i * 126}" y="42" text-anchor="end" font-size="19" fill="#fde68a">${mem[n] ?? "--"}</text>`).join("");
@@ -841,15 +866,15 @@
       // A variável posicao aponta para o vagão que ela indica.
       // A placa da conta fica uma linha abaixo, para as duas caberem lado a lado.
       const placa = (i, t, cor, desce = 0) => `<g transform="translate(${X(i)} ${289 + desce})"><path d="M0-${20 + desce}l9 11h-6v${desce + 4}h-6v-${desce + 4}h-6z" fill="${cor}"/><rect x="${-t.length * 4.05 - 8}" y="-10" width="${t.length * 8.1 + 16}" height="21" rx="10.500" fill="${cor}"/><text class="valor" y="5" text-anchor="middle" font-size="13.500" fill="#fff">${t}</text></g>`;
-      const pos = mem.posicao, ind = efeito.indice, errada = r.pronto && !r.ok && f.meta;
-      const volta = f.laco && mem.i !== undefined && (!r.pronto || f.meta?.[0] === "i" && mem.i <= 5);
-      $("marcas").innerHTML = (volta ? placa(mem.i, `i: ${mem.i}`, f.meta?.[0] === "i" && r.pronto ? errada ? "#b91c1c" : "#15803d" : "#0369a1") : "")
-        + (!(pos >= 1 && pos <= 5) || r.ok && !f.meta ? "" : placa(pos, `posicao: ${pos}`, errada ? "#b91c1c" : "#15803d", f.laco ? 25 : 0) + (typeof ind === "number" && ind !== pos ? placa(ind, `posicao ${ind > pos ? "+" : "-"} 1: ${ind}`, "#c2410c", 25) : ""));
+      const pos = mem.posicao, ind = efeito.indice, errada = fim && !r.ok && f.meta;
+      const volta = f.laco && mem.i !== undefined && (!fim || f.meta?.[0] === "i" && mem.i <= 5);
+      $("marcas").innerHTML = (volta ? placa(mem.i, `i: ${mem.i}`, f.meta?.[0] === "i" && fim ? errada ? "#b91c1c" : "#15803d" : "#0369a1") : "")
+        + (!(pos >= 1 && pos <= 5) || fim && r.ok && !f.meta ? "" : placa(pos, `posicao: ${pos}`, errada ? "#b91c1c" : "#15803d", f.laco ? 25 : 0) + (typeof ind === "number" && ind !== pos ? placa(ind, `posicao ${ind > pos ? "+" : "-"} 1: ${ind}`, "#c2410c", 25) : ""));
       if ($("vetor")) $("vetor").innerHTML = carga.map((p, i) => `<li class="${sinal(i)}"><small>carga[${i + 1}]</small><b>${p}</b></li>`).join("");
       $("cena").setAttribute("aria-label", `Trem com cinco vagões. ${carga.map((p, i) => `carga[${i + 1}]: ${p}`).join(", ")}.${vars.map(n => ` ${n}: ${mem[n] ?? "sem valor"}.`).join("")}`);
     }
     function guindaste(x, y, ms) {
-      $("carrinho").style.setProperty("--t", `${semMovimento ? 0 : rapido ? ms / 2 : ms}ms`);
+      $("carrinho").style.setProperty("--t", `${semMovimento ? 0 : ms / velocidade}ms`);
       if (x !== null) $("carrinho").style.transform = `translateX(${x}px)`;
       if (y !== null) { $("gancho").style.transform = `translateY(${y}px)`; $("cabo").style.transform = `scaleY(${(y - 92) / 100})`; }
       return espera(ms + 40);
@@ -864,23 +889,40 @@
       if (longe > 1) ms = Math.min(1100, ms + longe * 120);
       parada = i;
       [...$("vetor").children].forEach((e, n) => e.classList.toggle("vez", n === i - 1));
-      $("comboio").style.setProperty("--t", `${semMovimento ? 0 : rapido ? ms / 2 : ms}ms`);
+      $("comboio").style.setProperty("--t", `${semMovimento ? 0 : ms / velocidade}ms`);
       $("comboio").style.transform = `translateX(${(3 - i) * 89}px)`;
       $("palco").classList.add("andando"); $("palco").classList.toggle("re", re);
       await espera(ms + 40);
       if (parada === i) $("palco").classList.remove("andando", "re");
     }
-    function estacionar() { parada = 3; $("comboio").style.setProperty("--t", "0ms"); $("comboio").style.transform = ""; $("palco").classList.remove("andando", "re"); letreiro(); $("voo").innerHTML = ""; }
+    // Põe o trem, o guindaste e o letreiro onde eles ficam depois de "pos" passos.
+    function pose(ms = 250) {
+      const f = fase(), feitos = noFim() ? [] : R().passos.slice(0, pos), numero = x => typeof x === "number";
+      let i = 3, x = f.parado ? X(f.parado) : CASA;
+      feitos.forEach(p => {
+        if (!f.laco) { if (p.destino && p.destino !== "posicao") x = numero(p.destino) ? X(p.destino) : painelX(f, p.destino); return; }
+        const v = p.conta ? null : p.letreiro ? p.fora ?? p.origem : numero(p.destino) ? p.destino : (p.soma || p).origem;
+        if (numero(v)) i = Math.max(0, Math.min(6, v));
+      });
+      parada = i;
+      $("comboio").style.setProperty("--t", `${semMovimento ? 0 : ms / velocidade}ms`);
+      $("comboio").style.transform = `translateX(${(3 - i) * 89}px)`;
+      $("palco").classList.remove("andando", "re");
+      $("voo").innerHTML = ""; prender(null); guindaste(x, ALTO, ms);
+      mostrarTeste(feitos.at(-1));
+    }
     // Resultado da condição ou aviso de erro, em cima do vagão que está no meio.
     function letreiro(t, cor) {
       $("letreiro").innerHTML = !t ? "" : `<g class="nova" transform="translate(409 120)"><rect x="${-t.length * 4.35 - 11}" y="-14" width="${t.length * 8.7 + 22}" height="28" rx="14" fill="${cor}" stroke="#fff" stroke-width="2.500"/><text class="valor" y="5" text-anchor="middle" font-size="14.500" fill="#fff">${esc(t)}</text></g>`;
     }
+    const mostrarTeste = p => letreiro(p?.letreiro, p?.teste ? "#15803d" : p?.teste === false ? "#475569" : "#b91c1c");
     // Um valor sai do vagão ou do painel e chega a uma variável.
     async function voar(desenho, de, para) {
+      const minha = vez;
       $("voo").innerHTML = desenho;
-      if (!semMovimento) $("voo").animate([{ transform: `translate(${de[0]}px, ${de[1]}px)` }, { transform: `translate(${de[0]}px, ${de[1] - 26}px)`, offset: .3 }, { transform: `translate(${para[0]}px, ${para[1]}px) scale(.6)` }], { duration: rapido ? 450 : 900, easing: "ease-in-out", fill: "both" });
+      if (!semMovimento) $("voo").animate([{ transform: `translate(${de[0]}px, ${de[1]}px)` }, { transform: `translate(${de[0]}px, ${de[1] - 26}px)`, offset: .3 }, { transform: `translate(${para[0]}px, ${para[1]}px) scale(.6)` }], { duration: 900 / velocidade, easing: "ease-in-out", fill: "both" });
       await espera(900);
-      $("voo").innerHTML = "";
+      if (minha === vez) $("voo").innerHTML = "";
     }
     // Uma linha das fases com para. O trem anda até o vagão que a linha usa.
     async function encenarLaco(passo) {
@@ -890,7 +932,7 @@
       if (passo.letreiro) {
         const i = passo.fora ?? passo.origem;
         if (numero(i)) { await andar(i); if (!segue()) return false; }
-        letreiro(passo.letreiro, passo.teste ? "#15803d" : passo.teste === false ? "#475569" : "#b91c1c");
+        mostrarTeste(passo);
         await espera(passo.teste === undefined ? 1600 : 950);
         return segue();
       }
@@ -933,7 +975,6 @@
       } else await espera(300);
       return segue();
     }
-    const guardarGuindaste = () => { prender(null); guindaste(fase()?.parado ? X(fase().parado) : CASA, ALTO, 500); };
     // Uma linha do programa na cena: buscar uma cópia do valor, levar e guardar. Devolve false se a fase mudou.
     async function encenar(passo) {
       const minha = vez, f = fase(), vagao = i => typeof i === "number", segue = () => minha === vez;
@@ -957,6 +998,7 @@
         await guindaste(painelX(f, passo.destino), ALTO, 700);
         if (!segue()) return false;
         $("presa").firstElementChild.firstElementChild.classList.add("some"); await espera(350);
+        if (!segue()) return false;
         prender(null);
         return segue();
       }
@@ -971,9 +1013,9 @@
     const humor = h => { $("palco").classList.remove("certa", "errada"); if (h) $("palco").classList.add(h); };
 
     const lacuna = v => `<span class="lacuna ${v ? "cheia" : ""}">${v ? esc(v) : "?"}</span>`;
-    // Mostra o programa depois de "quantos" passos. "agora" destaca a linha que está começando.
-    function desenharPrograma(quantos, agora = null, efeito) {
-      const f = fase(), r = R(), passo = r.passos[quantos - 1];
+    // Mostra o programa depois de "pos" passos. "agora" destaca a linha que está começando.
+    function desenharPrograma(agora = null, efeito = { indice: R().passos[pos - 1]?.destino }) {
+      const f = fase(), r = R(), passo = r.passos[pos - 1];
       const linhas = f.codigo.map(l => esc(l).replace(/\{(\w)\}/g, (_, c) => lacuna(r.pecas[c])));
       const declara = ["carga: vetor[1..5] de inteiro", ...(f.vars ? [`${f.vars.join(", ")}: inteiro`] : [])];
       $("codigo").innerHTML = declara.map(l => `<li class="declara">${l}</li>`).join("") + linhas.map((l, i) => `<li class="${(agora ?? passo?.linha) === i ? "agora" : ""}">${l}</li>`).join("");
@@ -981,42 +1023,89 @@
       $("conta").hidden = !registro.length;
       $("conta").innerHTML = registro.map((t, i) => `<li class="${i === registro.length - 1 ? "agora" : ""}">${esc(t)}</li>`).join("");
       $("conta").scrollTop = $("conta").scrollHeight;
-      desenharCena(passo, efeito);
+      desenharCena(passo, agora === null ? efeito : {});
+      desenharDepurador();
     }
-    // Espera o aluno pedir a próxima linha.
-    const pedirLinha = () => new Promise(r => { liberar = r; botoesExecucao(); });
-    function soltarLinha() { const r = liberar; liberar = null; r?.(); }
-    function botoesExecucao() {
-      if (!$("execucao")) return;
-      $("execucao").innerHTML = ocupada
-        ? `<button type="button" class="btn btn-primary" id="linha" data-fixo="1" ${liberar ? "" : "disabled"}><i class="fas fa-step-forward" aria-hidden="true"></i>Próxima linha</button><button type="button" class="btn btn-secondary" id="pausar" data-fixo="1"><i class="fas fa-${manual ? "play" : "pause"}" aria-hidden="true"></i>${manual ? "Continuar" : "Pausar"}</button>`
-        : `<button type="button" class="btn btn-primary" id="testar"><i class="fas fa-play" aria-hidden="true"></i>Testar</button><button type="button" class="btn btn-secondary" id="passo">Linha por linha</button>`;
-      $("execucao").insertAdjacentHTML("beforeend", `<button type="button" class="btn btn-secondary" id="rapido" data-fixo="1" aria-pressed="${rapido}" aria-label="Velocidade dobrada">${rapido ? "2x" : "1x"}</button>`);
+    // Anima a próxima linha. Devolve false se outro comando chegou no meio.
+    async function animar(minha) {
+      const r = R(), f = fase(), p = r.passos[pos], ultimo = pos === r.passos.length - 1;
+      desenharPrograma(p.linha);
+      await espera(f.laco ? 250 : 450);
+      if (minha !== vez || !await (f.laco ? encenarLaco : encenar)(p)) return false;
+      prender(null); pos++; animando = false;
+      desenharPrograma(null, { pousa: p.destino, indice: p.destino });
+      if (!f.laco || typeof p.destino === "number") await guindaste(null, ALTO, 350);
+      if (minha === vez) await espera(f.laco ? 250 : ultimo ? 500 : 650);
+      return minha === vez;
     }
-    // Mostra a execução, uma linha por vez. Devolve false se a fase mudou no caminho.
-    async function rodar(passos) {
-      const minha = vez, r = R(), f = fase();
-      r.passos = passos; r.pronto = false;
-      ocupada = true; travar(true); humor(); botoesExecucao();
-      $("palco").classList.add("ligada");
-      $("palco").scrollIntoView({ block: f.laco ? "start" : "nearest" });
-      for (let i = 0; i < passos.length; i++) {
-        if (i && manual) { await pedirLinha(); if (minha !== vez) { r.passos = []; return false; } botoesExecucao(); }
-        desenharPrograma(i, passos[i].linha);
-        await espera(f.laco ? 250 : 450);
-        if (minha !== vez || !await (f.laco ? encenarLaco : encenar)(passos[i])) { r.passos = []; return false; }
-        prender(null);
-        desenharPrograma(i + 1, null, { pousa: passos[i].destino, indice: passos[i].destino });
-        if (!f.laco || typeof passos[i].destino === "number") await guindaste(null, ALTO, 350);
-        if (minha === vez) await espera(f.laco ? 250 : i === passos.length - 1 ? 500 : 650);
-        if (minha !== vez) { r.passos = []; return false; }
+
+    // ---------- Depurador ----------
+    // Os controles ficam logo abaixo da cena. Depois do resultado, eles servem para rever a execução.
+    const COMANDOS = [["inicio", "fast-backward", "Início"], ["voltar", "step-backward", "Voltar"], ["tocar", "pause", "Pausar"], ["avancar", "step-forward", "Avançar"], ["parar", "stop", "Parar"]];
+    const montarDepurador = () => `<div class="depurador" id="depurador" role="group" aria-label="Controles da execução" hidden>
+        <div class="comandos">${COMANDOS.map(([id, icone, nome]) => `<button type="button" data-fixo="1" data-comando="${id}" class="${id === "tocar" ? "principal" : ""}"><i class="fas fa-${icone}" aria-hidden="true"></i><span>${nome}</span></button>`).join("")}</div>
+        <div class="velocidades" role="group" aria-label="Velocidade">${[.5, 1, 2].map(v => `<button type="button" data-fixo="1" data-velocidade="${v}" aria-label="Velocidade ${String(v).replace(".", ",")}x">${String(v).replace(".", ",")}x</button>`).join("")}</div>
+        <div class="trilho"><input type="range" id="trilho" min="0" step="1" aria-label="Passo da execução"><output id="contador" for="trilho"></output></div></div>`;
+    function desenharDepurador() {
+      const d = $("depurador"), n = R().passos.length;
+      if (!d) return;
+      d.hidden = !n;
+      $("trilho").max = n; $("trilho").value = pos; $("trilho").style.setProperty("--feito", `${n ? pos / n * 100 : 0}%`);
+      $("contador").textContent = `passo ${pos} de ${n}`;
+      const b = c => d.querySelector(`[data-comando="${c}"]`), rotulo = (c, icone, nome) => { b(c).querySelector("i").className = `fas fa-${icone}`; b(c).querySelector("span").textContent = nome; };
+      b("inicio").disabled = b("voltar").disabled = !pos && !animando;
+      // No último passo de um teste, avançar mostra o resultado.
+      b("avancar").disabled = !ocupada && pos === n;
+      rotulo("avancar", ocupada && pos === n ? "check" : "step-forward", ocupada && pos === n ? "Concluir" : "Avançar");
+      rotulo("tocar", tocando ? "pause" : "play", tocando ? "Pausar" : !ocupada && pos === n ? "Rever" : "Seguir");
+      b("parar").disabled = !ocupada;
+      d.querySelectorAll("[data-velocidade]").forEach(x => x.setAttribute("aria-pressed", +x.dataset.velocidade === velocidade));
+    }
+    // O resultado, com marcas e comemoração, só aparece no último passo.
+    const noFim = () => R().pronto && pos === R().passos.length;
+    function cancelar() { vez++; tocando = rodando = animando = false; }
+    // Leva a tela direto ao passo n, sem animar.
+    function irPara(n) {
+      cancelar(); pos = n;
+      humor(!noFim() ? "" : R().ok ? "certa" : "errada");
+      pose(); desenharPrograma();
+    }
+    // Anima os passos. Com "sempre", segue até o fim. Sem, faz só o próximo.
+    async function reproduzir(sempre) {
+      const r = R();
+      if (!ocupada && pos === r.passos.length) irPara(0); else cancelar();
+      const minha = vez;
+      tocando = sempre; rodando = true;
+      do { animando = true; if (!await animar(minha)) return; } while (tocando && pos < r.passos.length);
+      rodando = false;
+      if (tocando && ocupada) { await espera(350); if (minha !== vez) return; if (tocando) return concluir(); }
+      tocando = false;
+      if (noFim()) irPara(pos); else desenharDepurador();
+    }
+    function comandar(c) {
+      const n = R().passos.length;
+      if (c === "tocar") {
+        // Pausar deixa a linha atual terminar. Seguir, antes disso, continua sem parar.
+        if (tocando || rodando) { tocando = !tocando; return desenharDepurador(); }
+        return ocupada && pos === n ? concluir() : reproduzir(true);
       }
-      letreiro();
-      if (f.laco) { await andar(3); if (minha !== vez) { r.passos = []; return false; } }
-      guardarGuindaste();
-      $("palco").classList.remove("ligada");
-      r.pronto = true; ocupada = false; travar(false);
-      return true;
+      if (c === "inicio") return irPara(0);
+      if (c === "voltar") return irPara(animando ? pos : Math.max(0, pos - 1));
+      if (c === "parar") return parar();
+      // Avançar no meio de uma linha termina essa linha e começa a próxima.
+      if (animando) irPara(pos + 1);
+      else if (ocupada && pos === n) return concluir();
+      if (pos < n) reproduzir(false);
+    }
+    // Parar desiste do teste: as peças voltam a ficar livres, e nenhum ponto é perdido.
+    function parar() {
+      cancelar(); ocupada = false; pos = 0;
+      R().passos = []; R().pronto = false;
+      $("palco").classList.remove("ligada"); humor(); pose(); desenhar();
+      $("testar")?.focus({ preventScroll: true });
+    }
+    function botoesExecucao() {
+      if ($("execucao")) $("execucao").innerHTML = `<button type="button" class="btn btn-primary" id="testar" ${ocupada ? "disabled" : ""}><i class="fas fa-play" aria-hidden="true"></i>Testar</button><button type="button" class="btn btn-secondary" id="passo" ${ocupada ? "disabled" : ""}>Linha por linha</button>`;
     }
     function travar(t) { document.querySelectorAll("#controles button, #missao .tecla").forEach(e => { if (!e.dataset.fixo) e.disabled = t; }); }
 
@@ -1077,7 +1166,7 @@
 
     // Em tela larga as peças ficam na coluna da direita; no celular, logo abaixo do código.
     const largo = matchMedia("(min-width: 861px)");
-    largo.onchange = () => { if (!ocupada && S.fase < FASES.length) desenhar(); };
+    largo.onchange = () => { if (S.fase < FASES.length) { desenhar(); travar(ocupada); } };
     function desenharPecas() {
       const f = fase(), r = R();
       if (r.ok) return "";
@@ -1090,7 +1179,7 @@
 
     function desenharControles() {
       const f = fase();
-      let h = `<p class="pedido">${esc(f.pedido)}</p>
+      let h = `${montarDepurador()}<p class="pedido">${esc(f.pedido)}</p>
         <ol class="vetor" id="vetor" aria-label="Vetor carga"></ol>
         <ol class="codigo" id="codigo" aria-label="Código em Visualg" tabindex="0"></ol>
         ${listaPassos()}`;
@@ -1115,7 +1204,7 @@
       else h += `${r.dica ? "" : '<button type="button" class="btn btn-secondary" id="dica"><i class="fas fa-lightbulb" aria-hidden="true"></i>Dica (−10)</button>'}<button type="button" class="btn btn-secondary" id="refazer"><i class="fas fa-redo" aria-hidden="true"></i>Refazer desafio</button><button type="button" class="btn btn-secondary" id="proxima">${ultima ? "Ver resultado" : "Pular fase"}</button>`;
       $("missao").innerHTML = h + "</div>";
       botoesExecucao();
-      desenharPrograma(r.passos.length);
+      desenharPrograma();
     }
 
     function desenharFinal() {
@@ -1131,8 +1220,9 @@
 
     // ---------- Ações ----------
     function ir(i) {
-      vez++; ocupada = false; manual = false; soltarLinha();
-      S.fase = i; estacionar(); guardarGuindaste();
+      cancelar(); ocupada = false;
+      S.fase = i; pos = i < FASES.length ? R().passos.length : 0;
+      if (i < FASES.length) pose(0);
       $("palco").classList.remove("ligada"); humor();
       desenhar();
       if (i < FASES.length && R().ok) humor("certa");
@@ -1141,7 +1231,8 @@
       if (i === FASES.length && S.notas.every(Boolean)) { SONS.final(); confete(120); }
     }
 
-    async function testarRegra() {
+    const passosDe = (f, p) => executar(completar(f.codigo, p), f.inicio);
+    function testarRegra(devagar) {
       const f = fase(), r = R(), p = r.pecas;
       const falta = f.pecas.filter(([c]) => !p[c]).map(x => x[1]);
       if (falta.length) {
@@ -1149,9 +1240,18 @@
         r.msg = { tipo: "", texto: `Falta escolher: ${falta.join(", ")}.` };
         desenharMissao(); return verRetorno();
       }
-      r.msg = null; r.passos = []; r.pronto = false; desenharMissao();
-      const passos = executar(completar(f.codigo, p), f.inicio);
-      if (!await rodar(passos)) return;
+      r.msg = null; r.pronto = false; r.passos = passosDe(f, p);
+      cancelar(); pos = 0; ocupada = true; humor(); pose(); desenhar(); travar(true);
+      $("palco").classList.add("ligada");
+      $("palco").scrollIntoView({ block: "start" });
+      reproduzir(!devagar);
+      if (devagar) $("depurador").querySelector("[data-comando=avancar]").focus({ preventScroll: true });
+    }
+    // O programa chegou ao fim: compara o resultado com o pedido.
+    function concluir() {
+      const f = fase(), r = R(), p = r.pecas, passos = r.passos;
+      cancelar(); ocupada = false; r.pronto = true; pos = passos.length;
+      $("palco").classList.remove("ligada"); pose(600);
       const fim = passos.at(-1), ficou = fim.carga, porque = () => f.quase.find(([c]) => c(p))[1];
       if (fim.fora !== undefined) return errou(`O programa parou com erro, porque carga[${fim.fora}] não existe. ${porque()}`);
       if (fim.preso) return errou(`O programa não termina, porque a repetição volta sempre ao mesmo ponto. ${porque()}`);
@@ -1163,8 +1263,9 @@
 
     function escolher(chave, valor) {
       const r = R();
+      cancelar(); pos = 0;
       r.pecas[chave] = valor; r.passos = []; r.pronto = false; r.msg = null;
-      humor(); desenhar();
+      pose(); humor(); desenhar();
       document.querySelector(`[data-chave="${chave}"][data-peca="${CSS.escape(valor)}"]`).focus({ preventScroll: true });
     }
 
@@ -1182,14 +1283,16 @@
         S.rodada[S.fase] = r.ok ? nova() : { ...nova(), erros: r.erros, dica: r.dica };
         return ir(S.fase);
       }
-      if (b.id === "rapido") { rapido = !rapido; return botoesExecucao(); }
-      if (b.id === "linha") { soltarLinha(); return $("pausar")?.focus({ preventScroll: true }); }
-      if (b.id === "pausar") { manual = !manual; if (!manual) soltarLinha(); botoesExecucao(); return $("pausar").focus({ preventScroll: true }); }
+      if (d.comando) return comandar(d.comando);
+      if (d.velocidade) { velocidade = +d.velocidade; return desenharDepurador(); }
+      if (b.id === "dica") { R().dica = true; salvar(); desenharMissao(); return travar(ocupada); }
       if (ocupada) return;
-      if (b.id === "dica") { R().dica = true; salvar(); return desenharMissao(); }
-      if (b.id === "testar" || b.id === "passo") { manual = b.id === "passo"; return testarRegra(); }
+      if (b.id === "testar" || b.id === "passo") return testarRegra(b.id === "passo");
       if (d.peca) return escolher(d.chave, d.peca);
     });
+
+    // Arrastar a barra leva a qualquer passo da execução.
+    document.addEventListener("input", ev => { if (ev.target.id === "trilho") irPara(+ev.target.value); });
 
     $("dialogo").addEventListener("close", () => {
       if ($("dialogo").returnValue === "sim") { S = zerado(); ir(0); }
@@ -1197,7 +1300,9 @@
     });
 
     mostrarSom();
-    guardarGuindaste();
+    // Refaz os passos dos testes já concluídos. Um teste interrompido volta ao começo.
+    S.rodada.forEach((r, i) => { r.passos = r.pronto ? passosDe(FASES[i], r.pecas) : []; });
+    if (S.fase < FASES.length) { pos = R().passos.length; pose(0); }
     desenhar();
     if (S.fase < FASES.length && R().ok) humor("certa");
   }

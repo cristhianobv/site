@@ -228,9 +228,29 @@
     .valores b { margin-left: 8px; font-size: 1.1rem; }
     .codigo .declara { color: #94a3b8; }
     /* Nas repetições, a execução rola sozinha e mostra as linhas mais novas. */
+    /* Depurador: comandos, velocidade e barra para ir a qualquer passo. */
+    .depurador { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 14px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 18px; background: #f8fafc; }
+    .depurador[hidden] { display: none; }
+    .comandos { flex: 1 1 290px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .depurador button { min-height: 48px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; color: #334155; font-weight: 700; transition: var(--transition); }
+    .comandos button { display: grid; place-items: center; align-content: center; gap: 2px; padding: 5px 0; } .comandos span { font-size: .78rem; line-height: 1.1; }
+    .depurador button:hover:not(:disabled) { border-color: var(--primary-hover); background: #f0fdf4; }
+    .depurador button:disabled { opacity: .42; cursor: not-allowed; }
+    .depurador .principal { background: #15803d; border-color: #15803d; color: #fff; } .depurador .principal:hover:not(:disabled) { background: #166534; }
+    .velocidades { display: flex; gap: 4px; } .velocidades button { min-width: 48px; font-size: .88rem; }
+    .velocidades button[aria-pressed="true"] { background: #14532d; border-color: #14532d; color: #fff; }
+    .trilho { flex: 1 1 100%; display: flex; align-items: center; gap: 12px; } .trilho output { flex: 0 0 auto; min-width: 112px; text-align: right; font-size: .88rem; font-weight: 700; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+    .trilho input { flex: 1; min-width: 0; height: 28px; margin: 0; appearance: none; background: none; cursor: pointer; }
+    .trilho input::-webkit-slider-runnable-track { height: 8px; border-radius: 8px; background: linear-gradient(90deg, #22c55e var(--feito, 0%), #cbd5e1 0); }
+    .trilho input::-moz-range-track { height: 8px; border-radius: 8px; background: linear-gradient(90deg, #22c55e var(--feito, 0%), #cbd5e1 0); }
+    .trilho input::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -7px; border: 3px solid #fff; border-radius: 50%; background: #15803d; box-shadow: 0 1px 5px rgba(15, 23, 42, .4); }
+    .trilho input::-moz-range-thumb { width: 17px; height: 17px; border: 3px solid #fff; border-radius: 50%; background: #15803d; box-shadow: 0 1px 5px rgba(15, 23, 42, .4); }
+    /* Com o programa rodando, as declarações saem para o código caber na tela. */
+    .ligada .declara { display: none; }
+
     .laco .conta { max-height: 92px; overflow-y: auto; }
     /* Enquanto o programa roda, o quadro PEDIDO basta. O balão some, e o código cabe na tela. */
-    .laco.ligada .pedido { display: none; } .laco.palco { scroll-margin-top: 84px; }
+    .laco.ligada .pedido { display: none; } .palco { scroll-margin-top: 84px; }
     @media (max-width: 640px) { .laco.ligada .valores { display: grid; } }
     @media (max-width: 480px) {
       .grupo { gap: 6px; }
@@ -404,7 +424,7 @@
       .mapa { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: 100%; }
       .mapa button { width: 100%; border-radius: 12px; }
       .mapa small { letter-spacing: -1px; font-size: 8px; }
-      .laco.palco { scroll-margin-top: 104px; }
+      .palco { scroll-margin-top: 104px; }
       .topbar > div { gap: 4px; padding: 8px 0; }
       .back-link { flex-basis: 100%; padding: 2px 0; }
       .chip { padding: 6px 9px; gap: 5px; font-size: .88rem; }
@@ -648,14 +668,19 @@
     if (S?.rodada?.length < FASES.length && S.notas?.length === S.rodada.length) while (S.rodada.length < FASES.length) { S.rodada.push(nova()); S.notas.push(null); }
     if (!S || S.rodada?.length !== FASES.length || S.notas?.length !== FASES.length || !(S.fase >= 0 && S.fase <= FASES.length)) S = zerado();
     let som = ler(CHAVE_SOM) !== "nao";
-    let manual = false, rapido = false, liberar = null;   // manual: uma linha por vez. liberar: solta a próxima linha
-    let ocupada = false;   // o programa está sendo executado passo a passo
-    let vez = 0;           // muda ao trocar de fase e cancela animações antigas
+    let velocidade = 1;     // .5, 1 ou 2
+    let pos = 0;            // quantos passos da execução estão na tela
+    let tocando = false;    // a execução avança sozinha
+    let rodando = false;    // há uma animação em andamento
+    let animando = false;   // a linha atual ainda não terminou
+    let ocupada = false;    // há um teste em andamento, ainda sem resultado
+    let vez = 0;            // muda a cada comando e cancela as animações antigas
 
-    const salvar = () => gravar(CHAVE, JSON.stringify(S));
+    // Os passos não são guardados no navegador: dá para refazer tudo com as peças escolhidas.
+    const salvar = () => gravar(CHAVE, JSON.stringify(S, (c, v) => c === "passos" ? [] : v));
     const fase = () => FASES[S.fase];
     const R = () => S.rodada[S.fase];
-    const espera = ms => new Promise(r => setTimeout(r, semMovimento ? 0 : rapido ? ms / 2 : ms));
+    const espera = ms => new Promise(r => setTimeout(r, semMovimento ? Math.min(ms, 120) / velocidade : ms / velocidade));
     const pontos = () => S.notas.reduce((t, n) => t + (n?.pontos || 0), 0);
     const estrelas = () => S.notas.reduce((t, n) => t + (n?.estrelas || 0), 0);
     const desenhaEstrelas = n => "<i>★</i>".repeat(n) + "☆".repeat(3 - n);
@@ -808,12 +833,12 @@
         const y = Y(i + 1), cheio = jardim[i], nova = tipo === "escreve" && i === ultima && cheio.length === 1;
         return `<rect x="${x0}" y="${y - 9 * k}" width="${largura}" height="${17 * k}" rx="${8 * k}" fill="#5fae6b" opacity=".38"/>`
           + (cheio ? `<g class="${nova ? "terra" : ""}"><rect x="${x0}" y="${y - 9 * k}" width="${largura}" height="${17 * k}" rx="${8 * k}" fill="url(#solo)"/><path d="M${x0 + 8} ${y - 5 * k}h${largura - 16}" stroke="#c99266" stroke-width="${2 * k}" stroke-linecap="round" stroke-dasharray="14 9"/></g>` : "")
-          + (nomes[i] === undefined ? "" : `<g transform="translate(${nomes[i].length > 1 ? 209 : 203} ${y - 2})"><rect x="${nomes[i].length > 1 ? -46 : -34}" y="-11" width="${nomes[i].length > 1 ? 92 : 68}" height="21" rx="10.500" fill="${i === ultima && !r.pronto ? "#0369a1" : "#475569"}"/><text class="valor" y="4.500" text-anchor="middle" font-size="12.500" fill="#fff">linha: ${nomes[i].join(" e ")}</text></g>`);
+          + (nomes[i] === undefined ? "" : `<g transform="translate(${nomes[i].length > 1 ? 209 : 203} ${y - 2})"><rect x="${nomes[i].length > 1 ? -46 : -34}" y="-11" width="${nomes[i].length > 1 ? 92 : 68}" height="21" rx="10.500" fill="${i === ultima && !noFim() ? "#0369a1" : "#475569"}"/><text class="valor" y="4.500" text-anchor="middle" font-size="12.500" fill="#fff">linha: ${nomes[i].join(" e ")}</text></g>`);
       }).join("");
       $("plantas").innerHTML = jardim.map((t, i) => [...t].map((sinal, c) => sinal === " " ? "" : `<g transform="translate(${X(c + 1)} ${Y(i + 1)}) scale(${1.18 * k})"><g class="${tipo === "escreve" && i === ultima && c === t.length - 1 ? "planta" : ""}">${sinal === "T" ? tulipa((i + c) * .07) : flor(comTulipa(f) ? MARGARIDA : CORES[i % CORES.length], (i + c) * .07)}</g></g>`).join("")).join("");
       // Depois do teste: o que sobrou leva um x, e o que faltou, um círculo tracejado.
       let marcas = "";
-      if (r.pronto && !r.ok) for (let l = 1; l <= linhas; l++) for (let c = 1; c <= colunas; c++) {
+      if (noFim() && !r.ok) for (let l = 1; l <= linhas; l++) for (let c = 1; c <= colunas; c++) {
         const tem = jardim[l - 1]?.[c - 1]?.trim(), quer = pedido[l - 1]?.[c - 1]?.trim();
         if (tem && tem !== quer) marcas += `<g transform="translate(${X(c) + 12 * k} ${Y(l) - 32 * k})"><circle r="8" fill="#fff" stroke="#dc2626" stroke-width="2.500"/><path d="M-3-3l6 6M3-3l-6 6" stroke="#dc2626" stroke-width="2.500" stroke-linecap="round"/></g>`;
         if (quer && !tem) marcas += `<circle class="falta" cx="${X(c)}" cy="${Y(l) - 12 * k}" r="${12 * k}" fill="#fff" fill-opacity=".55" stroke="#dc2626" stroke-width="2.500" stroke-dasharray="5 4"/>`;
@@ -832,19 +857,30 @@
     function andar(l, flores, ms) {
       const { linhas, colunas, dx, k, X, Y } = medidas();
       $("tamanhoRobo").setAttribute("transform", `scale(${.3 * k})`);
-      $("jardineiro").style.setProperty("--t", `${semMovimento ? 0 : rapido ? ms / 2 : ms}ms`);
+      $("jardineiro").style.setProperty("--t", `${semMovimento ? 0 : ms / velocidade}ms`);
       $("jardineiro").style.transform = `translate(${flores ? X(Math.min(flores, colunas)) + dx * (flores < colunas ? .5 : .72) : X(1) - dx / 4}px, ${Y(Math.min(l, linhas)) + 7 * k}px)`;
       return espera(ms);
     }
-    const estacionar = () => andar(1, 0, 0);
+    // Põe o robô onde ele fica depois de "pos" passos.
+    function pose(ms = 250) {
+      const { passos } = R(), { linhas } = medidas();
+      let lugar = [1, 0];
+      passos.slice(0, pos).forEach((p, i) => {
+        const l = p.tela.length;
+        if (p.tipo === "escreve") lugar = [l, p.tela[l - 1].length];
+        if (p.tipo === "desce" && l <= linhas && i < passos.length - 1) lugar = [l, 0];
+      });
+      $("palco").classList.remove("anda");
+      andar(...lugar, ms);
+    }
     // A primeira fileira vai devagar. As outras aceleram, porque repetem o mesmo trabalho.
-    const ritmo = passo => manual ? 1 : passo.tipo === "mostra" ? .9 : [.9, .5, .28, .2][Math.min(3, passo.tela.length - 1 - (passo.tipo === "desce" ? 1 : 0))];
+    const ritmo = passo => !tocando ? 1 : passo.tipo === "mostra" ? .9 : [.9, .5, .28, .2][Math.min(3, passo.tela.length - 1 - (passo.tipo === "desce" ? 1 : 0))];
     const humor = h => { $("palco").classList.remove("certa", "errada"); if (h) $("palco").classList.add(h); };
 
     const lacuna = v => `<span class="lacuna ${v ? "cheia" : ""}">${v ? esc(v) : "?"}</span>`;
-    // Mostra o programa depois de "quantos" passos. "agora" destaca a linha que está começando.
-    function desenharPrograma(quantos, agora = null, novo) {
-      const f = fase(), r = R(), passo = r.passos[quantos - 1];
+    // Mostra o programa depois de "pos" passos. "agora" destaca a linha que está começando.
+    function desenharPrograma(agora = null, novo) {
+      const f = fase(), r = R(), passo = r.passos[pos - 1];
       const linhas = f.codigo.map(l => esc(l).replace(/\{(\w)\}/g, (_, c) => !f.lugar ? lacuna(r.pecas[c]) : r.pecas.a === c ? lacuna(f.lugar) : `<span class="lugar">lugar ${c}</span>`).replace(/\((linha|coluna) = .+?\)/g, c => `<span class="junto">${c}</span>`));
       // Durante a execução, os lugares que ficaram vazios saem do caminho.
       const some = i => f.lugar && r.passos.length && /\{\w\}/.test(f.codigo[i]) && !f.codigo[i].includes(`{${r.pecas.a}}`);
@@ -855,46 +891,93 @@
       $("conta").innerHTML = registro.map((t, i) => `<li class="${i === registro.length - 1 ? "agora" : ""}">${esc(t)}</li>`).join("");
       $("conta").scrollTop = $("conta").scrollHeight;
       // Só a linha destacada mudou: a cena fica como está, e as flores terminam de brotar.
-      if (agora === null || !quantos) desenharCena(passo, novo);
+      if (agora === null || !pos) desenharCena(passo, novo);
+      desenharDepurador();
     }
-    // Espera o aluno pedir a próxima linha.
-    const pedirLinha = () => new Promise(r => { liberar = r; botoesExecucao(); });
-    function soltarLinha() { const r = liberar; liberar = null; r?.(); }
-    function botoesExecucao() {
-      if (!$("execucao")) return;
-      $("execucao").innerHTML = ocupada
-        ? `<button type="button" class="btn btn-primary" id="linha" data-fixo="1" ${liberar ? "" : "disabled"}><i class="fas fa-step-forward" aria-hidden="true"></i>Próxima linha</button><button type="button" class="btn btn-secondary" id="pausar" data-fixo="1"><i class="fas fa-${manual ? "play" : "pause"}" aria-hidden="true"></i>${manual ? "Continuar" : "Pausar"}</button>`
-        : `<button type="button" class="btn btn-primary" id="testar"><i class="fas fa-play" aria-hidden="true"></i>Testar</button><button type="button" class="btn btn-secondary" id="passo">Linha por linha</button>`;
-      $("execucao").insertAdjacentHTML("beforeend", `<button type="button" class="btn btn-secondary" id="rapido" data-fixo="1" aria-pressed="${rapido}" aria-label="Velocidade dobrada">${rapido ? "2x" : "1x"}</button>`);
+    // Anima a próxima linha. Devolve false se outro comando chegou no meio.
+    async function animar(minha) {
+      const r = R(), f = fase(), p = r.passos[pos], q = ritmo(p), l = p.tela.length, { linhas } = medidas();
+      desenharPrograma(p.linha);
+      await espera(160 * q);
+      if (minha !== vez) return false;
+      $("palco").classList.add("anda");
+      if (p.tipo === "escreve") await andar(l, p.tela[l - 1].length, 300 * q);
+      if (p.tipo === "desce" && l <= linhas && pos < r.passos.length - 1) await andar(l, 0, 650 * q);
+      if (minha !== vez) return false;
+      $("palco").classList.remove("anda");
+      pos++; animando = false;
+      desenharPrograma(null, true);
+      await espera((p.tipo === "conta" ? p.mem.coluna === undefined || f.codigo[p.linha].includes("linha") ? 420 : 200 : 260) * q);
+      return minha === vez;
     }
-    // Mostra a execução, uma linha por vez. Devolve false se a fase mudou no caminho.
-    async function rodar(passos) {
-      const minha = vez, r = R(), f = fase();
-      r.passos = passos; r.pronto = false;
-      ocupada = true; travar(true); humor(); botoesExecucao();
-      $("palco").classList.add("ligada");
-      $("palco").scrollIntoView({ block: "start" });
-      estacionar();
-      for (let i = 0; i < passos.length; i++) {
-        if (i && manual) { await pedirLinha(); if (minha !== vez) { r.passos = []; return false; } botoesExecucao(); }
-        const p = passos[i], q = ritmo(p), l = p.tela.length, { linhas } = medidas();
-        desenharPrograma(i, p.linha);
-        await espera(160 * q);
-        if (minha !== vez) { r.passos = []; return false; }
-        $("palco").classList.add("anda");
-        if (p.tipo === "escreve") await andar(l, p.tela[l - 1].length, 300 * q);
-        if (p.tipo === "desce" && l <= linhas && i < passos.length - 1) await andar(l, 0, 650 * q);
-        $("palco").classList.remove("anda");
-        if (minha !== vez) { r.passos = []; return false; }
-        desenharPrograma(i + 1, null, true);
-        await espera((p.tipo === "conta" ? p.mem.coluna === undefined || f.codigo[p.linha].includes("linha") ? 420 : 200 : 260) * q);
-        if (minha !== vez) { r.passos = []; return false; }
+
+    // ---------- Depurador ----------
+    // Os controles ficam logo abaixo da cena. Depois do resultado, eles servem para rever a execução.
+    const COMANDOS = [["inicio", "fast-backward", "Início"], ["voltar", "step-backward", "Voltar"], ["tocar", "pause", "Pausar"], ["avancar", "step-forward", "Avançar"], ["parar", "stop", "Parar"]];
+    const montarDepurador = () => `<div class="depurador" id="depurador" role="group" aria-label="Controles da execução" hidden>
+        <div class="comandos">${COMANDOS.map(([id, icone, nome]) => `<button type="button" data-fixo="1" data-comando="${id}" class="${id === "tocar" ? "principal" : ""}"><i class="fas fa-${icone}" aria-hidden="true"></i><span>${nome}</span></button>`).join("")}</div>
+        <div class="velocidades" role="group" aria-label="Velocidade">${[.5, 1, 2].map(v => `<button type="button" data-fixo="1" data-velocidade="${v}" aria-label="Velocidade ${String(v).replace(".", ",")}x">${String(v).replace(".", ",")}x</button>`).join("")}</div>
+        <div class="trilho"><input type="range" id="trilho" min="0" step="1" aria-label="Passo da execução"><output id="contador" for="trilho"></output></div></div>`;
+    function desenharDepurador() {
+      const d = $("depurador"), n = R().passos.length;
+      if (!d) return;
+      d.hidden = !n;
+      $("trilho").max = n; $("trilho").value = pos; $("trilho").style.setProperty("--feito", `${n ? pos / n * 100 : 0}%`);
+      $("contador").textContent = `passo ${pos} de ${n}`;
+      const b = c => d.querySelector(`[data-comando="${c}"]`), rotulo = (c, icone, nome) => { b(c).querySelector("i").className = `fas fa-${icone}`; b(c).querySelector("span").textContent = nome; };
+      b("inicio").disabled = b("voltar").disabled = !pos && !animando;
+      // No último passo de um teste, avançar mostra o resultado.
+      b("avancar").disabled = !ocupada && pos === n;
+      rotulo("avancar", ocupada && pos === n ? "check" : "step-forward", ocupada && pos === n ? "Concluir" : "Avançar");
+      rotulo("tocar", tocando ? "pause" : "play", tocando ? "Pausar" : !ocupada && pos === n ? "Rever" : "Seguir");
+      b("parar").disabled = !ocupada;
+      d.querySelectorAll("[data-velocidade]").forEach(x => x.setAttribute("aria-pressed", +x.dataset.velocidade === velocidade));
+    }
+    // O resultado, com marcas e comemoração, só aparece no último passo.
+    const noFim = () => R().pronto && pos === R().passos.length;
+    function cancelar() { vez++; tocando = rodando = animando = false; }
+    // Leva a tela direto ao passo n, sem animar.
+    function irPara(n) {
+      cancelar(); pos = n;
+      humor(!noFim() ? "" : R().ok ? "certa" : "errada");
+      pose(); desenharPrograma();
+    }
+    // Anima os passos. Com "sempre", segue até o fim. Sem, faz só o próximo.
+    async function reproduzir(sempre) {
+      const r = R();
+      if (!ocupada && pos === r.passos.length) irPara(0); else cancelar();
+      const minha = vez;
+      tocando = sempre; rodando = true;
+      do { animando = true; if (!await animar(minha)) return; } while (tocando && pos < r.passos.length);
+      rodando = false;
+      if (tocando && ocupada) { await espera(350); if (minha !== vez) return; if (tocando) return concluir(); }
+      tocando = false;
+      if (noFim()) irPara(pos); else desenharDepurador();
+    }
+    function comandar(c) {
+      const n = R().passos.length;
+      if (c === "tocar") {
+        // Pausar deixa a linha atual terminar. Seguir, antes disso, continua sem parar.
+        if (tocando || rodando) { tocando = !tocando; return desenharDepurador(); }
+        return ocupada && pos === n ? concluir() : reproduzir(true);
       }
-      await espera(350);
-      if (minha !== vez) { r.passos = []; return false; }
-      $("palco").classList.remove("ligada");
-      r.pronto = true; ocupada = false; travar(false);
-      return true;
+      if (c === "inicio") return irPara(0);
+      if (c === "voltar") return irPara(animando ? pos : Math.max(0, pos - 1));
+      if (c === "parar") return parar();
+      // Avançar no meio de uma linha termina essa linha e começa a próxima.
+      if (animando) irPara(pos + 1);
+      else if (ocupada && pos === n) return concluir();
+      if (pos < n) reproduzir(false);
+    }
+    // Parar desiste do teste: as peças voltam a ficar livres, e nenhum ponto é perdido.
+    function parar() {
+      cancelar(); ocupada = false; pos = 0;
+      R().passos = []; R().pronto = false;
+      $("palco").classList.remove("ligada"); humor(); pose(); desenhar();
+      $("testar")?.focus({ preventScroll: true });
+    }
+    function botoesExecucao() {
+      if ($("execucao")) $("execucao").innerHTML = `<button type="button" class="btn btn-primary" id="testar" ${ocupada ? "disabled" : ""}><i class="fas fa-play" aria-hidden="true"></i>Testar</button><button type="button" class="btn btn-secondary" id="passo" ${ocupada ? "disabled" : ""}>Linha por linha</button>`;
     }
     function travar(t) { document.querySelectorAll("#controles button, #missao .tecla").forEach(e => { if (!e.dataset.fixo) e.disabled = t; }); }
 
@@ -955,7 +1038,7 @@
 
     // Em tela larga as peças ficam na coluna da direita; no celular, logo abaixo do código.
     const largo = matchMedia("(min-width: 861px)");
-    largo.onchange = () => { if (!ocupada && S.fase < FASES.length) desenhar(); };
+    largo.onchange = () => { if (S.fase < FASES.length) { desenhar(); travar(ocupada); } };
     function desenharPecas() {
       const f = fase(), r = R();
       if (r.ok) return "";
@@ -968,7 +1051,7 @@
 
     function desenharControles() {
       const f = fase();
-      let h = `<div class="pedido ${f.desenho ? "com-desenho" : ""}"><p>${esc(f.pedido)}</p>${f.desenho ? desenhoPedido(f) : ""}</div>
+      let h = `${montarDepurador()}<div class="pedido ${f.desenho ? "com-desenho" : ""}"><p>${esc(f.pedido)}</p>${f.desenho ? desenhoPedido(f) : ""}</div>
         <ol class="valores" id="valores" aria-label="Variáveis"></ol>
         <ol class="codigo ${f.largas || f.longo ? "longo" : ""}" id="codigo" aria-label="Código em Visualg" tabindex="0"></ol>
         ${listaPassos()}`;
@@ -993,7 +1076,7 @@
       else h += `${r.dica ? "" : '<button type="button" class="btn btn-secondary" id="dica"><i class="fas fa-lightbulb" aria-hidden="true"></i>Dica (−10)</button>'}<button type="button" class="btn btn-secondary" id="refazer"><i class="fas fa-redo" aria-hidden="true"></i>Refazer desafio</button><button type="button" class="btn btn-secondary" id="proxima">${ultima ? "Ver resultado" : "Pular fase"}</button>`;
       $("missao").innerHTML = h + "</div>";
       botoesExecucao();
-      desenharPrograma(r.passos.length);
+      desenharPrograma();
     }
 
     function desenharFinal() {
@@ -1009,8 +1092,9 @@
 
     // ---------- Ações ----------
     function ir(i) {
-      vez++; ocupada = false; manual = false; soltarLinha();
-      S.fase = i; if (i < FASES.length) estacionar();
+      cancelar(); ocupada = false;
+      S.fase = i; pos = i < FASES.length ? R().passos.length : 0;
+      if (i < FASES.length) pose(0);
       $("palco").classList.remove("ligada", "anda"); humor();
       desenhar();
       if (i < FASES.length && R().ok) humor("certa");
@@ -1019,7 +1103,8 @@
       if (i === FASES.length && S.notas.every(Boolean)) { SONS.final(); confete(120); }
     }
 
-    async function testarRegra() {
+    const passosDe = (f, p) => executar(completar(f, p));
+    function testarRegra(devagar) {
       const f = fase(), r = R(), p = r.pecas;
       const falta = f.pecas.filter(([c]) => !p[c]).map(x => x[1]);
       if (falta.length) {
@@ -1027,9 +1112,18 @@
         r.msg = { tipo: "", texto: `Falta escolher: ${falta.join(", ")}.` };
         desenharMissao(); return verRetorno();
       }
-      r.msg = null; r.passos = []; r.pronto = false; desenharMissao();
-      const passos = executar(completar(f, p));
-      if (!await rodar(passos)) return;
+      r.msg = null; r.pronto = false; r.passos = passosDe(f, p);
+      cancelar(); pos = 0; ocupada = true; humor(); pose(); desenhar(); travar(true);
+      $("palco").classList.add("ligada");
+      $("palco").scrollIntoView({ block: "start" });
+      reproduzir(!devagar);
+      if (devagar) $("depurador").querySelector("[data-comando=avancar]").focus({ preventScroll: true });
+    }
+    // O programa chegou ao fim: compara o resultado com o pedido.
+    function concluir() {
+      const f = fase(), r = R(), p = r.pecas, passos = r.passos;
+      cancelar(); ocupada = false; r.pronto = true; pos = passos.length;
+      $("palco").classList.remove("ligada"); pose(600);
       const ficou = passos.at(-1).tela.filter(Boolean), mapa = mapaDe(f);
       if (ficou.join() === [...mapa, ...(f.escrito || [])].join()) return venceu();
       const medida = v => `${contar(v.length, "linha", "linhas")} de ${contar(v[0].length, "flor", "flores")}`;
@@ -1047,8 +1141,9 @@
 
     function escolher(chave, valor) {
       const r = R();
+      cancelar(); pos = 0;
       r.pecas[chave] = valor; r.passos = []; r.pronto = false; r.msg = null;
-      humor(); desenhar();
+      pose(); humor(); desenhar();
       document.querySelector(`[data-chave="${chave}"][data-peca="${CSS.escape(valor)}"]`).focus({ preventScroll: true });
     }
 
@@ -1066,14 +1161,16 @@
         S.rodada[S.fase] = r.ok ? nova() : { ...nova(), erros: r.erros, dica: r.dica };
         return ir(S.fase);
       }
-      if (b.id === "rapido") { rapido = !rapido; return botoesExecucao(); }
-      if (b.id === "linha") { soltarLinha(); return $("pausar")?.focus({ preventScroll: true }); }
-      if (b.id === "pausar") { manual = !manual; if (!manual) soltarLinha(); botoesExecucao(); return $("pausar").focus({ preventScroll: true }); }
+      if (d.comando) return comandar(d.comando);
+      if (d.velocidade) { velocidade = +d.velocidade; return desenharDepurador(); }
+      if (b.id === "dica") { R().dica = true; salvar(); desenharMissao(); return travar(ocupada); }
       if (ocupada) return;
-      if (b.id === "dica") { R().dica = true; salvar(); return desenharMissao(); }
-      if (b.id === "testar" || b.id === "passo") { manual = b.id === "passo"; return testarRegra(); }
+      if (b.id === "testar" || b.id === "passo") return testarRegra(b.id === "passo");
       if (d.peca) return escolher(d.chave, d.peca);
     });
+
+    // Arrastar a barra leva a qualquer passo da execução.
+    document.addEventListener("input", ev => { if (ev.target.id === "trilho") irPara(+ev.target.value); });
 
     $("dialogo").addEventListener("close", () => {
       if ($("dialogo").returnValue === "sim") { S = zerado(); ir(0); }
@@ -1081,7 +1178,9 @@
     });
 
     mostrarSom();
-    if (S.fase < FASES.length) estacionar();
+    // Refaz os passos dos testes já concluídos. Um teste interrompido volta ao começo.
+    S.rodada.forEach((r, i) => { r.passos = r.pronto ? passosDe(FASES[i], r.pecas) : []; });
+    if (S.fase < FASES.length) { pos = R().passos.length; pose(0); }
     desenhar();
     if (S.fase < FASES.length && R().ok) humor("certa");
   }
