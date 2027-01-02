@@ -1,0 +1,1090 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jardim em Linhas | Prof. Cristhiano Vasconcellos</title>
+  <meta name="description" content="Jogo sobre repetição dentro de repetição em Visualg: programe o mapa e veja o robô plantar o jardim." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+  <style>
+    :root {
+      --text: #0f172a;
+      --text-soft: #475569;
+      --text-muted: #64748b;
+      --border: rgba(15, 23, 42, 0.08);
+      --primary: #22c55e;
+      --primary-hover: #16a34a;
+      --primary-active: #15803d;
+      --danger: #b91c1c;
+      --star: #f59e0b;
+      --shadow-sm: 0 8px 24px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 18px 40px rgba(15, 23, 42, 0.08);
+      --radius-lg: 28px;
+      --radius-md: 20px;
+      --container: 1120px;
+      --transition: 220ms cubic-bezier(.2,.8,.2,1);
+    }
+
+    /* Sem ligaturas: o aluno precisa ver <- como se digita, e não uma seta. */
+    * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; font-variant-ligatures: none; }
+    [hidden] { display: none !important; }
+
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at top left, rgba(34, 197, 94, 0.08), transparent 24%),
+        radial-gradient(circle at 90% 20%, rgba(14, 165, 233, 0.08), transparent 20%),
+        linear-gradient(180deg, #fcfefe 0%, #f8fafc 30%, #f4f8fb 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
+      pointer-events: none;
+    }
+
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #0284c7; outline-offset: 3px; }
+    h1:focus, h2:focus { outline: none; }
+
+    .container {
+      width: min(var(--container), calc(100% - 32px));
+      margin: 0 auto;
+      padding-bottom: 40px;
+      position: relative;
+    }
+
+    /* Topo */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #fcfefe;
+    }
+    .topbar > div {
+      width: min(var(--container), calc(100% - 32px));
+      margin: 0 auto;
+      padding: 12px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .back-link {
+      margin-right: auto;
+      padding: 10px 0;
+      color: var(--text-soft);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .back-link:hover { color: var(--text); }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-soft);
+      font-weight: 700;
+    }
+    .chip b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .chip .fa-star { color: var(--star); }
+    .chip .fa-fire { color: #ea580c; }
+    button.chip:hover { border-color: rgba(34, 197, 94, .5); }
+
+    /* Título e mapa de fases */
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 14px 28px;
+      margin: 14px 0 18px;
+    }
+    h1, h2 {
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      text-wrap: balance;
+    }
+    h1 { font-size: clamp(2rem, 4vw, 2.8rem); }
+    .hero p { color: var(--text-soft); margin-top: 6px; }
+    .hero nav { flex: 0 0 auto; max-width: 100%; }
+    .mapa li { flex: none; }
+    .mapa { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+    .mapa button {
+      width: 52px;
+      height: 58px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: #fff;
+      box-shadow: var(--shadow-sm);
+      font-weight: 800;
+      line-height: 1.2;
+      transition: var(--transition);
+    }
+    .mapa button:hover { transform: translateY(-2px); }
+    .mapa small { display: block; font-size: 10px; letter-spacing: 1px; color: #cbd5e1; }
+    .mapa small i { font-style: normal; color: var(--star); }
+    .mapa .feita { background: #dcfce7; color: #14532d; }
+    .mapa .atual { border: 2px solid var(--primary-hover); }
+
+    /* Palco */
+    .jogo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .card {
+      background: rgba(255, 255, 255, .95);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 22px;
+    }
+    .palco { padding: 0; overflow: hidden; }
+    .palco svg { display: block; width: 100%; height: auto; }
+    .palco text { font-family: "Space Grotesk", "Inter", sans-serif; font-weight: 700; }
+    .controles { padding: 18px 22px 22px; }
+
+    #boca { d: path("M-13 0 Q0 6 13 0"); }
+    .certa #boca { d: path("M-15 -2 Q0 17 15 -2"); }
+    .errada #boca { d: path("M-13 5 Q0 -5 13 5"); }
+    .nova { transform-box: fill-box; transform-origin: 50% 100%; animation: surgir .35s backwards cubic-bezier(.2, 1.6, .4, 1); }
+    @keyframes surgir { from { transform: scale(0); } }
+    .modelo { margin-bottom: 4px; font-size: .92rem; opacity: .94; padding: 8px; }
+    .legenda { margin: 8px 0 4px; font-weight: 700; font-size: .92rem; color: var(--text-soft); }
+    #lampada { fill: #cbd5e1; }
+    .ligada #lampada { fill: #facc15; }
+    .certa #lampada { fill: #4ade80; }
+    .errada #lampada { fill: #f87171; }
+    .palco, .retorno { scroll-margin: 116px 0 20px; }
+    .palco .valor { font-family: "JetBrains Mono", monospace; }
+
+    .codigo {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 18px;
+      padding: 14px 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 1rem;
+      line-height: 1.5;
+      list-style: none;
+      overflow-x: auto;
+    }
+    .codigo li { padding: 3px 12px; border-radius: 10px; white-space: pre; border-left: 4px solid transparent; }
+    .codigo .agora { background: #14532d; border-left-color: #4ade80; color: #fff; }
+    .codigo .nada { color: #94a3b8; white-space: normal; }
+    .pedido {
+      position: relative;
+      margin-bottom: 14px;
+      padding: 12px 16px;
+      border-radius: 18px;
+      background: #fef9c3;
+      color: #422006;
+      font-weight: 600;
+    }
+    .pedido::before { content: ""; position: absolute; left: 13%; top: -11px; border: 12px solid transparent; border-top: 0; border-bottom-color: #fef9c3; }
+    .codigo .pulada { opacity: .45; text-decoration: line-through; }
+    .codigo.conta { margin-top: 10px; background: #14532d; }
+    .origem { margin-top: 10px; font-weight: 700; color: var(--text-soft); }
+    .origem + .codigo.conta { margin-top: 4px; }
+    .codigo.conta .falhou { background: #7f1d1d; border-left-color: #fca5a5; }
+    .lacuna { padding: 1px 9px; border: 2px dashed #4ade80; border-radius: 8px; color: #bbf7d0; }
+    .lacuna.cheia { border-style: solid; background: #166534; color: #fff; }
+    .grupos { display: flex; flex-wrap: wrap; gap: 0 26px; }
+    .grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+    .grupo > span { flex: 0 0 100%; margin-bottom: -2px; font-weight: 700; font-size: .92rem; color: var(--text-soft); }
+    .tecla { min-width: 48px; min-height: 48px; padding: 8px 14px; border: 1px solid #94a3b8; border-bottom-width: 4px; border-radius: 14px; background: #fff; font-weight: 800; white-space: nowrap; }
+    .tecla.sinal { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+    .tecla:hover:not(:disabled) { background: #f0fdf4; }
+    .tecla[aria-pressed="true"] { background: var(--primary-active); border-color: #14532d; color: #fff; }
+    .tecla:active:not(:disabled) { transform: translateY(2px); }
+    .tecla:disabled { opacity: .4; cursor: not-allowed; }
+    #controles .codigo li, .conta li { white-space: pre-wrap; overflow-wrap: anywhere; }
+    #controles .conta { font-size: .92rem; padding: 8px; }
+    #controles .conta li { padding: 2px 10px; }
+    #codigo { font-size: .95rem; padding: 10px 8px; }
+    #codigo li { padding: 1px 12px; }
+    /* As variáveis em quadros, para ler os valores no celular. */
+    .valores { display: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 10px; list-style: none; font-family: "JetBrains Mono", monospace; text-align: center; }
+    .valores li { padding: 4px 0; border: 2px solid #cbd5e1; border-radius: 12px; background: #f8fafc; }
+    .valores b { margin-left: 8px; font-size: 1.1rem; }
+    .codigo .declara { color: #94a3b8; }
+    /* Nas repetições, a execução rola sozinha e mostra as linhas mais novas. */
+    .laco .conta { max-height: 92px; overflow-y: auto; }
+    /* Enquanto o programa roda, o quadro PEDIDO basta. O balão some, e o código cabe na tela. */
+    .laco.ligada .pedido { display: none; } .laco.palco { scroll-margin-top: 84px; }
+    @media (max-width: 640px) { .laco.ligada .valores { display: grid; } }
+    @media (max-width: 480px) {
+      .grupo { gap: 6px; }
+      #controles .codigo { font-size: .92rem; }
+      .lacuna { padding: 1px 6px; } #controles .codigo.longo { font-size: .8rem; } #controles .longo li { padding-right: 2px; }
+      .tecla { min-width: 44px; padding: 8px 9px; }
+      .grupos { gap: 0 12px; } .duplas .grupo { flex: 1 1 calc(50% - 6px); }
+      #execucao { gap: 6px; } #execucao .btn { padding-inline: 12px; gap: 7px; font-size: .92rem; }
+    }
+
+    .junto { white-space: nowrap; }
+    .lugar { padding: 0 10px; border: 1.5px dashed #64748b; border-radius: 8px; color: #cbd5e1; font-size: .86em; }
+
+    .com-desenho { display: flex; align-items: center; justify-content: space-between; gap: 14px; } .desenho { flex: none; max-width: 52%; height: auto; }
+    .desenho .aberta, .certa .desenho .aberta { transform: none; animation: none; } .desenho .botao { opacity: 0; } .certa .desenho .flor { animation: none; }
+
+    /* Jardim. --t é o tempo de cada passo do robô. */
+    #jardineiro { transition: transform var(--t, 300ms) cubic-bezier(.45, .05, .4, 1); }
+    .anda #robo { animation: passinho .24s infinite alternate ease-in-out; }
+    .planta { transform-box: fill-box; transform-origin: 50% 100%; animation: brota .28s backwards cubic-bezier(.2, 1.6, .4, 1); }
+    .terra { transform-box: fill-box; transform-origin: 0 50%; animation: cava .3s backwards ease-out; }
+    .aberta { transform-box: fill-box; transform-origin: 50% 50%; transform: scale(0); }
+    .certa .aberta { transform: none; animation: abre .5s backwards cubic-bezier(.2, 1.6, .4, 1); animation-delay: var(--d, 0s); }
+    .certa .botao { opacity: 0; transition: opacity .2s var(--d, 0s); }
+    .certa .flor { animation: balanca 2.6s infinite alternate ease-in-out; transform-box: fill-box; transform-origin: 50% 100%; }
+    .certa #robo { animation: pulo .45s 4 alternate ease-out; }
+    .borboletas { opacity: 0; transition: opacity .8s .5s; } .certa .borboletas { opacity: 1; }
+    .voa { animation: voa 7s infinite alternate ease-in-out; } .voa:nth-child(2) { animation-duration: 9s; animation-direction: alternate-reverse; } .voa:nth-child(3) { animation-duration: 8s; }
+    .asa { transform-box: fill-box; transform-origin: 100% 50%; animation: asa .22s infinite alternate; } .asa.dir { transform-origin: 0 50%; }
+    .noite, .escuro #sol, .escuro .borboletas { display: none; } .escuro .noite { display: inline; }
+    .vaga { animation: vaga 6s infinite alternate ease-in-out; }
+    @keyframes vaga { 25% { opacity: .25; } 50% { transform: translate(14px, -12px); opacity: 1; } 75% { opacity: .35; } to { transform: translate(-10px, 8px); } }
+    .nuvens { animation: passa 160s infinite linear; }
+    .cursor { animation: pisca 1s infinite steps(2, jump-none); }
+    .falta { animation: pisca 1.2s 3 steps(2, jump-none); }
+    @keyframes passinho { to { transform: translateY(-3px) rotate(2deg); } }
+    @keyframes brota { from { transform: scale(0); } }
+    @keyframes cava { from { transform: scaleX(.1); opacity: 0; } }
+    @keyframes abre { from { transform: scale(0) rotate(-70deg); } }
+    @keyframes balanca { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+    @keyframes pulo { to { transform: translateY(-9px); } }
+    @keyframes voa { 30% { transform: translate(46px, -26px); } 65% { transform: translate(104px, 18px); } to { transform: translate(168px, -12px); } }
+    @keyframes asa { to { transform: scaleX(.35); } }
+    @keyframes passa { to { transform: translateX(640px); } }
+    @keyframes pisca { to { opacity: 0; } }
+    .mono { font-family: "JetBrains Mono", monospace; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 50px;
+      padding: 12px 22px;
+      border: 0;
+      border-radius: 999px;
+      font-weight: 800;
+      transition: var(--transition);
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #34d399); color: #052e16; box-shadow: 0 14px 28px rgba(34, 197, 94, .22); }
+    .btn-secondary { background: #fff; color: var(--text-soft); border: 1px solid #cbd5e1; }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn:disabled, .opcao:disabled { cursor: not-allowed; }
+    .btn:disabled { opacity: .55; box-shadow: none; }
+    .acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    .missao div:last-child.acoes { gap: 8px; } .missao div:last-child.acoes .btn { padding-inline: 15px; gap: 8px; font-size: .95rem; }
+
+    /* Missão */
+    .tag {
+      display: inline-block;
+      background: rgba(34, 197, 94, .1);
+      color: var(--primary-active);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: .9rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    h2 { font-size: 1.6rem; margin-bottom: 8px; }
+    .missao p { color: var(--text-soft); }
+    .rotulo { font-weight: 800; margin: 18px 0 8px; }
+    .testes { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+    .testes li {
+      background: #f1f5f9;
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 500;
+    }
+    .testes .vazio { font-family: inherit; color: var(--text-muted); }
+    .opcoes { display: grid; gap: 8px; }
+    .opcao {
+      width: 100%;
+      min-height: 48px;
+      text-align: left;
+      padding: 10px 16px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      font-weight: 600;
+      transition: var(--transition);
+    }
+    .opcao:hover:not(:disabled) { border-color: var(--primary-hover); background: #f0fdf4; }
+    .opcao.nao { color: var(--text-muted); background: #f8fafc; text-decoration: line-through; }
+    .opcao.sim, .opcao.marcada { background: #dcfce7; border-color: var(--primary-hover); color: #14532d; }
+    .tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tres .opcao { text-align: center; padding: 10px 2px; font-size: .92rem; }
+    .item {
+      text-align: center;
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700;
+      font-size: 1.35rem;
+      padding: 18px;
+      margin-bottom: 10px;
+      border-radius: var(--radius-md);
+      background: #f0fdf4;
+    }
+    .item small { display: block; font-family: "Inter", sans-serif; font-weight: 600; font-size: .9rem; color: var(--text-muted); }
+
+    .retorno { margin-top: 16px; padding: 14px 16px; border-radius: var(--radius-md); background: #f1f5f9; }
+    .retorno.bom { background: #dcfce7; color: #14532d; }
+    .retorno.ruim { background: #fee2e2; color: #7f1d1d; }
+    .missao .retorno p { color: inherit; }
+    .estrelas { font-size: 1.9rem; line-height: 1.2; color: #94a3b8; }
+    .estrelas i { font-style: normal; display: inline-block; color: var(--star); animation: pular .45s backwards cubic-bezier(.2, 1.6, .4, 1); }
+    .estrelas i:nth-child(2) { animation-delay: .15s; }
+    .estrelas i:nth-child(3) { animation-delay: .3s; }
+    @keyframes pular { from { transform: scale(0) rotate(-40deg); } }
+
+    /* Resultado */
+    .final { max-width: 780px; margin: 0 auto; text-align: center; padding: 32px 24px; }
+    .final > p { color: var(--text-soft); }
+    .numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+    .numeros div { background: #f0fdf4; border-radius: var(--radius-md); padding: 14px 6px; }
+    .numeros strong { display: block; font-family: "Space Grotesk", sans-serif; font-size: 1.9rem; line-height: 1.2; }
+    .lista { list-style: none; text-align: left; }
+    .lista li { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 11px 4px; border-top: 1px solid var(--border); }
+    .lista b { flex: 1 1 200px; }
+    .lista .fez { color: #b45309; }
+    .final .acoes { justify-content: center; }
+
+    dialog {
+      margin: auto;
+      width: min(430px, calc(100% - 32px));
+      border: 0;
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, .3);
+    }
+    dialog::backdrop { background: rgba(15, 23, 42, .5); }
+
+    .confete { position: fixed; z-index: 20; width: 10px; height: 14px; border-radius: 3px; pointer-events: none; }
+
+    @media (min-width: 861px) {
+      .palco { position: sticky; top: 84px; }
+      /* O nome do grupo fica ao lado das peças, para o teste caber na tela. */
+      .grupo { flex: 0 0 100%; flex-wrap: nowrap; margin-top: 10px; }
+      .grupo > span { flex: 0 0 150px; margin: 0; }
+      .duplas .grupo { flex: 0 1 calc(50% - 13px); flex-wrap: wrap; }
+      .largas .grupo { flex-wrap: wrap; }
+      .largas .grupo > span, .duplas .grupo > span { flex-basis: 100%; }
+    }
+    @media (max-width: 860px) {
+      .jogo { grid-template-columns: minmax(0, 1fr); }
+      .chip .extra { display: none; }
+    }
+    @media (max-width: 520px) {
+      .card:not(.palco) { padding: 18px; }
+      .controles { padding: 14px 16px 18px; }
+      .mapa { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: 100%; }
+      .mapa button { width: 100%; border-radius: 12px; }
+      .mapa small { letter-spacing: -1px; font-size: 8px; }
+      .laco.palco { scroll-margin-top: 104px; }
+      .topbar > div { gap: 4px; padding: 8px 0; }
+      .back-link { flex-basis: 100%; padding: 2px 0; }
+      .chip { padding: 6px 9px; gap: 5px; font-size: .88rem; }
+      .hero { margin-top: 8px; }
+      .hero nav { width: 100%; }
+      .hero p { font-size: .95rem; }
+      .tres { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <a class="back-link" href="objetos.html">← Voltar aos objetos</a>
+      <span class="chip" title="Pontos"><i class="fas fa-bolt" aria-hidden="true"></i><b id="pontos">0</b> pontos</span>
+      <span class="chip" title="Fases seguidas sem errar"><i class="fas fa-fire" aria-hidden="true"></i><b id="seq">0</b><span class="extra">seguidas</span></span>
+      <button class="chip" id="som" type="button"></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero">
+      <div>
+        <h1>Jardim em Linhas</h1>
+        <p>Programe o mapa do jardim e veja o robô plantar.</p>
+      </div>
+      <nav aria-label="Fases do jogo"><ol class="mapa" id="mapa"></ol></nav>
+    </div>
+
+    <div class="jogo" id="jogo">
+      <section class="card palco" id="palco" aria-label="Jardim">
+        <svg viewBox="0 0 640 346" role="img" id="cena">
+          <defs>
+            <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe0fd" /><stop offset=".34" stop-color="#f0f9ff" /></linearGradient>
+            <linearGradient id="grama" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a7dfa4" /><stop offset="1" stop-color="#7cc682" /></linearGradient>
+            <linearGradient id="solo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9714a" /><stop offset="1" stop-color="#7c4a2b" /></linearGradient>
+            <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ade80" /><stop offset="1" stop-color="#16a34a" /></linearGradient>
+          </defs>
+          <rect width="640" height="346" fill="url(#ceu)" />
+          <g id="sol" transform="translate(300 38)" fill="#fde047"><circle r="19" /><circle r="29" opacity=".25" /></g>
+          <g class="nuvens" fill="#fff"><g transform="translate(-640 0)"><path d="M214 52a12 12 0 0 1 22-9 16 16 0 0 1 29 4 10 10 0 0 1 0 20h-46a9 9 0 0 1-5-15z"/><path d="M560 88a9 9 0 0 1 17-6 12 12 0 0 1 22 3 8 8 0 0 1 0 15h-34a7 7 0 0 1-5-12z" opacity=".85"/></g><path d="M214 52a12 12 0 0 1 22-9 16 16 0 0 1 29 4 10 10 0 0 1 0 20h-46a9 9 0 0 1-5-15z"/><path d="M560 88a9 9 0 0 1 17-6 12 12 0 0 1 22 3 8 8 0 0 1 0 15h-34a7 7 0 0 1-5-12z" opacity=".85"/></g>
+          <path d="M0 92q80-40 170-18t170-14 150 6 150-10v60H0z" fill="#bfe3c9" /><path d="M0 104q110-26 220-10t220-6 200 6v30H0z" fill="#9adcae" />
+          <g transform="translate(196 62)"><path d="M0 14h34v26H0z" fill="#fff7ed"/><path d="M-5 16L17-2l22 18z" fill="#dc6b52"/><path d="M13 24h9v16h-9z" fill="#9a5b3c"/></g>
+          <rect y="112" width="640" height="234" fill="url(#grama)" />
+          <path d="M0 101h640M0 113h640" stroke="#e7c9a0" stroke-width="5"/><path d="M0 104h640M0 116h640" stroke="#b98a56" stroke-width="1.500"/><path d="M4 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M36 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M68 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M100 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M132 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M164 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M196 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M228 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M260 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M292 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M324 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M356 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M388 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M420 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M452 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M484 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M516 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M548 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M580 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/><path d="M612 124V96l6-6 6 6v28z" fill="#f3dcb8" stroke="#b98a56" stroke-width="1.300"/>
+          <g stroke="#4f9d5b" stroke-width="2" stroke-linecap="round" fill="none"><path d="M30 338l-3-7M30 338v-9M30 338l3-7"/><path d="M178 262l-3-7M178 262v-9M178 262l3-7"/><path d="M172 322l-3-7M172 322v-9M172 322l3-7"/><path d="M620 226l-3-7M620 226v-9M620 226l3-7"/><path d="M628 300l-3-7M628 300v-9M628 300l3-7"/><path d="M198 338l-3-7M198 338v-9M198 338l3-7"/><path d="M632 166l-3-7M632 166v-9M632 166l3-7"/><path d="M165 118l-3-7M165 118v-9M165 118l3-7"/></g>
+          <rect id="luz" y="112" width="640" height="234" fill="#f97316" opacity="0" />
+          <g class="noite"><rect width="640" height="346" fill="#0b1a44" opacity=".66" /><g fill="#fef9c3"><circle cx="182" cy="22" r="1.4"/><circle cx="206" cy="46" r="1"/><circle cx="232" cy="18" r="1.2"/><circle cx="262" cy="52" r="1.4"/><circle cx="290" cy="24" r="1"/><circle cx="330" cy="14" r="1.5"/><circle cx="348" cy="48" r="1"/><circle cx="352" cy="76" r="1.3"/><circle cx="394" cy="72" r="1"/><circle cx="440" cy="78" r="1.5"/><circle cx="492" cy="70" r="1"/><circle cx="540" cy="80" r="1.3"/><circle cx="596" cy="72" r="1.2"/><circle cx="178" cy="80" r="1"/></g><path d="M318 26a17 17 0 1 0 8 29 14 14 0 0 1-8-29z" transform="translate(-2 0)" fill="#fef3c7"/><path d="M209 86h9v16h-9z" fill="#fde047"/></g>
+          <g id="canteiros"></g>
+          <g id="plantas"></g>
+          <g id="jardineiro"><g id="tamanhoRobo"><ellipse cx="0" cy="0" rx="60" ry="9" fill="#14532d" opacity=".22" /><g id="robo"><g transform="translate(-318 -240)"><circle cx="290" cy="230" r="12" fill="#334155" /><circle cx="346" cy="230" r="12" fill="#334155" />
+            <path d="M370 176q22-2 24-24" fill="none" stroke="#15803d" stroke-width="10" stroke-linecap="round" />
+            
+            <rect x="262" y="88" width="112" height="140" rx="28" fill="url(#metal)" />
+            <path d="M274 112q2-15 18-15h42" fill="none" stroke="#bbf7d0" stroke-width="5" stroke-linecap="round" opacity=".8" />
+            <circle cx="298" cy="121" r="15" fill="#fff" /><circle cx="338" cy="121" r="15" fill="#fff" />
+            <circle cx="301" cy="123" r="7" fill="#0f172a" /><circle cx="341" cy="123" r="7" fill="#0f172a" />
+            <path id="boca" transform="translate(318 148)" d="M-13 0 Q0 6 13 0" fill="none" stroke="#052e16" stroke-width="5" stroke-linecap="round" />
+            <rect x="286" y="176" width="64" height="26" rx="8" fill="#14532d" /><circle cx="302" cy="189" r="4" fill="#4ade80" /><circle cx="318" cy="189" r="4" fill="#facc15" /><circle cx="334" cy="189" r="4" fill="#4ade80" />
+              <path d="M318 62V44" stroke="#166534" stroke-width="6" /><circle id="lampada" cx="318" cy="38" r="9" stroke="#166534" stroke-width="4" />
+              <path d="M280 92q2-38 38-38t38 38z" fill="#f2c866" stroke="#b7791f" stroke-width="3" /><path d="M281 84h74l2 10h-78z" fill="#dc2626" /><ellipse cx="318" cy="96" rx="78" ry="11" fill="#f6d585" stroke="#b7791f" stroke-width="3" /></g></g></g></g>
+          <g id="marcas"></g>
+          <g transform="translate(16 276)"><path d="M62 24q20-4 27-21" fill="none" stroke="#0369a1" stroke-width="8" stroke-linecap="round"/><path d="M82 1l15 5" stroke="#0369a1" stroke-width="7" stroke-linecap="round"/><path d="M22 20q-24-3-20 17 3 11 20 10" fill="none" stroke="#0369a1" stroke-width="6"/><path d="M21 12h40l6 44H15z" fill="#0ea5e9"/><path d="M26 18l-3 31" stroke="#bae6fd" stroke-width="5" stroke-linecap="round"/><ellipse cx="41" cy="12" rx="20" ry="5" fill="#075985"/></g>
+          <g transform="translate(138 334)"><path d="M0-20v-16" stroke="#15803d" stroke-width="4"/><path d="M0-26q-14-2-14-12 12 0 14 12zM0-29q14-2 14-12-12 0-14 12z" fill="#22c55e"/><path d="M-16-22h32l-5 23h-22z" fill="#ea7a4b"/><path d="M-19-27h38v8h-38z" fill="#c2552b"/></g>
+          <g class="noite"><g transform="translate(192 150)"><g class="vaga" style="animation-duration:5s"><circle r="7" fill="#fde047" opacity=".28"/><circle r="2.4" fill="#fef9c3"/></g></g><g transform="translate(250 138)"><g class="vaga" style="animation-duration:7s"><circle r="7" fill="#fde047" opacity=".28"/><circle r="2.4" fill="#fef9c3"/></g></g><g transform="translate(352 134)"><g class="vaga" style="animation-duration:6s"><circle r="7" fill="#fde047" opacity=".28"/><circle r="2.4" fill="#fef9c3"/></g></g><g transform="translate(470 140)"><g class="vaga" style="animation-duration:8s"><circle r="7" fill="#fde047" opacity=".28"/><circle r="2.4" fill="#fef9c3"/></g></g><g transform="translate(606 178)"><g class="vaga" style="animation-duration:5.5s"><circle r="7" fill="#fde047" opacity=".28"/><circle r="2.4" fill="#fef9c3"/></g></g><g transform="translate(600 262)"><g class="vaga" style="animation-duration:7.5s"><circle r="7" fill="#fde047" opacity=".28"/><circle r="2.4" fill="#fef9c3"/></g></g><g transform="translate(178 236)"><g class="vaga" style="animation-duration:6.5s"><circle r="7" fill="#fde047" opacity=".28"/><circle r="2.4" fill="#fef9c3"/></g></g><g transform="translate(618 324)"><g class="vaga" style="animation-duration:6s"><circle r="7" fill="#fde047" opacity=".28"/><circle r="2.4" fill="#fef9c3"/></g></g></g>
+          <g class="borboletas"><g transform="translate(230 150)"><g class="voa"><path class="asa" d="M0 0q-12-12-13-2 0 8 13 4zM0 3q-9 9-8 1z" fill="#fb7185"/><path class="asa dir" d="M0 0q12-12 13-2 0 8-13 4zM0 3q9 9 8 1z" fill="#fda4af"/><path d="M0-3v9" stroke="#422006" stroke-width="2" stroke-linecap="round"/></g></g><g transform="translate(400 128)"><g class="voa"><path class="asa" d="M0 0q-12-12-13-2 0 8 13 4zM0 3q-9 9-8 1z" fill="#a78bfa"/><path class="asa dir" d="M0 0q12-12 13-2 0 8-13 4zM0 3q9 9 8 1z" fill="#c4b5fd"/><path d="M0-3v9" stroke="#422006" stroke-width="2" stroke-linecap="round"/></g></g><g transform="translate(330 290)"><g class="voa"><path class="asa" d="M0 0q-12-12-13-2 0 8 13 4zM0 3q-9 9-8 1z" fill="#fb923c"/><path class="asa dir" d="M0 0q12-12 13-2 0 8-13 4zM0 3q9 9 8 1z" fill="#fdba74"/><path d="M0-3v9" stroke="#422006" stroke-width="2" stroke-linecap="round"/></g></g></g>
+          <g id="painel"></g>
+          <path d="M34 0v10M136 0v10" stroke="#334155" stroke-width="4" /><rect x="8" y="8" width="154" height="78" rx="12" fill="#334155" /><rect x="15" y="15" width="140" height="64" rx="7" fill="#0f172a" />
+          <text x="25" y="32" font-size="12" fill="#94a3b8">PEDIDO</text><g id="quadro"></g>
+          <path d="M66 258h38v10H66z" fill="#64748b" /><rect x="8" y="98" width="154" height="162" rx="12" fill="#1e293b" /><rect x="15" y="105" width="140" height="148" rx="7" fill="#052e16" />
+          <text x="25" y="122" font-size="12" fill="#86efac">TELA</text><g id="tela"></g>
+        </svg>
+        <div class="controles" id="controles"></div>
+      </section>
+      <section class="card missao" id="missao"></section>
+    </div>
+    <section class="card final" id="final" hidden></section>
+  </main>
+
+  <dialog id="dialogo" aria-labelledby="dialogoTitulo">
+    <h2 id="dialogoTitulo">Começar com novo jogador?</h2>
+    <p>Os pontos e as estrelas guardados neste navegador serão apagados.</p>
+    <form method="dialog" class="acoes">
+      <button class="btn btn-secondary" value="nao">Cancelar</button>
+      <button class="btn btn-primary" value="sim">Começar do zero</button>
+    </form>
+  </dialog>
+
+  <script>
+  {
+    // ---------- Fases ----------
+    // "alvo" diz quantas flores cada linha deve ter, e "campo" é o espaço do jardim: linhas e flores por linha.
+    // As lacunas do código ficam entre chaves. "quase" explica o primeiro engano encontrado nas peças.
+    const FASES = [
+      {
+        titulo: "Um canteiro", assunto: "Repetir na mesma linha", vars: ["coluna"], campo: [1, 6], alvo: [5],
+        pedido: "Plante 5 flores em uma linha só.", quadro: ["1 linha", "5 flores"],
+        texto: "O programa escreve o mapa do jardim na tela. O robô lê o mapa e planta uma flor para cada *.",
+        aviso: "O escreva não muda de linha. Cada * sai ao lado do anterior.",
+        codigo: ["para coluna de 1 ate {a} faca", '   escreva("*")', "fimpara"],
+        pecas: [["a", "coluna termina em", ["4", "5", "6"]]],
+        quase: [[p => p.a === "4", "A variável coluna parou em 4. Faltou uma volta."],
+                [() => true, "A variável coluna foi até 6. O programa deu uma volta a mais."]],
+        dica: "Cada volta escreve um *. De 1 até quanto são 5 voltas?",
+        fim: "A variável coluna valeu 1, 2, 3, 4 e 5. Foram 5 voltas, e cada uma escreveu um *."
+      },
+      {
+        titulo: "Mais canteiros", assunto: "Um para dentro do outro", vars: ["linha", "coluna"], campo: [5, 5], alvo: [5, 5, 5],
+        pedido: "Plante 3 linhas, com 5 flores em cada uma.", quadro: ["3 linhas", "5 por linha"],
+        texto: "O para de dentro escreve uma linha inteira de flores. O para de fora repete esse trabalho todo.",
+        aviso: 'O escreval("") não escreve nenhum *. Ele só passa para a linha de baixo da tela.',
+        codigo: ["para linha de 1 ate {a} faca", "   para coluna de 1 ate 5 faca", '      escreva("*")', "   fimpara", '   escreval("")', "fimpara"],
+        pecas: [["a", "linha termina em", ["1", "3", "5"]]],
+        quase: [[p => p.a === "5", "O 5 é a quantidade de flores em cada linha, e o para de dentro já cuida disso."],
+                [() => true, "O para de fora deu uma volta só, e cada volta dele faz uma linha."]],
+        dica: "O para de fora dá uma volta para cada linha de flores.",
+        fim: "Para cada valor de linha, a variável coluna foi de 1 a 5. Foram 3 linhas de 5 flores: 15 flores."
+      },
+      {
+        titulo: "Na medida", assunto: "Linhas e colunas", vars: ["linha", "coluna"], campo: [6, 6], alvo: [6, 6, 6, 6],
+        pedido: "Plante 6 flores em cada uma das 4 linhas.", quadro: ["4 linhas", "6 por linha"],
+        texto: "Agora as duas medidas são com você. Repare no painel: coluna muda a cada flor, e linha só muda quando uma fileira termina.",
+        aviso: "Trocar as medidas muda o formato do jardim, mesmo que o total de flores seja igual.",
+        codigo: ["para linha de 1 ate {a} faca", "   para coluna de 1 ate {b} faca", '      escreva("*")', "   fimpara", '   escreval("")', "fimpara"],
+        pecas: [["a", "linha termina em", ["4", "6"]], ["b", "coluna termina em", ["4", "6"]]],
+        quase: [[p => p.a === "6" && p.b === "4", "As medidas estão trocadas. O para de fora cuida das linhas, e o de dentro, das flores de cada linha."],
+                [p => p.a === "6", "O para de fora deu 6 voltas, e cada volta dele faz uma linha."],
+                [() => true, "O para de dentro parou em 4, e é ele que escreve as flores de cada linha."]],
+        dica: "Quantas linhas o jardim tem? Esse número vai no para de fora.",
+        fim: "O para de fora deu 4 voltas. Em cada uma, o de dentro deu 6. No total, são 4 x 6 = 24 flores."
+      },
+      {
+        titulo: "Hora de descer", assunto: "O lugar do escreval", vars: ["linha", "coluna"], campo: [6, 6], alvo: [3, 3], hora: "tarde",
+        pedido: "Plante 2 linhas, com 3 flores em cada uma.", quadro: ["2 linhas", "3 por linha"],
+        texto: 'As medidas já estão certas. Falta colocar o escreval(""), que passa para a linha de baixo. Escolha um dos três lugares marcados no código.',
+        aviso: "O lugar da instrução decide quantas vezes ela é executada.",
+        lugar: 'escreval("")',
+        codigo: ["para linha de 1 ate 2 faca", "   para coluna de 1 ate 3 faca", '      escreva("*")', "      {1}", "   fimpara", "   {2}", "fimpara", "{3}"],
+        pecas: [["a", "escreval no lugar", ["1", "2", "3"]]],
+        quase: [[p => p.a === "1", "No lugar 1, a tela muda de linha depois de cada flor."],
+                [() => true, "No lugar 3, a tela só muda de linha quando os dois para já terminaram."]],
+        dica: "A tela deve mudar de linha depois que a fileira inteira foi escrita, e antes de a próxima começar.",
+        fim: "No lugar 2, o escreval espera o para de dentro terminar a fileira. Ele foi executado uma vez para cada valor de linha."
+      },
+      {
+        titulo: "Quantas mudas?", assunto: "Contar nos dois para", vars: ["linha", "coluna", "total"], campo: [4, 5], alvo: [5, 5, 5, 5], escrito: ["Mudas: 20"], hora: "tarde",
+        pedido: "Conte as mudas do jardim e escreva o total na tela.", quadro: ["4 linhas de 5", "e o total"],
+        texto: "O jardim já sai certo. A variável total começa em 0 e deve ganhar 1 para cada muda plantada. Onde fica a conta?",
+        aviso: "Acompanhe a variável total no painel. Ela só muda quando o programa passa pela linha da conta.",
+        lugar: "total <- total + 1",
+        codigo: ["total <- 0", "para linha de 1 ate 4 faca", "   para coluna de 1 ate 5 faca", '      escreva("*")', "      {1}", "   fimpara", '   escreval("")', "   {2}", "fimpara", "{3}", 'escreva("Mudas:", total)'],
+        pecas: [["a", "a conta no lugar", ["1", "2", "3"]]],
+        quase: [[p => p.a === "2", "No lugar 2, a conta é feita uma vez por linha. O programa contou as linhas."],
+                [() => true, "No lugar 3, a conta é feita uma vez só, depois que os dois para terminaram."]],
+        dica: "Cada * é uma muda. A conta precisa acontecer toda vez que um * é escrito.",
+        fim: "A conta ficou junto do escreva, no para de dentro. São 4 linhas com 5 voltas em cada uma, e total chegou a 20."
+      },
+      {
+        titulo: "Fileira de tulipas", assunto: "Uma condição na coluna", vars: ["linha", "coluna"], campo: [3, 5], mapa: ["**T**", "**T**", "**T**"], hora: "tarde",
+        pedido: "Em cada linha, a 3ª flor deve ser uma tulipa.", quadro: ["3 linhas de 5", "T na 3ª flor"],
+        texto: "Agora o mapa tem dois sinais: * é margarida e T é tulipa. O se escolhe qual deles escrever em cada volta.",
+        aviso: "A variável linha diz em qual fileira o programa está. A variável coluna diz em qual flor da fileira.",
+        codigo: ["para linha de 1 ate 3 faca", "   para coluna de 1 ate 5 faca", "      se {a} = {b} entao", '         escreva("T")', "      senao", '         escreva("*")', "      fimse", "   fimpara", '   escreval("")', "fimpara"],
+        pecas: [["a", "o se olha para", ["linha", "coluna"]], ["b", "e compara com", ["3", "5"]]],
+        quase: [[p => p.a === "linha" && p.b === "3", "A condição linha = 3 vale para a terceira fileira inteira."],
+                [p => p.a === "linha", "A variável linha vai só até 3. A condição linha = 5 nunca é verdadeira."],
+                [() => true, "A condição coluna = 5 vale para a última flor de cada linha."]],
+        dica: "A 3ª flor fica na mesma posição em todas as linhas. Qual variável conta as flores dentro da linha?",
+        fim: "A variável coluna valeu 3 uma vez em cada linha. Por isso cada fileira ganhou uma tulipa, sempre na mesma posição."
+      },
+      {
+        titulo: "De canto a canto", assunto: "Comparar linha e coluna", vars: ["linha", "coluna"], campo: [4, 4], mapa: ["T***", "*T**", "**T*", "***T"], hora: "entardecer", largas: true,
+        pedido: "Plante tulipas na diagonal, como no desenho.", desenho: true, quadro: ["4 linhas de 4", "T na diagonal"],
+        texto: "A diagonal começa à esquerda, na linha 1 e coluna 1. A cada linha, a tulipa anda uma coluna para a direita, até chegar à linha 4 e coluna 4.",
+        aviso: "O se pode comparar duas variáveis, e não só uma variável com um número.",
+        codigo: ["para linha de 1 ate 4 faca", "   para coluna de 1 ate 4 faca", "      se {a} entao", '         escreva("T")', "      senao", '         escreva("*")', "      fimse", "   fimpara", '   escreval("")', "fimpara"],
+        pecas: [["a", "condição do se", ["linha = 4", "linha + coluna = 5", "linha = coluna"]]],
+        quase: [[p => p.a === "linha = 4", "A condição linha = 4 vale para a última fileira inteira."],
+                [() => true, "A soma dá 5 na linha 1 com a coluna 4, depois na linha 2 com a coluna 3. Essa é a outra diagonal."]],
+        dica: "Veja os valores onde há tulipa: linha 1 e coluna 1, linha 2 e coluna 2. O que eles têm em comum?",
+        fim: "As duas variáveis tiveram o mesmo valor quatro vezes: 1 e 1, 2 e 2, 3 e 3, 4 e 4. Ali nasceram as tulipas."
+      },
+      {
+        titulo: "Jardim em escada", assunto: "O limite que muda", vars: ["linha", "coluna"], campo: [5, 5], alvo: [1, 2, 3, 4, 5], hora: "entardecer", longo: true,
+        pedido: "Faça uma escada: cada linha tem uma flor a mais que a de cima.", desenho: true, quadro: ["5 linhas", "de 1 a 5"],
+        texto: "Até aqui, todas as fileiras tinham o mesmo tamanho. Agora o para de dentro precisa dar um número de voltas diferente em cada linha.",
+        aviso: "O limite do para pode ser uma variável. Vale o valor que ela tem naquele momento.",
+        codigo: ["para linha de 1 ate 5 faca", "   para coluna de 1 ate {a} faca", '      escreva("*")', "   fimpara", '   escreval("")', "fimpara"],
+        pecas: [["a", "coluna termina em", ["1", "5", "linha"]]],
+        quase: [[p => p.a === "1", "Com limite 1, o para de dentro dá uma volta só em todas as linhas."],
+                [() => true, "Com limite 5, o para de dentro dá 5 voltas em todas as linhas."]],
+        dica: "Veja no desenho: a linha 2 tem 2 flores, e a linha 3 tem 3. Quem guarda esse número no programa?",
+        fim: "O limite acompanhou a variável linha. Quando linha valia 1, saiu 1 flor. Quando linha valia 5, saíram 5."
+      },
+      {
+        titulo: "Escada ao contrário", assunto: "Contar para trás", vars: ["linha", "coluna"], campo: [5, 5], alvo: [5, 4, 3, 2, 1], hora: "noite", largas: true,
+        pedido: "Vire a escada: 5 flores na primeira fileira e 1 na última.", desenho: true, quadro: ["5 linhas", "de 5 a 1"],
+        texto: "O para de dentro continua usando linha como limite. Para a escada virar, a variável linha precisa começar em 5 e diminuir.",
+        aviso: "Sem passo, o para sempre soma 1. Com passo -1, ele tira 1 a cada volta.",
+        codigo: ["para linha de {a} faca", "   para coluna de 1 ate linha faca", '      escreva("*")', "   fimpara", '   escreval("")', "fimpara"],
+        pecas: [["a", "linha vai de", ["1 ate 5", "5 ate 1", "5 ate 1 passo -1"]]],
+        quase: [[p => p.a === "1 ate 5", "A variável linha começou em 1 e foi aumentando. Essa é a escada da fase anterior."],
+                [() => true, "Sem passo, o para só conta para cima. Como 5 já é maior que 1, ele não deu nenhuma volta."]],
+        dica: "São duas coisas: começar em 5 e avisar ao para que ele deve contar para trás.",
+        fim: "Com passo -1, a variável linha valeu 5, 4, 3, 2 e 1. Cada valor virou o tamanho de uma fileira."
+      },
+      {
+        titulo: "Cerca viva", assunto: "Juntar condições", vars: ["linha", "coluna"], campo: [4, 5], mapa: ["*****", "*   *", "*   *", "*****"], hora: "noite", longo: true,
+        pedido: "Plante só na borda do jardim, como no desenho.", desenho: true, quadro: ["4 linhas de 5", "só na borda"],
+        texto: "O programa passa por todas as posições. Na borda ele escreve *, e no meio escreve um espaço, que deixa a terra vazia.",
+        aviso: "Com ou, basta uma condição ser verdadeira. Com e, todas precisam ser verdadeiras ao mesmo tempo.",
+        codigo: ["para linha de 1 ate 4 faca", "   para coluna de 1 ate 5 faca", "      se (linha = 1) {a} (linha = {b}) {a} (coluna = 1) {a} (coluna = {c}) entao", '         escreva("*")', "      senao", '         escreva(" ")', "      fimse", "   fimpara", '   escreval("")', "fimpara"],
+        pecas: [["a", "entre as condições", ["e", "ou"]], ["b", "última linha", ["4", "5"]], ["c", "última coluna", ["4", "5"]]],
+        quase: [[p => p.a === "e", "Com e, as quatro condições precisam valer juntas. Nenhuma posição fica em duas linhas ao mesmo tempo."],
+                [p => p.b === "5", "O jardim tem 4 linhas. A condição linha = 5 nunca é verdadeira, e a borda de baixo ficou aberta."],
+                [() => true, "Cada linha tem 5 posições. A última coluna é a 5, e não a 4."]],
+        dica: "Uma flor da borda está na primeira linha, ou na última linha, ou na primeira coluna, ou na última coluna.",
+        fim: "Bastava uma das quatro condições para nascer uma flor. No meio, nenhuma era verdadeira, e a terra ficou vazia."
+      }
+    ];
+    // O mapa pedido, uma linha de texto por fileira.
+    const mapaDe = f => f.mapa || f.alvo.map(n => "*".repeat(n));
+    // Só as linhas de sinais viram canteiro. Um texto como "Mudas: 20" fica apenas na tela.
+    const plantio = t => /^[*T ]+$/.test(t || "") ? t : "";
+
+    // ---------- Estado ----------
+    const $ = id => document.getElementById(id);
+    const CHAVE = "trilha_jardim_linhas_v1", CHAVE_SOM = "trilha_som";
+    const semMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ler = c => { try { return localStorage.getItem(c); } catch { return null; } };
+    const gravar = (c, v) => { try { localStorage.setItem(c, v); } catch { /* segue sem guardar */ } };
+
+    const nova = () => ({ pecas: {}, erros: 0, erradas: [], dica: false, ok: false, passos: [], pronto: false, msg: null, ganho: null });
+    const zerado = () => ({ fase: 0, seq: 0, melhor: 0, notas: FASES.map(() => null), rodada: FASES.map(nova) });
+    let S;
+    try { S = JSON.parse(ler(CHAVE)); } catch { S = null; }
+    // Quem jogou a versão com menos fases continua de onde parou.
+    if (S?.rodada?.length < FASES.length && S.notas?.length === S.rodada.length) while (S.rodada.length < FASES.length) { S.rodada.push(nova()); S.notas.push(null); }
+    if (!S || S.rodada?.length !== FASES.length || S.notas?.length !== FASES.length || !(S.fase >= 0 && S.fase <= FASES.length)) S = zerado();
+    let som = ler(CHAVE_SOM) !== "nao";
+    let manual = false, rapido = false, liberar = null;   // manual: uma linha por vez. liberar: solta a próxima linha
+    let ocupada = false;   // o programa está sendo executado passo a passo
+    let vez = 0;           // muda ao trocar de fase e cancela animações antigas
+
+    const salvar = () => gravar(CHAVE, JSON.stringify(S));
+    const fase = () => FASES[S.fase];
+    const R = () => S.rodada[S.fase];
+    const espera = ms => new Promise(r => setTimeout(r, semMovimento ? 0 : rapido ? ms / 2 : ms));
+    const pontos = () => S.notas.reduce((t, n) => t + (n?.pontos || 0), 0);
+    const estrelas = () => S.notas.reduce((t, n) => t + (n?.estrelas || 0), 0);
+    const desenhaEstrelas = n => "<i>★</i>".repeat(n) + "☆".repeat(3 - n);
+
+    // ---------- Som (gerado no navegador, sem arquivos) ----------
+    let audio;
+    function tocar(notas, tipo = "sine", volume = .12) {
+      if (!som) return;
+      try {
+        audio ??= new (window.AudioContext || window.webkitAudioContext)();
+        audio.resume();
+        notas.forEach(([freq, inicio, dur]) => {
+          const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + inicio;
+          o.type = tipo; o.frequency.value = freq;
+          g.gain.setValueAtTime(volume, t);
+          g.gain.exponentialRampToValueAtTime(.001, t + dur);
+          o.connect(g).connect(audio.destination);
+          o.start(t); o.stop(t + dur);
+        });
+      } catch { /* sem áudio, o jogo continua */ }
+    }
+    const SONS = {
+      certo: () => tocar([[523, 0, .16], [659, .1, .16], [784, .2, .16], [1047, .3, .35]]),
+      erro: () => tocar([[220, 0, .16], [165, .14, .26]], "triangle", .16),
+      final: () => tocar([[523, 0, .18], [659, .13, .18], [784, .26, .18], [1047, .39, .3], [784, .6, .15], [1047, .74, .6]])
+    };
+    function mostrarSom() {
+      $("som").innerHTML = `<i class="fas fa-volume-${som ? "up" : "mute"}" aria-hidden="true"></i>Som ${som ? "ligado" : "desligado"}`;
+      $("som").setAttribute("aria-pressed", som);
+    }
+    $("som").onclick = () => { som = !som; gravar(CHAVE_SOM, som ? "sim" : "nao"); mostrarSom(); };
+
+    // ---------- Programa ----------
+    const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    // Troca cada lacuna pela peça escolhida.
+    // Nas fases de lugar, a instrução entra só no lugar escolhido, e os outros ficam vazios.
+    const completar = (f, p) => f.codigo.map(l => l.replace(/\{(\w)\}/g, (_, c) => f.lugar ? p.a === c ? f.lugar : "" : p[c]));
+
+    // Um número escrito no código ou o valor de uma variável.
+    const avaliar = (t, e) => /^-?\d+$/.test(t) ? +t : e.mem[t];
+    const somar = (t, e) => t.split(" + ").reduce((s, x) => s + avaliar(x, e), 0);
+    // Mostra de onde vem cada número: "linha (2) + coluna (3)".
+    const abrir = (t, e) => t.replace(/[a-z]+/g, n => `${n} (${e.mem[n]})`);
+
+    // Executa o código e devolve um passo por linha executada: o que mudou, a tela e as variáveis naquele momento.
+    // "nomes" guarda os valores de linha que escreveram em cada fileira.
+    function executar(linhas) {
+      const e = { mem: {}, tela: [""], nomes: [] }, registro = [], passos = [];
+      const passo = (linha, tipo, texto) => { registro.push(texto); passos.push({ linha, tipo, mem: { ...e.mem }, tela: [...e.tela], nomes: [...e.nomes], registro: [...registro] }); };
+      const fecha = n => { let nivel = 0; for (;; n++) { const l = linhas[n].trim(); if (l.startsWith("para ")) nivel++; if (l === "fimpara" && !--nivel) return n; } };
+      const nomear = () => { const i = e.tela.length - 1, v = e.mem.linha, ja = e.nomes[i] || []; if (v !== undefined && !ja.includes(v)) e.nomes[i] = [...ja, v]; };
+      const bloco = (de, ate) => {
+        for (let n = de; n < ate; n++) {
+          const l = linhas[n].trim();
+          let m;
+          if (!l) continue;
+          if (m = l.match(/^se (.+) entao$/)) {
+            const achar = x => linhas.findIndex((y, i) => i > n && y.trim() === x), senao = achar("senao"), fim = achar("fimse");
+            const comE = m[1].includes(" e "), partes = m[1].split(/ ou | e /).map(c => c.replace(/[()]/g, ""));
+            const certa = c => { const [a, b] = c.split(" = "); return somar(a, e) === somar(b, e); };
+            const vale = comE ? partes.every(certa) : partes.some(certa);
+            // Com várias condições, mostra só a que decidiu.
+            const decisiva = partes.find(c => certa(c) !== comE);
+            passo(n, "testa", partes.length === 1 ? `${abrir(partes[0], e)}? ${vale ? "sim" : "não"}`
+              : decisiva ? `${abrir(decisiva, e)}? ${vale ? "sim. Com ou, basta uma" : "não. Com e, basta uma falsa"}`
+              : `linha (${e.mem.linha}) e coluna (${e.mem.coluna}): ${vale ? "todas verdadeiras" : "nenhuma condição verdadeira"}`);
+            if (vale) bloco(n + 1, senao); else bloco(senao + 1, fim);
+            n = fim;
+          } else if (m = l.match(/^(\w+) <- (.+)$/)) {
+            const conta = abrir(m[2], e), v = somar(m[2], e);
+            e.mem[m[1]] = v;
+            passo(n, "soma", conta === m[2] ? `${m[1]} recebe ${v}` : `${m[1]} recebe ${conta} = ${v}`);
+          } else if (m = l.match(/^escreva\("(.+)", (\w+)\)$/)) {
+            e.tela[e.tela.length - 1] += `${m[1]} ${e.mem[m[2]]}`;
+            passo(n, "mostra", `escreve ${m[1]} e o valor de ${m[2]} (${e.mem[m[2]]})`);
+          } else if (m = l.match(/^para (\w+) de (.+) ate (.+?)(?: passo (-?\d+))? faca$/)) {
+            const fim = fecha(n), nome = m[1], inicio = avaliar(m[2], e), ultimo = avaliar(m[3], e), salto = +(m[4] || 1), volta = nome in e.mem;
+            for (let v = inicio; salto > 0 ? v <= ultimo : v >= ultimo; v += salto) {
+              e.mem[nome] = v;
+              if (nome === "linha") nomear();
+              passo(n, "conta", volta && v === inicio ? `${nome} recomeça e recebe ${v}` : `${nome} recebe ${v}`);
+              bloco(n + 1, fim);
+            }
+            if (salto > 0 ? inicio > ultimo : inicio < ultimo) passo(n, "pula", `${inicio} já passou de ${ultimo}: o para não dá nenhuma volta`);
+            n = fim;
+          } else if (l.startsWith("escreval")) {
+            e.tela.push("");
+            passo(n, "desce", "a tela passa para a linha de baixo");
+          } else {
+            const sinal = l.match(/"(.)"/)[1];
+            e.tela[e.tela.length - 1] += sinal;
+            nomear();
+            passo(n, "escreve", `escreve ${sinal === " " ? "um espaço" : sinal} na tela`);
+          }
+        }
+      };
+      bloco(0, linhas.length);
+      return passos;
+    }
+
+    // ---------- Jardim ----------
+    const CORES = [["#fb7185", "#fde047"], ["#a78bfa", "#fef08a"], ["#fb923c", "#7c2d12"], ["#f472b6", "#fef9c3"], ["#60a5fa", "#fef08a"], ["#ef4444", "#fde047"]];
+    // Medidas do jardim. Com menos linhas, as flores e o robô ficam maiores.
+    function medidas(f = fase()) {
+      const [linhas, colunas] = f.campo, dx = Math.min(66, 348 / colunas), dy = linhas > 1 ? Math.min(46, 178 / (linhas - 1)) : 0;
+      const k = Math.min(dx / 58, linhas > 1 ? dy / 35.6 : 1.3), y1 = linhas > 1 ? 326 - dy * (linhas - 1) : 246;
+      return { linhas, colunas, dx, k, X: c => 284 + (c - 1) * dx, Y: l => y1 + (l - 1) * dy };
+    }
+    // Flor com o pé no ponto 0,0. Nasce em botão e abre quando o pedido está certo.
+    function flor([cor, miolo], atraso) {
+      return `<g class="flor" style="--d:${atraso}s"><path d="M0 0v-17" stroke="#15803d" stroke-width="3" stroke-linecap="round"/><path d="M0-4q-9 0-10-8 9 0 10 8zM0-6q9 0 10-8-9 0-10 8z" fill="#22c55e"/>
+        <g class="botao"><path d="M-6-18q-1-10 6-14 7 4 6 14-6 5-12 0z" fill="${cor}"/><path d="M-6.500-17q6.500 6 13 0l-2-4q-4.500 3-9 0z" fill="#15803d"/></g>
+        <g class="aberta">${[0, 60, 120, 180, 240, 300].map(g => `<ellipse cx="0" cy="-30" rx="4.800" ry="6.500" fill="${cor}" stroke="#fff" stroke-width=".7" transform="rotate(${g} 0 -23)"/>`).join("")}<circle cy="-23" r="4.600" fill="${miolo}"/></g></g>`;
+    }
+    // Nos mapas com tulipas, as outras flores são margaridas, para as tulipas se destacarem.
+    const comTulipa = f => mapaDe(f).join("").includes("T");
+    const MARGARIDA = ["#fff", "#fbbf24"];
+    function tulipa(atraso) {
+      return `<g class="flor" style="--d:${atraso}s"><path d="M0 0v-19" stroke="#15803d" stroke-width="3" stroke-linecap="round"/><path d="M-1 0q-10-4-9-16 8 5 9 16zM1 0q10-4 9-16-8 5-9 16z" fill="#16a34a"/>
+        <g class="botao"><path d="M-6-20q-2-10 6-16 8 6 6 16-6 5-12 0z" fill="#e11d48"/><path d="M0-36q-4 8 0 18" fill="none" stroke="#9f1239" stroke-width="1.200"/></g>
+        <g class="aberta"><path d="M-10-35q4 1 5 5 1-6 5-8 4 2 5 8 1-4 5-5 3 19-10 19t-10-19z" fill="#e11d48" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/><path d="M0-38q-5 9 0 20 5-11 0-20z" fill="#fb7185"/></g></g>`;
+    }
+    // A hora do dia muda com as fases: céu, sol e luz na grama.
+    const HORAS = { manha: ["#bfe0fd", "#f0f9ff", 300, 38, "#fde047", 0], tarde: ["#7cc4fb", "#fef6d8", 205, 34, "#facc15", .07], entardecer: ["#f49a7a", "#fde3a7", 262, 74, "#fb923c", .2], noite: ["#bfe0fd", "#f0f9ff", 300, 38, "#fde047", 0] };
+    function pintarHora() {
+      const [alto, baixo, x, y, sol, luz] = HORAS[fase().hora || "manha"], [a, b] = $("ceu").children;
+      a.setAttribute("stop-color", alto); b.setAttribute("stop-color", baixo);
+      $("sol").setAttribute("transform", `translate(${x} ${y})`); $("sol").setAttribute("fill", sol);
+      $("luz").setAttribute("opacity", luz);
+      $("palco").classList.toggle("escuro", fase().hora === "noite");
+    }
+    // Desenho do resultado pedido, com os números de linha e coluna em volta.
+    function desenhoPedido(f) {
+      const mapa = mapaDe(f), n = f.campo[1], c = 23, L = 54 + n * c, A = 36 + mapa.length * c;
+      const numeros = (q, y) => Array.from({ length: q }, (_, i) => y(i)).join("");
+      // Na escada ao contrário a fileira 1 não é a linha 1: os números das linhas ficam de fora.
+      const nome = f.hora === "noite" && !f.mapa ? "fileira" : "linha";
+      return `<svg class="desenho" viewBox="0 0 ${L} ${A}" width="${L}" height="${A}" role="img" aria-label="Resultado pedido. ${mapa.map((t, i) => `${nome} ${i + 1}: ${[...t].map(x => x === "T" ? "tulipa" : x === "*" ? "flor" : "vazio").join(", ")}`).join(". ")}.">
+        <g font-size="11" font-weight="700" fill="#713f12"><text x="50" y="11">coluna</text><text x="43" y="25" text-anchor="end">${nome}</text>${numeros(n, i => `<text x="${50 + (i + .5) * c}" y="25" text-anchor="middle">${i + 1}</text>`)}${numeros(mapa.length, i => `<text x="38" y="${34 + (i + .5) * c + 4}" text-anchor="middle">${i + 1}</text>`)}</g>
+        ${mapa.map((t, l) => Array.from({ length: n }, (_, k) => `<rect x="${51 + k * c}" y="${33 + l * c}" width="${c - 2}" height="${c - 2}" rx="5" fill="#9a623d" opacity="${(t[k] || " ") === " " ? .22 : 1}"/>${(t[k] || " ") === " " ? "" : `<g transform="translate(${50 + (k + .5) * c} ${33 + (l + 1) * c - 3}) scale(.52)">${t[k] === "T" ? tulipa(0) : flor(comTulipa(f) ? MARGARIDA : CORES[l % CORES.length], 0)}</g>`}`).join("")).join("")}</svg>`;
+    }
+    const contar = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+    // Desenha o estado parado: canteiros, flores, tela, painel e marcas do resultado. "novo" anima o que acabou de surgir.
+    function desenharCena(passo, novo = false) {
+      const f = fase(), r = R(), { linhas, colunas, dx, k, X, Y } = medidas(f);
+      const tela = passo?.tela || [""], jardim = tela.map(plantio), pedido = mapaDe(f), mem = passo?.mem || {}, nomes = passo?.nomes || [], ultima = tela.length - 1, tipo = novo ? passo?.tipo : "";
+      const x0 = X(1) - dx / 2 + 2, largura = dx * colunas - 4;
+      $("canteiros").innerHTML = Array.from({ length: linhas }, (_, i) => {
+        const y = Y(i + 1), cheio = jardim[i], nova = tipo === "escreve" && i === ultima && cheio.length === 1;
+        return `<rect x="${x0}" y="${y - 9 * k}" width="${largura}" height="${17 * k}" rx="${8 * k}" fill="#5fae6b" opacity=".38"/>`
+          + (cheio ? `<g class="${nova ? "terra" : ""}"><rect x="${x0}" y="${y - 9 * k}" width="${largura}" height="${17 * k}" rx="${8 * k}" fill="url(#solo)"/><path d="M${x0 + 8} ${y - 5 * k}h${largura - 16}" stroke="#c99266" stroke-width="${2 * k}" stroke-linecap="round" stroke-dasharray="14 9"/></g>` : "")
+          + (nomes[i] === undefined ? "" : `<g transform="translate(${nomes[i].length > 1 ? 209 : 203} ${y - 2})"><rect x="${nomes[i].length > 1 ? -46 : -34}" y="-11" width="${nomes[i].length > 1 ? 92 : 68}" height="21" rx="10.500" fill="${i === ultima && !r.pronto ? "#0369a1" : "#475569"}"/><text class="valor" y="4.500" text-anchor="middle" font-size="12.500" fill="#fff">linha: ${nomes[i].join(" e ")}</text></g>`);
+      }).join("");
+      $("plantas").innerHTML = jardim.map((t, i) => [...t].map((sinal, c) => sinal === " " ? "" : `<g transform="translate(${X(c + 1)} ${Y(i + 1)}) scale(${1.18 * k})"><g class="${tipo === "escreve" && i === ultima && c === t.length - 1 ? "planta" : ""}">${sinal === "T" ? tulipa((i + c) * .07) : flor(comTulipa(f) ? MARGARIDA : CORES[i % CORES.length], (i + c) * .07)}</g></g>`).join("")).join("");
+      // Depois do teste: o que sobrou leva um x, e o que faltou, um círculo tracejado.
+      let marcas = "";
+      if (r.pronto && !r.ok) for (let l = 1; l <= linhas; l++) for (let c = 1; c <= colunas; c++) {
+        const tem = jardim[l - 1]?.[c - 1]?.trim(), quer = pedido[l - 1]?.[c - 1]?.trim();
+        if (tem && tem !== quer) marcas += `<g transform="translate(${X(c) + 12 * k} ${Y(l) - 32 * k})"><circle r="8" fill="#fff" stroke="#dc2626" stroke-width="2.500"/><path d="M-3-3l6 6M3-3l-6 6" stroke="#dc2626" stroke-width="2.500" stroke-linecap="round"/></g>`;
+        if (quer && !tem) marcas += `<circle class="falta" cx="${X(c)}" cy="${Y(l) - 12 * k}" r="${12 * k}" fill="#fff" fill-opacity=".55" stroke="#dc2626" stroke-width="2.500" stroke-dasharray="5 4"/>`;
+      }
+      $("marcas").innerHTML = marcas;
+      const vars = f.vars, lp = vars.length * 126 + 10, xp = 630 - lp;
+      $("painel").innerHTML = `<rect x="${xp}" y="10" width="${lp}" height="50" rx="13" fill="#334155"/>` + vars.map((n, i) => `<rect x="${xp + 8 + i * 126}" y="18" width="120" height="34" rx="7" fill="#052e16"/><text class="valor" x="${xp + 18 + i * 126}" y="41" font-size="17" fill="#bbf7d0">${n}</text><text class="valor" x="${xp + 118 + i * 126}" y="42" text-anchor="end" font-size="19" fill="#fde68a">${mem[n] ?? "--"}</text>`).join("");
+      $("quadro").innerHTML = f.quadro.map((q, i) => `<text class="valor" x="25" y="${52 + i * 19}" font-size="16" fill="#4ade80">${q}</text>`).join("");
+      // A tela mostra o texto que o programa escreveu. O cursor diz onde sai o próximo *.
+      $("tela").innerHTML = tela.map((t, i) => `<text class="valor" x="25" y="${143 + i * 17}" font-size="17" letter-spacing="3" fill="#bbf7d0">${t.replace(/ /g, "\u00a0")}</text>`).join("") + `<rect class="cursor" x="${25 + tela[ultima].length * 13.2}" y="${129 + ultima * 17}" width="8" height="14" fill="#4ade80"/>`;
+      if ($("valores")) $("valores").innerHTML = vars.map(n => `<li>${n}<b>${mem[n] ?? "--"}</b></li>`).join("");
+      const cheias = jardim.filter(Boolean);
+      $("cena").setAttribute("aria-label", `Jardim com ${contar(cheias.length, "linha plantada", "linhas plantadas")}. ${cheias.map((t, i) => `Linha ${i + 1}: ${contar(t.replace(/ /g, "").length, "flor", "flores")}${t.includes("T") ? `, com tulipa na posição ${[...t].flatMap((x, c) => x === "T" ? c + 1 : []).join(", ")}` : ""}`).join(". ")}${vars.map(n => `. ${n}: ${mem[n] ?? "sem valor"}`).join("")}.`);
+    }
+    // O robô fica logo depois da última flor da fileira. Com zero flores, espera no começo dela.
+    function andar(l, flores, ms) {
+      const { linhas, colunas, dx, k, X, Y } = medidas();
+      $("tamanhoRobo").setAttribute("transform", `scale(${.3 * k})`);
+      $("jardineiro").style.setProperty("--t", `${semMovimento ? 0 : rapido ? ms / 2 : ms}ms`);
+      $("jardineiro").style.transform = `translate(${flores ? X(Math.min(flores, colunas)) + dx * (flores < colunas ? .5 : .72) : X(1) - dx / 4}px, ${Y(Math.min(l, linhas)) + 7 * k}px)`;
+      return espera(ms);
+    }
+    const estacionar = () => andar(1, 0, 0);
+    // A primeira fileira vai devagar. As outras aceleram, porque repetem o mesmo trabalho.
+    const ritmo = passo => manual ? 1 : passo.tipo === "mostra" ? .9 : [.9, .5, .28, .2][Math.min(3, passo.tela.length - 1 - (passo.tipo === "desce" ? 1 : 0))];
+    const humor = h => { $("palco").classList.remove("certa", "errada"); if (h) $("palco").classList.add(h); };
+
+    const lacuna = v => `<span class="lacuna ${v ? "cheia" : ""}">${v ? esc(v) : "?"}</span>`;
+    // Mostra o programa depois de "quantos" passos. "agora" destaca a linha que está começando.
+    function desenharPrograma(quantos, agora = null, novo) {
+      const f = fase(), r = R(), passo = r.passos[quantos - 1];
+      const linhas = f.codigo.map(l => esc(l).replace(/\{(\w)\}/g, (_, c) => !f.lugar ? lacuna(r.pecas[c]) : r.pecas.a === c ? lacuna(f.lugar) : `<span class="lugar">lugar ${c}</span>`).replace(/\((linha|coluna) = .+?\)/g, c => `<span class="junto">${c}</span>`));
+      // Durante a execução, os lugares que ficaram vazios saem do caminho.
+      const some = i => f.lugar && r.passos.length && /\{\w\}/.test(f.codigo[i]) && !f.codigo[i].includes(`{${r.pecas.a}}`);
+      const declara = [`${f.vars.join(", ")}: inteiro`];
+      $("codigo").innerHTML = declara.map(l => `<li class="declara">${l}</li>`).join("") + linhas.map((l, i) => some(i) ? "" : `<li style="padding-left:calc(12px + ${l.search(/\S/)}ch)" class="${(agora ?? passo?.linha) === i ? "agora" : ""}">${l.trim()}</li>`).join("");
+      const registro = passo?.registro || [];
+      $("conta").hidden = !registro.length;
+      $("conta").innerHTML = registro.map((t, i) => `<li class="${i === registro.length - 1 ? "agora" : ""}">${esc(t)}</li>`).join("");
+      $("conta").scrollTop = $("conta").scrollHeight;
+      // Só a linha destacada mudou: a cena fica como está, e as flores terminam de brotar.
+      if (agora === null || !quantos) desenharCena(passo, novo);
+    }
+    // Espera o aluno pedir a próxima linha.
+    const pedirLinha = () => new Promise(r => { liberar = r; botoesExecucao(); });
+    function soltarLinha() { const r = liberar; liberar = null; r?.(); }
+    function botoesExecucao() {
+      if (!$("execucao")) return;
+      $("execucao").innerHTML = ocupada
+        ? `<button type="button" class="btn btn-primary" id="linha" data-fixo="1" ${liberar ? "" : "disabled"}><i class="fas fa-step-forward" aria-hidden="true"></i>Próxima linha</button><button type="button" class="btn btn-secondary" id="pausar" data-fixo="1"><i class="fas fa-${manual ? "play" : "pause"}" aria-hidden="true"></i>${manual ? "Continuar" : "Pausar"}</button>`
+        : `<button type="button" class="btn btn-primary" id="testar"><i class="fas fa-play" aria-hidden="true"></i>Testar</button><button type="button" class="btn btn-secondary" id="passo">Linha por linha</button>`;
+      $("execucao").insertAdjacentHTML("beforeend", `<button type="button" class="btn btn-secondary" id="rapido" data-fixo="1" aria-pressed="${rapido}" aria-label="Velocidade dobrada">${rapido ? "2x" : "1x"}</button>`);
+    }
+    // Mostra a execução, uma linha por vez. Devolve false se a fase mudou no caminho.
+    async function rodar(passos) {
+      const minha = vez, r = R(), f = fase();
+      r.passos = passos; r.pronto = false;
+      ocupada = true; travar(true); humor(); botoesExecucao();
+      $("palco").classList.add("ligada");
+      $("palco").scrollIntoView({ block: "start" });
+      estacionar();
+      for (let i = 0; i < passos.length; i++) {
+        if (i && manual) { await pedirLinha(); if (minha !== vez) { r.passos = []; return false; } botoesExecucao(); }
+        const p = passos[i], q = ritmo(p), l = p.tela.length, { linhas } = medidas();
+        desenharPrograma(i, p.linha);
+        await espera(160 * q);
+        if (minha !== vez) { r.passos = []; return false; }
+        $("palco").classList.add("anda");
+        if (p.tipo === "escreve") await andar(l, p.tela[l - 1].length, 300 * q);
+        if (p.tipo === "desce" && l <= linhas && i < passos.length - 1) await andar(l, 0, 650 * q);
+        $("palco").classList.remove("anda");
+        if (minha !== vez) { r.passos = []; return false; }
+        desenharPrograma(i + 1, null, true);
+        await espera((p.tipo === "conta" ? p.mem.coluna === undefined || f.codigo[p.linha].includes("linha") ? 420 : 200 : 260) * q);
+        if (minha !== vez) { r.passos = []; return false; }
+      }
+      await espera(350);
+      if (minha !== vez) { r.passos = []; return false; }
+      $("palco").classList.remove("ligada");
+      r.pronto = true; ocupada = false; travar(false);
+      return true;
+    }
+    function travar(t) { document.querySelectorAll("#controles button, #missao .tecla").forEach(e => { if (!e.dataset.fixo) e.disabled = t; }); }
+
+    function confete(qtd) {
+      if (semMovimento) return;
+      const cores = ["#22c55e", "#86efac", "#38bdf8", "#facc15", "#fb7185"];
+      for (let i = 0; i < qtd; i++) {
+        const e = document.createElement("span");
+        e.className = "confete";
+        e.style.cssText = `left:${Math.random() * 100}vw;top:-20px;background:${cores[i % 5]}`;
+        document.body.append(e);
+        const ms = 1300 + Math.random() * 1300;
+        e.animate([{ transform: "none" }, { transform: `translate(${Math.random() * 160 - 80}px, 105vh) rotate(${Math.random() * 900}deg)` }], { duration: ms, easing: "ease-in", fill: "forwards" });
+        setTimeout(() => e.remove(), ms);
+      }
+    }
+
+    // ---------- Pontuação ----------
+    function errou(msg) {
+      const r = R();
+      r.erros++; S.seq = 0;
+      r.msg = { tipo: "ruim", texto: msg };
+      SONS.erro(); desenhar(); humor("errada"); verRetorno();
+    }
+    const verRetorno = () => document.querySelector("#missao [aria-live] .retorno")?.scrollIntoView({ block: "nearest" });
+    function venceu() {
+      const r = R(), base = [100, 60, 30][r.erros] ?? 10;
+      const est = Math.max(1, 3 - r.erros - (r.dica ? 1 : 0));
+      const ganho = [["Resposta", base]];
+      if (r.dica) ganho.push(["Usou a dica", -10]);
+      S.seq = r.erros === 0 ? S.seq + 1 : 0;
+      S.melhor = Math.max(S.melhor, S.seq);
+      if (S.seq >= 2) ganho.push([`Sequência de ${S.seq}`, Math.min(30, (S.seq - 1) * 10)]);
+      const total = ganho.reduce((t, g) => t + g[1], 0), antes = S.notas[S.fase];
+      r.ok = true; r.msg = null; r.ganho = { itens: ganho, total, est };
+      // Ao repetir a fase, vale o melhor resultado.
+      S.notas[S.fase] = { pontos: Math.max(total, antes?.pontos || 0), estrelas: Math.max(est, antes?.estrelas || 0) };
+      SONS.certo(); desenhar(); humor("certa"); confete(45);
+      $("proxima")?.focus();
+    }
+
+    // ---------- Desenho da tela ----------
+    function desenhar() {
+      salvar();
+      $("pontos").textContent = pontos();
+      $("seq").textContent = S.seq;
+      $("mapa").innerHTML = FASES.map((f, i) => {
+        const n = S.notas[i]?.estrelas || 0;
+        return `<li><button type="button" data-fase="${i}" class="${S.notas[i] ? "feita" : ""} ${i === S.fase ? "atual" : ""}" ${i === S.fase ? 'aria-current="step"' : ""}
+          aria-label="Fase ${i + 1}: ${f.titulo}. ${S.notas[i] ? n + " de 3 estrelas" : "não concluída"}">${i + 1}<small>${"<i>★</i>".repeat(n)}${"★".repeat(3 - n)}</small></button></li>`;
+      }).join("");
+      const fim = S.fase === FASES.length;
+      $("jogo").hidden = fim; $("final").hidden = !fim;
+      if (fim) { $("missao").innerHTML = ""; return desenharFinal(); }
+      $("palco").classList.add("laco");
+      pintarHora(); desenharControles(); desenharMissao();
+    }
+
+    // Em tela larga as peças ficam na coluna da direita; no celular, logo abaixo do código.
+    const largo = matchMedia("(min-width: 861px)");
+    largo.onchange = () => { if (!ocupada && S.fase < FASES.length) desenhar(); };
+    function desenharPecas() {
+      const f = fase(), r = R();
+      if (r.ok) return "";
+      return `<div class="grupos ${f.duplas ? "duplas" : f.largas ? "largas" : ""}">${f.pecas.map(([chave, nome, itens]) => `<div class="grupo" role="group" aria-label="${nome}"><span aria-hidden="true">${nome}</span>${itens.map(v =>
+          `<button type="button" class="tecla mono" data-chave="${chave}" data-peca="${esc(v)}" aria-pressed="${r.pecas[chave] === v}">${esc(v)}</button>`).join("")}</div>`).join("")}</div>
+          <div class="acoes" id="execucao"></div>`;
+    }
+
+    const listaPassos = () => '<ol class="codigo conta" id="conta" aria-label="Execução linha por linha" hidden></ol>';
+
+    function desenharControles() {
+      const f = fase();
+      let h = `<div class="pedido ${f.desenho ? "com-desenho" : ""}"><p>${esc(f.pedido)}</p>${f.desenho ? desenhoPedido(f) : ""}</div>
+        <ol class="valores" id="valores" aria-label="Variáveis"></ol>
+        <ol class="codigo ${f.largas || f.longo ? "longo" : ""}" id="codigo" aria-label="Código em Visualg" tabindex="0"></ol>
+        ${listaPassos()}`;
+      if (!largo.matches) h += desenharPecas();
+      $("controles").innerHTML = h;
+    }
+
+    function desenharMissao() {
+      const f = fase(), r = R();
+      let h = `<span class="tag">Fase ${S.fase + 1} de ${FASES.length} · ${esc(f.assunto)}</span><h2 tabindex="-1" id="titulo">${f.titulo}</h2><p>${esc(f.texto)}</p>${f.aviso ? `<div class="retorno" id="aviso"><p>${esc(f.aviso)}</p></div>` : ""}`;
+      if (largo.matches) h += desenharPecas();
+
+      h += '<div aria-live="polite">';
+      if (r.msg) h += `<div class="retorno ${r.msg.tipo}"><p>${esc(r.msg.texto)}</p></div>`;
+      if (r.dica && !r.ok) h += `<div class="retorno"><p><strong>Dica:</strong> ${esc(f.dica)}</p></div>`;
+      if (r.ok) h += `<div class="retorno bom"><div class="estrelas" role="img" aria-label="${r.ganho.est} de 3 estrelas">${desenhaEstrelas(r.ganho.est)}</div>
+        <p><strong>Fase concluída: ${r.ganho.total} pontos</strong></p><p>${esc(f.fim)}</p>
+        <p style="margin-top:8px;font-size:.9rem">${r.ganho.itens.map(([n, p]) => `${n}: ${p > 0 ? "+" : "−"}${Math.abs(p)}`).join(" · ")}</p></div>`;
+      h += "</div><div class='acoes'>";
+      const ultima = S.fase === FASES.length - 1;
+      if (r.ok) h += `<button type="button" class="btn btn-primary" id="proxima">${ultima ? "Ver resultado" : "Próxima fase"}</button><button type="button" class="btn btn-secondary" id="refazer"><i class="fas fa-redo" aria-hidden="true"></i>Refazer desafio</button>`;
+      else h += `${r.dica ? "" : '<button type="button" class="btn btn-secondary" id="dica"><i class="fas fa-lightbulb" aria-hidden="true"></i>Dica (−10)</button>'}<button type="button" class="btn btn-secondary" id="refazer"><i class="fas fa-redo" aria-hidden="true"></i>Refazer desafio</button><button type="button" class="btn btn-secondary" id="proxima">${ultima ? "Ver resultado" : "Pular fase"}</button>`;
+      $("missao").innerHTML = h + "</div>";
+      botoesExecucao();
+      desenharPrograma(r.passos.length);
+    }
+
+    function desenharFinal() {
+      const e = estrelas(), feitas = S.notas.filter(Boolean).length;
+      const nivel = e >= FASES.length * 2.7 ? "Mestre dos Canteiros" : e >= FASES.length * 2 ? "Jardim de Primeira" : e >= FASES.length ? "Mãos na Terra" : "Primeira Semente";
+      $("final").innerHTML = `<span class="tag">Resultado</span><h2 tabindex="-1" id="titulo" style="font-size:2.2rem">${nivel}</h2>
+        <p>${feitas === FASES.length ? "Você concluiu todas as fases do Jardim em Linhas." : `Você concluiu ${feitas} de ${FASES.length} fases. Dá para voltar às que faltam quando quiser.`}</p>
+        <div class="numeros"><div><strong>${pontos()}</strong>pontos</div><div><strong>${e}/${FASES.length * 3}</strong>estrelas</div><div><strong>${S.melhor}</strong>melhor sequência</div></div>
+        <ul class="lista">${FASES.map((f, i) => { const n = S.notas[i]; return `<li><b>${i + 1}. ${esc(f.assunto)}</b><span class="${n ? "fez" : ""}">${n ? "★".repeat(n.estrelas) + "☆".repeat(3 - n.estrelas) : "Não respondida"}</span>${n?.estrelas === 1 ? "<span>Vale revisar</span>" : ""}</li>`; }).join("")}</ul>
+        <div class="acoes">${feitas < FASES.length ? '<button type="button" class="btn btn-primary" id="faltam">Jogar as que faltam</button>' : '<a class="btn btn-primary" style="text-decoration:none" href="objetos.html">Voltar aos objetos</a>'}
+        <button type="button" class="btn btn-secondary" id="novo">Novo jogador</button></div>`;
+    }
+
+    // ---------- Ações ----------
+    function ir(i) {
+      vez++; ocupada = false; manual = false; soltarLinha();
+      S.fase = i; if (i < FASES.length) estacionar();
+      $("palco").classList.remove("ligada", "anda"); humor();
+      desenhar();
+      if (i < FASES.length && R().ok) humor("certa");
+      $("titulo").focus({ preventScroll: true });
+      scrollTo(0, 0);
+      if (i === FASES.length && S.notas.every(Boolean)) { SONS.final(); confete(120); }
+    }
+
+    async function testarRegra() {
+      const f = fase(), r = R(), p = r.pecas;
+      const falta = f.pecas.filter(([c]) => !p[c]).map(x => x[1]);
+      if (falta.length) {
+        // Programa incompleto não tira pontos: é só um aviso.
+        r.msg = { tipo: "", texto: `Falta escolher: ${falta.join(", ")}.` };
+        desenharMissao(); return verRetorno();
+      }
+      r.msg = null; r.passos = []; r.pronto = false; desenharMissao();
+      const passos = executar(completar(f, p));
+      if (!await rodar(passos)) return;
+      const ficou = passos.at(-1).tela.filter(Boolean), mapa = mapaDe(f);
+      if (ficou.join() === [...mapa, ...(f.escrito || [])].join()) return venceu();
+      const medida = v => `${contar(v.length, "linha", "linhas")} de ${contar(v[0].length, "flor", "flores")}`;
+      const lista = v => v.map(x => x.length).join(", ").replace(/, (\d+)$/, " e $1");
+      const iguais = [ficou, mapa].every(v => v.every(x => x.length === v[0].length));
+      const nasceram = ficou.join("").replace(/ /g, "");
+      const saiu = !nasceram ? "Nenhuma flor nasceu."
+        : f.escrito ? `A tela mostra "${ficou.at(-1)}", mas o jardim tem ${mapa.join("").length} mudas.`
+        : comTulipa(f) ? nasceram.includes("T") ? "As tulipas não ficaram onde o pedido mandou." : "O jardim ficou sem nenhuma tulipa."
+        : f.mapa ? "O jardim ficou diferente do desenho."
+        : iguais ? `O jardim ficou com ${medida(ficou)}, mas o pedido é ${medida(mapa)}.`
+        : `As fileiras ficaram com ${lista(ficou)} flores, mas o pedido é ${lista(mapa)}.`;
+      errou(`${saiu} ${f.quase.find(([c]) => c(p))[1]}`);
+    }
+
+    function escolher(chave, valor) {
+      const r = R();
+      r.pecas[chave] = valor; r.passos = []; r.pronto = false; r.msg = null;
+      humor(); desenhar();
+      document.querySelector(`[data-chave="${chave}"][data-peca="${CSS.escape(valor)}"]`).focus({ preventScroll: true });
+    }
+
+    document.addEventListener("click", ev => {
+      const b = ev.target.closest("button");
+      if (!b || b.disabled) return;
+      const d = b.dataset;
+      if (d.fase) return ir(+d.fase);
+      if (b.id === "proxima") return ir(S.fase + 1);
+      if (b.id === "faltam") return ir(S.notas.findIndex(n => !n));
+      if (b.id === "novo") return $("dialogo").showModal();
+      if (b.id === "refazer") {
+        // Fase concluída recomeça do zero, e vale o melhor resultado. No meio da fase, os erros e a dica continuam contando.
+        const r = R();
+        S.rodada[S.fase] = r.ok ? nova() : { ...nova(), erros: r.erros, dica: r.dica };
+        return ir(S.fase);
+      }
+      if (b.id === "rapido") { rapido = !rapido; return botoesExecucao(); }
+      if (b.id === "linha") { soltarLinha(); return $("pausar")?.focus({ preventScroll: true }); }
+      if (b.id === "pausar") { manual = !manual; if (!manual) soltarLinha(); botoesExecucao(); return $("pausar").focus({ preventScroll: true }); }
+      if (ocupada) return;
+      if (b.id === "dica") { R().dica = true; salvar(); return desenharMissao(); }
+      if (b.id === "testar" || b.id === "passo") { manual = b.id === "passo"; return testarRegra(); }
+      if (d.peca) return escolher(d.chave, d.peca);
+    });
+
+    $("dialogo").addEventListener("close", () => {
+      if ($("dialogo").returnValue === "sim") { S = zerado(); ir(0); }
+      $("dialogo").returnValue = "";
+    });
+
+    mostrarSom();
+    if (S.fase < FASES.length) estacionar();
+    desenhar();
+    if (S.fase < FASES.length && R().ok) humor("certa");
+  }
+  </script>
+</body>
+</html>
